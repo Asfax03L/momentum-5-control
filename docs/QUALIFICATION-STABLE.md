@@ -11,6 +11,8 @@ Référence 28 novembre 2026, `40d351873e29`. Le code de main inclut les lots 1.
 | FAIL | Windows local, sandbox | `cargo test --locked` rencontre un accès refusé `0x80070005` dans `system::tests::autostart_round_trip_in_a_test_key`. La CI Windows passe sur le même SHA. |
 | PASS | Windows local, sandbox | Après exclusion du test de registre, 416 tests passent, 2 sont ignorés. |
 | PASS | Fichiers publics v1.7.0 | Neuf fichiers téléchargés et contrôlés avec leurs neuf sommes SHA-256. Neuf vérifications `gh attestation verify` réussies avec `--signer-workflow Asfax03L/momentum-5-control/.github/workflows/release.yml --source-ref refs/tags/v1.7.0`. |
+| PASS | Essai à blanc, branche `essai-publication`, version du workspace 1.7.0 | [Run 46196632770](https://github.com/Asfax03L/momentum-5-control/actions/runs/46196632770), [lot Actions](https://github.com/Asfax03L/momentum-5-control/actions/runs/46196632770/artifacts/15284555800). Windows, Linux, DEB, RPM, essai Arch, Flatpak, SBOM et assemblage terminés avec succès. Neuf fichiers et leurs neuf sommes téléchargés. Les 9 SHA-256 et les 9 attestations aboutissent avec le workflow `release.yml` et la référence `refs/heads/essai-publication`. |
+| SKIP | Essai à blanc | Étape de publication Release ignorée par le workflow sur déclenchement manuel. |
 | SKIP | Poste Windows | Exécution locale des clients KDE/GNOME. Preuves CI ci-dessus. |
 | NOT TESTED | Bureau et casque sur la référence | Cas matériels ci-dessous. Pas de mesure CPU/RAM sur les postes réels dans cette campagne. |
 | NOT TESTED | Candidat | Le binaire qui sera distribué doit encore être construit, comparé aux sommes et vérifié par attestation. |
