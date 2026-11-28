@@ -30,17 +30,24 @@ jobs:
   # essais d'interface…) doit être verte sur cette même révision.
   version:
     runs-on: ubuntu-24.04
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
     permissions:
       contents: read
       actions: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Étiquette et version
-        if: github.event_name == 'push'
+        id: version
         run: |
           version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -1)
-          echo "Cargo.toml : $version ; étiquette : ${GITHUB_REF_NAME}"
-          test "v$version" = "${GITHUB_REF_NAME}"
+          printf '%s\n' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+([+-][0-9A-Za-z.+-]+)?$'
+          tag="v$version"
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            echo "Cargo.toml : $version ; étiquette : ${GITHUB_REF_NAME}"
+            test "$tag" = "$GITHUB_REF_NAME"
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
       - name: CI verte sur cette révision
         if: github.event_name == 'push'
         env:
@@ -75,8 +82,10 @@ jobs:
       - run: cargo build --release --locked --bins
       - name: Archive
         shell: pwsh
+        env:
+          TAG_PUBLICATION: ${{ needs.version.outputs.tag }}
         run: |
-          $dir = "openheadset-control-${{ github.ref_name }}-windows-x86_64"
+          $dir = "openheadset-control-${env:TAG_PUBLICATION}-windows-x86_64"
           New-Item -ItemType Directory $dir | Out-Null
           Copy-Item target/release/momentum-winui.exe, target/release/momentum-daemon.exe, target/release/ctl.exe, target/release/probe.exe $dir
           Copy-Item scripts/installer.ps1, README.md, README.fr.md, LICENSE-MIT, LICENSE-APACHE $dir
@@ -114,8 +123,10 @@ jobs:
       - run: cargo test --locked
       - run: cargo build --release --locked -p momentum-cli -p momentum-daemon -p momentum-kirigami -p momentum-gtk
       - name: Archive
+        env:
+          TAG_PUBLICATION: ${{ needs.version.outputs.tag }}
         run: |
-          dir="openheadset-control-${{ github.ref_name }}-linux-x86_64"
+          dir="openheadset-control-${TAG_PUBLICATION}-linux-x86_64"
           mkdir -p "$dir/assets"
           cp target/release/ctl target/release/momentum-daemon target/release/momentum-kirigami target/release/momentum-gtk "$dir/"
           cp -r assets/linux assets/logo "$dir/assets/"
@@ -132,10 +143,10 @@ jobs:
           tar -tvzf "$dir.tar.gz" "$dir/installer-linux.sh" | grep -q '^-rwxr-xr-x'
           # Widget Plasma seul (KDE Store, kpackagetool6 -i) : métadonnées à
           # la racine de l'archive.
-          (cd plasma/org.openheadset.control.plasmoid && zip -qrX "../../openheadset-control-${{ github.ref_name }}.plasmoid" .)
-          unzip -l "openheadset-control-${{ github.ref_name }}.plasmoid" | grep -q ' metadata.json$'
+          (cd plasma/org.openheadset.control.plasmoid && zip -qrX "../../openheadset-control-${TAG_PUBLICATION}.plasmoid" .)
+          unzip -l "openheadset-control-${TAG_PUBLICATION}.plasmoid" | grep -q ' metadata.json$'
           # Extension Decky Loader (mode jeu).
-          sh decky/empaqueter.sh "${{ github.ref_name }}"
+          sh decky/empaqueter.sh "$TAG_PUBLICATION"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: linux
@@ -151,7 +162,7 @@ jobs:
     needs: version
     uses: ./.github/workflows/flatpak.yml
     with:
-      bundle: openheadset-control-${{ github.ref_name }}-x86_64.flatpak
+      bundle: openheadset-control-${{ needs.version.outputs.tag }}-x86_64.flatpak
 
   paquets:
     needs: version
@@ -169,9 +180,11 @@ jobs:
           toolchain: "1.99.0"
       - run: cargo install cargo-cyclonedx --version 0.5.9 --locked
       - name: SBOM CycloneDX
+        env:
+          TAG_PUBLICATION: ${{ needs.version.outputs.tag }}
         run: |
           cargo cyclonedx --format json --target all --spec-version 1.5 --no-build-deps
-          dir="openheadset-control-${{ github.ref_name }}-sbom-cyclonedx"
+          dir="openheadset-control-${TAG_PUBLICATION}-sbom-cyclonedx"
           mkdir "$dir"
           for f in crates/*/*.cdx.json frontends/*/*.cdx.json; do
             # Identifiants relatifs au dépôt, sans le dossier du runner.
@@ -189,7 +202,7 @@ jobs:
   # Publication unique, seulement si tous les paquets sont prêts : créée en
   # brouillon avec tous les fichiers, vérifiée, puis rendue publique.
   publication:
-    needs: [windows, linux, flatpak, paquets, sbom]
+    needs: [version, windows, linux, flatpak, paquets, sbom]
     runs-on: ubuntu-24.04
     # Attestations de provenance : jeton OIDC et écriture des attestations.
     permissions:
@@ -231,6 +244,13 @@ jobs:
             paquets/*.deb
             paquets/*.rpm
             paquets/*.plasmoid
+      - name: Lot complet d'essai à blanc
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: openheadset-control-${{ needs.version.outputs.tag }}-essai-publication
+          path: paquets/
+          if-no-files-found: error
       - name: Publication
         if: github.event_name == 'push'
         working-directory: paquets
