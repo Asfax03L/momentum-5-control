@@ -1,5 +1,7 @@
 # Vérifier un fichier publié
 
+[English](VERIFIER.en.md)
+
 Chaque publication (page Releases du dépôt) fournit, pour chaque fichier :
 
 - son **empreinte SHA-256** (`<fichier>.sha256`, au format de

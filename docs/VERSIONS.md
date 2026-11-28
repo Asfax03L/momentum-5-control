@@ -1,5 +1,7 @@
 # Politique de versions
 
+[English](VERSIONS.en.md)
+
 À partir de la **1.0.0**, OpenHeadset Control suit le
 [versionnage sémantique](https://semver.org/lang/fr/) : `MAJEUR.MINEUR.CORRECTIF`.
 

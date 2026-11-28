@@ -123,7 +123,8 @@ The command names are French words. The full list:
 | Linux: Flatpak, packages, service, Waybar | — | [LINUX.md](docs/LINUX.md) |
 | Command line | — | [CTL.md](docs/CTL.md) |
 | Protocol notes for the MOMENTUM 5 | — | [MOMENTUM5.md](docs/MOMENTUM5.md) |
-| Architecture | — | [ARCHITECTURE.md](docs/ARCHITECTURE.md) |
+| Architecture and developer guide | [Architecture](docs/ARCHITECTURE.en.md) · [Developer guide](docs/DEVELOPPEMENT.en.md) | [Architecture](docs/ARCHITECTURE.md) · [Guide développeur](docs/DEVELOPPEMENT.md) |
+| Versioning and release verification | [Versioning](docs/VERSIONS.en.md) · [Verification](docs/VERIFIER.en.md) | [Versions](docs/VERSIONS.md) · [Vérification](docs/VERIFIER.md) |
 | Changelog and roadmap | — | [CHANGELOG.md](CHANGELOG.md) · [ROADMAP.md](docs/ROADMAP.md) |
 
 The project is written in French first. Release notes, code comments and the

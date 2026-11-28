@@ -106,7 +106,7 @@ French). Meanwhile, use the files on the Releases page (installer, Flatpak,
 
 Settings files, the JSON backup, the `ctl` command line and the D-Bus API
 stay compatible for the whole 1.x series: see the
-[version policy](VERSIONS.md) (French). Vulnerabilities are reported
+[version policy](VERSIONS.en.md). Vulnerabilities are reported
 privately ([SECURITY.md](../SECURITY.md)).
 
 ### How do I report a problem or ask a question?
