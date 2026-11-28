@@ -8,6 +8,9 @@
 <link rel="icon" href="$racine$openheadset.svg" type="image/svg+xml">
 <link rel="stylesheet" href="$racine$style.css">
 <link rel="alternate" hreflang="$autre-langue$" href="$autre-page$">
+$if(script-telechargement)$
+<script defer src="$racine$telechargement.js"></script>
+$endif$
 </head>
 <body>
 <a class="evitement" href="#contenu">$evitement$</a>
@@ -18,7 +21,7 @@
       <li><a href="$accueil$">$nav-accueil$</a></li>
       <li><a href="$guide$">$nav-guide$</a></li>
       <li><a href="$faq$">$nav-faq$</a></li>
-      <li><a href="https://github.com/Asfax03L/momentum-5-control/releases">$nav-telecharger$</a></li>
+      <li><a href="$telecharger$"$if(script-telechargement)$ aria-current="page"$endif$>$nav-telecharger$</a></li>
       <li><a href="https://github.com/Asfax03L/momentum-5-control/discussions">Discussions</a></li>
       <li><a href="$autre-page$" hreflang="$autre-langue$" lang="$autre-langue$">$autre-nom$</a></li>
     </ul>

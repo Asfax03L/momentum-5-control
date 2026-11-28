@@ -13,11 +13,8 @@ micrologiciel, ni réinitialisation d'usine.
 
 ## Télécharger
 
-Dernière version sur la page
-[Releases](https://github.com/Asfax03L/momentum-5-control/releases) :
-installateur Windows, Flatpak, paquets `.deb` et `.rpm`, `PKGBUILD`,
-extension Decky pour le mode jeu. Installation pas à pas : [guide,
-section 1](guide.html#1-installer).
+[Choisir un paquet pour Windows ou Linux](download.html) et accéder à la
+dernière version stable.
 
 ## Commencer
 

@@ -14,11 +14,8 @@ factory reset.
 
 ## Download
 
-Latest version on the
-[Releases](https://github.com/Asfax03L/momentum-5-control/releases) page:
-Windows installer, Flatpak, `.deb` and `.rpm` packages, `PKGBUILD`, Decky
-extension for game mode. Step-by-step installation: [guide,
-section 1](guide.html#1-install).
+[Choose a Windows or Linux package](download.html) and find the latest
+stable release.
 
 ## Get started
 
