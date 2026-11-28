@@ -7,7 +7,7 @@ from urllib.parse import unquote, urlsplit
 
 
 RACINE = Path(__file__).resolve().parents[1]
-PAIRES = ("ARCHITECTURE", "DEVELOPPEMENT", "RESSOURCES", "SECURITE", "VERIFIER", "VERSIONS")
+PAIRES = ("ARCHITECTURE", "CTL", "DEVELOPPEMENT", "PARITE", "RESSOURCES", "SECURITE", "VERIFIER", "VERSIONS")
 EXISTANTS = ("COMPATIBILITE", "FAQ", "GUIDE", "INSTALLATION")
 LIEN = re.compile(r"\]\(([^)\s]+)\)")
 TITRE = re.compile(r"^#{1,6} +(.+?) *#*$", re.MULTILINE)
@@ -77,8 +77,8 @@ def verifier(base):
                 elif url.fragment and cible.suffix == ".md":
                     if unquote(url.fragment) not in ancres(cible.read_text(encoding="utf-8")):
                         erreurs.append(f"{fichier} : ancre {lien} absente")
-        if nom == "VERIFIER" and blocs[francais] != blocs[anglais]:
-            erreurs.append(f"{nom} : les exemples de vérification doivent rester identiques")
+        if nom in {"CTL", "VERIFIER"} and blocs[francais] != blocs[anglais]:
+            erreurs.append(f"{nom} : les exemples de commandes doivent rester identiques")
 
     if base:
         diff = subprocess.check_output(

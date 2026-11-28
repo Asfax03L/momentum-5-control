@@ -26,9 +26,9 @@ In v0.7.0 the Slint tray and KDE app each embedded a worker. They competed for t
 
 - **KDE Plasma** uses Kirigami/Breeze, QML, native Wayland, StatusNotifierItem and DBusMenu (zbus), D-Bus notifications, KGlobalAccel and XDG autostart. A minimal C++ shim fills a cxx-qt gap for the tray icon. The window hides on close. The historical shortcut defaults are Ctrl+Alt+N, P and M. Headset devices, scenes, battery history, redacted diagnostic, `org.openheadset.ControlWindow` single instance, theme and demo are available. PipeWire state comes from `pw-dump` on a separate thread with bounded time and size. The optional `Connected.headset_id` and `Snapshot.headset_id` fields let the client match the headset's fingerprint with BlueZ graph data. The fingerprint is cleared on disconnection.
 - **Windows** uses WinUI 3 via `windows-reactor` (0.100 in the original rollout), NavigationView, Mica, toasts, `Shell_NotifyIcon`, `RegisterHotKey`, `raccourcis.txt` and `--cache` for hidden autostart. It starts the service on demand. It supports Home, Equalizer, Settings, About, Scenes, the battery view (24 h, 7 days, 30 days), quick panel, audio output information, theme and demo. Windows App Runtime 2.x is required. The original implementation could build via GNU. Follow the current README and CI for the supported development toolchain.
-- **GNOME** joined later. See [parity](PARITE.md) and the [interface reference](INTERFACES.md) for features and qualification limits.
+- **GNOME** joined later. See [parity](PARITE.en.md) and the [interface reference](INTERFACES.md) for features and qualification limits.
 
-For current standalone CLI behavior when the service is absent, see [the CLI reference](CTL.md). [Versioning policy](VERSIONS.en.md) defines which interfaces are public.
+For current standalone CLI behavior when the service is absent, see [the CLI reference](CTL.en.md). [Versioning policy](VERSIONS.en.md) defines which interfaces are public.
 
 ## D-Bus API (Linux)
 
