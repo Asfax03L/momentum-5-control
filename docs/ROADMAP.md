@@ -54,6 +54,12 @@ Journal du chantier : [CHANTIER.md](CHANTIER.md).
 | **Écoute au lecteur d'écran** | Narrateur (Windows) et Orca (Linux), par le mainteneur ; défauts traités comme des bogues | À faire |
 | **Extension Decky** | Essai dans le vrai mode jeu de Bazzite | À faire |
 
+## Professionnalisation et étude Web
+
+- [Audit du dépôt et plan d'installation](AUDIT-PROFESSIONNALISATION.md).
+- [Inventaire FR/EN](TRADUCTIONS.md) et [qualification de la prochaine stable](QUALIFICATION-STABLE.md).
+- [Étude Web Serial et WASM](ETUDE-WEB.md). Toute phase de mise en œuvre demande l'accord du mainteneur.
+
 ## Recherche (chaque commande nouvelle demande un feu vert)
 
 Pistes vues dans des captures ou d'autres projets, **à valider sur le matériel**
