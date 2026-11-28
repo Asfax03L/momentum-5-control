@@ -18,6 +18,7 @@ Le clone d'audit était propre et identique à GitHub main. Une copie locale de 
 | Lots 1.8 et 1.9 | PARTIEL | [Comparaison depuis v1.7.0](https://github.com/Asfax03L/momentum-5-control/compare/v1.7.0...40d351873e2970b0e521f83b1a585028f4afcce9), [feuille de route](ROADMAP.md), [journal 1.9](CHANTIER.md). Code fusionné, réserves matérielles ouvertes. |
 | Reconnexion Windows, portail GNOME réel et parcours installateurs sur les postes cibles | NON TESTÉ | Scénarios à jouer dans la [qualification](QUALIFICATION-STABLE.md). L'essai GNOME antérieur sous Plasma confirme un raccourci historique et partiel. |
 | Nouvelle stable | BLOQUÉ | Qualification du commit candidat et accord final du mainteneur. |
+| Dépendances Decky | PARTIEL | [Avis minimatch](https://github.com/advisories/GHSA-g3hv-75wg-m249) sur une dépendance de construction. Mise à niveau ciblée dans la [PR 95](https://github.com/Asfax03L/momentum-5-control/pull/95). |
 | Futur client Web | NON TESTÉ | API documentée, découverte du service GAIA du M5 et WASM à démontrer. [Étude, sans mise en œuvre](ETUDE-WEB.md). |
 
 ## Écarts depuis la stable
@@ -48,3 +49,17 @@ Pas de soumission de catalogue dans ce chantier. L'état Flathub, WinGet, AUR et
 3. Installateur Windows dans sa propre PR après validation du parcours et du contrôle de signature. Corrections Linux, assistant ou avis de version dans des PR si un défaut est reproduit.
 4. Documentation anglaise et contrôle de cohérence. Une PR par ensemble cohérent si le volume gêne la revue. Les corrections de parcours se répercutent dans les deux langues.
 5. Corrections de stabilité reproduites, puis qualification du commit candidat. Notes de publication bilingues à préparer dans la PR de version. Le mainteneur renseigne le CHANGELOG selon [AGENTS.md](../AGENTS.md).
+
+## Suivi des propositions
+
+| Proposition | Résultat de préparation | Reste |
+|---|---|---|
+| [PR 92, Windows](https://github.com/Asfax03L/momentum-5-control/pull/92) | Sélecteur de runtime x64, lien officiel avec consentement, signature contrôlable par l'utilisateur, processus ciblés par dossier. Analyse syntaxique PowerShell réussie. | Essai Inno en CI, parcours réel avec et sans runtime, restauration et mises à niveau sur profil témoin. |
+| [PR 93, centre de téléchargement](https://github.com/Asfax03L/momentum-5-control/pull/93) | Site construit, huit pages vérifiées. Tests JavaScript sur actifs et sommes simulés, préversion, URL incorrecte et API indisponible. | Vérifier le rendu et le parcours sur la publication après décision de fusion. |
+| [PR 94, documentation](https://github.com/Asfax03L/momentum-5-control/pull/94) | Architecture, politique de versions, sécurité, ressources, vérification et guide développeur en anglais. Contrôle documentaire exécuté localement. | Reste de l'inventaire FR/EN, notes de la future version. |
+| [PR 95, dépendance Decky](https://github.com/Asfax03L/momentum-5-control/pull/95) | Version corrigée pour la dépendance transitive de construction. TypeScript et Rollup passent localement, [tâche Linux Decky verte](https://github.com/Asfax03L/momentum-5-control/actions/runs/46196230822/job/141137927221). | Revue de la mise à niveau majeure transitive et du vrai mode jeu. |
+
+Ces quatre PR partent indépendamment de `main`. Le site renvoie aux
+guides de la branche principale. Les mises à jour des README Windows et
+documentation touchent des sections distinctes. Rejouer la CI et vérifier
+les liens sur le SHA intégrant les lots retenus avant la qualification.

@@ -9,13 +9,15 @@ Référence 28 novembre 2026, `40d351873e29`. Le code de main inclut les lots 1.
 | FAIL | GitHub CI, commit précédent `b0ffdd28d137` | [Flatpak 43822536566](https://github.com/Asfax03L/momentum-5-control/actions/runs/43822536566) a échoué. Le run sur la référence est vert. |
 | PASS | Windows local, sans matériel | `cargo fmt --check` et `cargo clippy --locked --all-targets -- -D warnings` avec cible Cargo temporaire. |
 | FAIL | Windows local, sandbox | `cargo test --locked` rencontre un accès refusé `0x80070005` dans `system::tests::autostart_round_trip_in_a_test_key`. La CI Windows passe sur le même SHA. |
+| PASS | Windows local, sandbox | Après exclusion du test de registre, 416 tests passent, 2 sont ignorés. |
+| PASS | Fichiers publics v1.7.0 | Neuf fichiers téléchargés et contrôlés avec leurs neuf sommes SHA-256. Neuf vérifications `gh attestation verify` réussies avec `--signer-workflow Asfax03L/momentum-5-control/.github/workflows/release.yml --source-ref refs/tags/v1.7.0`. |
 | SKIP | Poste Windows | Exécution locale des clients KDE/GNOME. Preuves CI ci-dessus. |
 | NOT TESTED | Bureau et casque sur la référence | Cas matériels ci-dessous. Pas de mesure CPU/RAM sur les postes réels dans cette campagne. |
 | NOT TESTED | Candidat | Le binaire qui sera distribué doit encore être construit, comparé aux sommes et vérifié par attestation. |
 
 ## Artefacts et critères de sortie
 
-La [v1.7.0](https://github.com/Asfax03L/momentum-5-control/releases/tag/v1.7.0) liste installateur et ZIP Windows x86-64, archive Linux x86-64, Flatpak x86-64, DEB amd64, RPM x86_64, ZIP Decky, widget Plasma et archive SBOM CycloneDX. Les métadonnées HTTPS exposent un digest et un actif `.sha256` pour chaque livrable. Une lecture d'API n'est pas un contrôle cryptographique du contenu téléchargé.
+La [v1.7.0](https://github.com/Asfax03L/momentum-5-control/releases/tag/v1.7.0) liste installateur et ZIP Windows x86-64, archive Linux x86-64, Flatpak x86-64, DEB amd64, RPM x86_64, ZIP Decky, widget Plasma et archive SBOM CycloneDX. Les sommes ont été recalculées sur les fichiers téléchargés, puis les attestations ont été comparées au workflow et à l'étiquette attendus.
 
 Avant une stable, choisir le commit après revue des écarts. Tester chaque format distribué. Utiliser l'essai à blanc du [workflow release](../.github/workflows/release.yml) avant le tag. Vérifier version dans binaires, archives et paquets, validation CI sur le SHA exact, inventaire final, SHA-256 recalculés et provenance selon [VERIFIER](VERIFIER.md). Une RC publique apporte peu tant que le mainteneur peut essayer les artefacts exacts de l'essai à blanc. Proposer une RC seulement si des testeurs externes sont nécessaires et après revue du flux de publication.
 
