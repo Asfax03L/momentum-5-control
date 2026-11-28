@@ -1,5 +1,7 @@
 # Architecture d'OpenHeadset Control
 
+[English](ARCHITECTURE.en.md)
+
 Direction choisie le 20/10/2026, en place depuis la v0.8.0 : **séparer le
 back (un service qui tient le casque) des fronts (interfaces natives de
 chaque système)**, tout en Rust.

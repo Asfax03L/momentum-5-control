@@ -1,5 +1,7 @@
 # Fiche produit : Sennheiser MOMENTUM 5 (vu par GAIA)
 
+[English protocol guide](MOMENTUM5.en.md)
+
 Relevé le 08/10/2026 avec `probe --deep`, en lecture seule, sur un M5 relié à
 un PC Windows 11 (build 26300) **et** à un téléphone en même temps (multipoint).
 

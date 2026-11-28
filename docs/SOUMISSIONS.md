@@ -1,5 +1,7 @@
 # Soumissions aux catalogues (préparées, non envoyées)
 
+[English](SOUMISSIONS.en.md)
+
 > **07/11/2026 :** les soumissions à **winget** et à **Flathub** sont
 > abandonnées. Les paquets restent publiés sur la page Releases ; ce document
 > garde la préparation pour mémoire.

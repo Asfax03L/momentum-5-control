@@ -23,7 +23,7 @@ update, no factory reset.
    address (or `winget install Microsoft.WindowsAppRuntime.2`).
 
 Uninstall: Settings > Apps. Checking a download's authenticity:
-[VERIFIER.md](VERIFIER.md) (French).
+[Verify a release file](VERIFIER.en.md).
 
 ### Linux (KDE Plasma, Bazzite)
 

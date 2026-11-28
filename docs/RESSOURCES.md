@@ -1,5 +1,7 @@
 # Budget de ressources
 
+[English](RESSOURCES.en.md)
+
 Le service tourne en permanence et l'interface reste souvent ouverte dans
 la zone de notification : ils doivent rester légers. Chaque version est
 mesurée, et la CI échoue si un relevé dépasse son seuil.

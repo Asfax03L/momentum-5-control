@@ -126,7 +126,8 @@ Liste complète : [docs/CTL.md](docs/CTL.md), ou `ctl --help`.
 | Linux : Flatpak, paquets, service, Waybar | [LINUX.md](docs/LINUX.md) | — |
 | Ligne de commande | [CTL.md](docs/CTL.md) | — |
 | Fiche du protocole du MOMENTUM 5 | [MOMENTUM5.md](docs/MOMENTUM5.md) | — |
-| Le code | [ARCHITECTURE.md](docs/ARCHITECTURE.md) · [parité des interfaces](docs/PARITE.md) | — |
+| Le code | [Architecture](docs/ARCHITECTURE.md) · [Guide développeur](docs/DEVELOPPEMENT.md) · [Parité](docs/PARITE.md) | [Architecture](docs/ARCHITECTURE.en.md) · [Developer guide](docs/DEVELOPPEMENT.en.md) |
+| Vérifier les publications | [Vérification](docs/VERIFIER.md) | [Verification](docs/VERIFIER.en.md) · [Versioning](docs/VERSIONS.en.md) |
 | Versions et suite du projet | [CHANGELOG.md](CHANGELOG.md) · [compatibilité en 1.x](docs/VERSIONS.md) · [ROADMAP.md](docs/ROADMAP.md) | — |
 
 ## Compiler depuis les sources

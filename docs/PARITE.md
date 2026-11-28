@@ -1,5 +1,7 @@
 # Parité des interfaces (après le retrait de Slint)
 
+[English](PARITE.en.md)
+
 État mis à jour le 15/11/2026 (chantier 1.9). ✅ disponible · 🟡 partiel ou différent ·
 — absent (avec la raison). Toutes les interfaces passent par le service :
 aucune ne parle au casque elle-même.

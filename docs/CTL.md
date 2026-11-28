@@ -1,5 +1,7 @@
 # Ligne de commande
 
+[English](CTL.en.md)
+
 `ctl` règle le casque par le service ; `probe` fait un diagnostic en lecture seule.
 
 ## Ligne de commande : `ctl`
