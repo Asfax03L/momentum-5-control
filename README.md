@@ -69,7 +69,7 @@ Each file comes with its SHA-256 checksum ([how to verify a file](docs/VERIFIER.
 
 | System | File |
 |---|---|
-| Windows 10/11 | `…-windows-x86_64-installateur.exe` — per-user installer, no administrator rights; needs Windows App Runtime 2 |
+| Windows 11 x86-64 | `…-windows-x86_64-installateur.exe` — per-user installer, no administrator rights; needs Windows App Runtime 2 x64 |
 | Bazzite and other read-only systems | `…-x86_64.flatpak` — `flatpak install --user …` |
 | Debian, Ubuntu | `openheadset-control_…_amd64.deb` |
 | Fedora | `openheadset-control-….x86_64.rpm` |
