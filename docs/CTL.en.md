@@ -6,7 +6,7 @@
 
 ## `ctl`
 
-On Linux, `ctl` uses the service when available and can connect directly through BlueZ otherwise. See the [Linux reference](LINUX.md).
+On Linux, `ctl` uses the service when available and can connect directly through BlueZ otherwise. See the [Linux reference](LINUX.en.md).
 
 ```bash
 cargo run --release --bin ctl -- etat

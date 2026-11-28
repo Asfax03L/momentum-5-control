@@ -1,5 +1,7 @@
 # Feuille de route
 
+[English](ROADMAP.en.md)
+
 Mise à jour du 15/11/2026. Version publiée : **1.7.0** (04/11/2026). Ce qui
 change à chaque version : [CHANGELOG.md](../CHANGELOG.md).
 

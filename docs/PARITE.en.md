@@ -43,7 +43,7 @@ WinUI and KDE share the `momentum_client::Command` API. Most controls are availa
 | Battery and connection notifications | ✅ | ✅ | Emitted by the service. |
 | Copy a redacted diagnostic | ✅ | ✅ | |
 | Demo (`--demo`) | ✅ | ✅ | Simulated headset, no service. |
-| Status bar (`ctl barre`, Waybar) | — | — | Available on Linux outside the frontend. See [Linux](LINUX.md). |
+| Status bar (`ctl barre`, Waybar) | — | — | Available on Linux outside the frontend. See [Linux](LINUX.en.md). |
 | Display request refusals and results | ✅ | ✅ | Request IDs, also in the Plasma widget. |
 
 ## GNOME (GTK 4 and libadwaita)

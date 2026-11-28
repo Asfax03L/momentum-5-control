@@ -1,5 +1,7 @@
 # OpenHeadset Control sous Linux (KDE Plasma, Bazzite)
 
+[English](LINUX.en.md)
+
 Trois programmes, essayés sur le MOMENTUM 5 (Bazzite 44, KDE Plasma,
 session **Wayland**) :
 

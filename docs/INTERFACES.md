@@ -1,5 +1,7 @@
 # Interfaces
 
+[English](INTERFACES.en.md)
+
 Ce que montrent les interfaces WinUI, KDE et GNOME, le widget Plasma et l'icône de la zone de notification.
 Pas à pas pour l'utilisateur : [GUIDE.md](GUIDE.md).
 

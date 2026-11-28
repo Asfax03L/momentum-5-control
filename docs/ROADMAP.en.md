@@ -1,0 +1,78 @@
+# Roadmap
+
+[Français](ROADMAP.md)
+
+State as of 15 November 2026. Published version **1.7.0**, 4 November 2026. See the [changelog](../CHANGELOG.md) for release details. The 1.8 and 1.9 sections are milestones, with software and hardware evidence recorded separately.
+
+## Qualification rules
+
+- Send a command only after capture from the official app and headset validation with readback. Each new command requires explicit maintainer approval.
+- Firmware updates, factory reset, removal of pairing, voice-pack installation and command-ID scans are forbidden.
+- Readback establishes the reported value. Report an audible effect only after listening.
+- Other models and firmware stay read-only until every supported write has been verified.
+
+## Current state
+
+| Area | Evidence |
+|---|---|
+| MOMENTUM 5 firmware 6.21.5 | Features that pass through the headset are read. Safe writes are listed in [compatibility](COMPATIBILITE.en.md). |
+| Windows 11 and KDE Plasma | WinUI and Kirigami were tested with the headset. KDE also offers the widget and KRunner integration. |
+| GNOME | Same pages and features as KDE except the update notice. Tried with the headset on KDE Plasma. GNOME desktop testing remains. |
+| CLI, Waybar and Decky | `ctl` is available. Decky was tested outside game mode. |
+| Distribution | Windows installer, Flatpak, DEB, RPM, AUR preparation and archives, with build provenance and SBOM. |
+
+## 1.8 headset checks and session robustness
+
+| Work | Evidence and outstanding checks |
+|---|---|
+| EQ after headset power-off | Verified on 7 November 2026 that the PC-written curve survived power-off. See the [M5 notes](MOMENTUM5.md). |
+| Headset name limit | On 7 November 2026, 16 characters read back and 17 rejected. Limit reduced from 32 to 16. |
+| GTK client on a real desktop | On Plasma on 7 November 2026, changed settings read back on the headset and a global shortcut worked. The portal required a matching launcher name, `org.openheadset.ControlGnome.desktop`. |
+| Windows reconnection | Still pending. Power the headset off and back on while the window is open. |
+| Wearing status in KDE and GNOME | Shared `home_presentation` now renders the charge and wearing line using the same reading as WinUI. |
+| Robustness | `MockTransport` tests cover no response, notification before response, unknown error, stray bytes and truncated frame. An unknown error code is retained and the session stays usable. Missing subscription acknowledgement and slow noise-mode changes are still pending. |
+| Public vectors | On 7 November 2026, all 37 frame and stream vectors from [jarek102/ohr](https://github.com/jarek102/ohr) were matched using `examples/comparer_vecteurs.rs`; the vectors were not copied. |
+
+## 1.9 GNOME parity and usability
+
+See the [work log](CHANTIER.md) and [feature parity](PARITE.en.md).
+
+| Work | Evidence and outstanding checks |
+|---|---|
+| GTK feature parity | EQ text input and Equalizer APO, settings backup and restore, language, notifications, event log, quick panel, shortcut list and first-run assistant implemented and demo-tested by 15 November. The real desktop shortcut list and decision on update notices remain. |
+| Unavailable features | Reasons for head tracking without spatial audio, spatial audio unavailable with the personalized profile, and unread values shown in KDE and GNOME. WinUI already did this. |
+| Status bars | Waybar module and style tested with Waybar 0.15. Omarchy uses the same module and has not been tested on an installation. No module supplied for Noctalia, whose documentation could not be reviewed. |
+| Screen readers | Maintainer test with Narrator and Orca pending. |
+| Decky | Test from real Bazzite game mode pending. |
+
+## Research, subject to separate approval
+
+| Topic | Current evidence |
+|---|---|
+| Pause music at full transparency (`1800`/`1801`) | Observed in third-party M5 captures. No read or write tested here. |
+| Low-latency mode (`0817`/`0818`) | `0818` read. Write unverified. |
+| Separate transparency level (`1802`/`1803`) | Seen on in-ear models. A third party observed coupling to `1A03` on M5. Read-only research. |
+| BTD 700 USB status | Third-party HID work suggests read-only investigation. Dongle firmware is out of scope. |
+
+## Blocked or dropped
+
+- EQ from public measurements and EasyEffects export need filter shape information and license verification.
+- “Charge complete” value `02` has never been observed. The wired 100% notice is used instead.
+- Changing audio-mode priority through the official app restarts the headset and often stalls. Writes are not exposed.
+- Prompt language changes install voice packs and are forbidden.
+- Windows widgets, Xbox Game Bar and executable code signing require a signing identity.
+- Flathub and WinGet submissions were dropped on 4 November 2026. See the [catalog notes](SOUMISSIONS.en.md).
+
+## Previous releases
+
+| Version | Date | Highlights |
+|---|---|---|
+| 1.7.0 | 4 November 2026 | GNOME quick panel, global shortcuts and packages, Windows system battery, 100% notice. |
+| 1.6.0 | 4 November 2026 | GNOME client, Linux codec selection, system battery. |
+| 1.5.0 | 1 November 2026 | Sidetone, Waybar module and pre-transmission refusal of unsafe commands. |
+| 1.4.0 | 29 October 2026 | Guided EQ assistant. |
+| 1.3.0 | 29 October 2026 | Slider, preset and A/B reliability. |
+| 1.1.0 | 25 October 2026 | Measured runtime, event log, preference-based notifications and automatic scenes. |
+| 1.0.0 | 25 October 2026 | Stable versioning and security policies. |
+
+See the [historical roadmap](historique/ROADMAP-1.x.md) and the [French roadmap](ROADMAP.md#historique) for pre-1.0 stages and links to completed plans.

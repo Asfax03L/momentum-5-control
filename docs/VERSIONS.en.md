@@ -12,7 +12,7 @@ Starting with **1.0.0**, OpenHeadset Control follows [semantic versioning](https
 
 - The write commands exposed by the service and the interfaces are tested on the headset (MOMENTUM 5 with the firmware listed in the README). New UI workflows can be checked in demo mode and CI. The release notes distinguish these checks from listening tests and hardware qualification.
 - Files, the command line, and the API listed below are stable throughout 1.x.
-- The [roadmap](ROADMAP.md) defines the scope. Firmware updates, factory reset, new hearing tests and removal of Bluetooth pairings are outside that scope.
+- The [roadmap](ROADMAP.en.md) defines the scope. Firmware updates, factory reset, new hearing tests and removal of Bluetooth pairings are outside that scope.
 
 ## Public interfaces (stable in 1.x)
 
