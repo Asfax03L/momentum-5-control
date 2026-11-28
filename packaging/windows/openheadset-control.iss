@@ -66,8 +66,12 @@ fr.ShortcutComment=OpenHeadset Control : réglages du MOMENTUM 5 (non officiel)
 en.ShortcutComment=OpenHeadset Control: MOMENTUM 5 settings (unofficial)
 fr.RunApp=Lancer OpenHeadset Control
 en.RunApp=Start OpenHeadset Control
-fr.RuntimeAbsent=Windows App Runtime 2 introuvable : l'interface WinUI ne démarrerait pas, rien n'a été installé. Installer le runtime depuis https://aka.ms/windowsappsdk/2.0/latest/windowsappruntimeinstall-x64.exe (ou winget install Microsoft.WindowsAppRuntime.2), puis relancer.
-en.RuntimeAbsent=Windows App Runtime 2 not found: the WinUI interface would not start, nothing was installed. Install the runtime from https://aka.ms/windowsappsdk/2.0/latest/windowsappruntimeinstall-x64.exe (or winget install Microsoft.WindowsAppRuntime.2), then run this installer again.
+fr.RuntimeAbsent=Windows App Runtime 2 x64 est nécessaire. Ouvrir la page officielle de Microsoft ? Choisissez l'installateur x64 du canal stable et vérifiez sa signature Microsoft, puis relancez cet installateur.
+en.RuntimeAbsent=Windows App Runtime 2 x64 is required. Open the official Microsoft download page? Choose the stable x64 installer and verify its Microsoft signature, then run this setup again.
+fr.PageRuntimeIndisponible=La page n'a pas pu s'ouvrir. Adresse : https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads
+en.PageRuntimeIndisponible=The page could not be opened. Address: https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads
+fr.ProcessusActif=Impossible d'arrêter OpenHeadset Control dans son dossier d'installation. Quittez-le depuis l'icône de la zone de notification, puis réessayez.
+en.ProcessusActif=Could not stop OpenHeadset Control in its installation folder. Quit it from the notification area, then try again.
 
 [Tasks]
 Name: "demarrage"; Description: "{cm:TaskAutostart}"
@@ -105,7 +109,7 @@ var
   Code: Integer;
 begin
   if not Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'),
-    '-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "' + Script + '"',
+    '-NoProfile -NonInteractive -Command "' + Script + '"',
     '', SW_HIDE, ewWaitUntilTerminated, Code) then
     Code := -1;
   Result := Code;
@@ -113,39 +117,49 @@ end;
 
 function RuntimePresent(): Boolean;
 begin
-  Result := PowerShell('if (Get-AppxPackage -Name ''Microsoft.WindowsAppRuntime.2*'') { exit 0 } else { exit 1 }') = 0;
+  Result := PowerShell('if (Get-AppxPackage -Name ''Microsoft.WindowsAppRuntime.2*'' | ' +
+    'Where-Object { $_.Architecture -eq ''X64'' }) { exit 0 } else { exit 1 }') = 0;
 end;
 
-{ Processus lancés depuis le dossier d'installation (et l'ancienne icône
-  Slint), comme Stop-Installed d'installer.ps1. }
-procedure StopInstalled();
+{ Processus du projet lancés depuis ce dossier, ancienne icône Slint comprise. }
+function StopInstalled(): Boolean;
 var
   Dossier: String;
 begin
   Dossier := ExpandConstant('{localappdata}\Programs\momentum-ctl-win');
-  PowerShell('Get-Process momentum-tray, momentum-winui, momentum-daemon -ErrorAction SilentlyContinue | ' +
-    'Where-Object { $_.Name -eq ''momentum-tray'' -or ($_.Path -and $_.Path.StartsWith(''' + Dossier + ''', ''OrdinalIgnoreCase'')) } | ' +
-    'Stop-Process -Force; Start-Sleep -Milliseconds 500');
+  StringChangeEx(Dossier, '''', '''''', True);
+  Result := PowerShell('$ErrorActionPreference = ''Stop''; ' +
+    'Get-Process momentum-tray, momentum-winui, momentum-daemon -ErrorAction SilentlyContinue | ' +
+    'Where-Object { $_.Path -and [IO.Path]::GetDirectoryName($_.Path) -eq ''' + Dossier + ''' } | ' +
+    'Stop-Process -Force; Start-Sleep -Milliseconds 500') = 0;
 end;
 
 function InitializeSetup(): Boolean;
+var
+  Code: Integer;
 begin
   Result := True;
   if (Pos('/SANSRUNTIME', UpperCase(GetCmdTail)) = 0) and not RuntimePresent() then
   begin
-    SuppressibleMsgBox(ExpandConstant('{cm:RuntimeAbsent}'), mbCriticalError, MB_OK, IDOK);
     Result := False;
+    if not WizardSilent() then
+      if SuppressibleMsgBox(ExpandConstant('{cm:RuntimeAbsent}'), mbConfirmation, MB_YESNO, IDNO) = IDYES then
+        if not ShellExec('open', 'https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads',
+          '', '', SW_SHOWNORMAL, ewNoWait, Code) then
+          SuppressibleMsgBox(ExpandConstant('{cm:PageRuntimeIndisponible}'), mbError, MB_OK, IDOK);
   end;
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
-  StopInstalled();
   Result := '';
+  if not StopInstalled() then
+    Result := ExpandConstant('{cm:ProcessusActif}');
 end;
 
 function InitializeUninstall(): Boolean;
 begin
-  StopInstalled();
-  Result := True;
+  Result := StopInstalled();
+  if not Result then
+    SuppressibleMsgBox(ExpandConstant('{cm:ProcessusActif}'), mbError, MB_OK, IDOK);
 end;

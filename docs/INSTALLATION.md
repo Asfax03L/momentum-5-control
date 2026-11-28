@@ -8,7 +8,7 @@ depuis les sources. Détails propres à Linux (Flatpak, paquets, service) :
 
 ## Avant de commencer
 
-- Un PC avec Bluetooth, sous Windows 10/11 ou Linux.
+- Un PC x86-64 avec Bluetooth, sous Windows 11 ou Linux.
 - Le casque **appairé et connecté** au PC, dans les paramètres Bluetooth du
   système. OpenHeadset Control n'appaire rien lui-même.
 - Le téléphone peut rester connecté au casque en même temps : le MOMENTUM 5
@@ -25,16 +25,39 @@ SmartScreen peut demander une confirmation.
 
 | Système | Fichier | Comment |
 |---|---|---|
-| Windows 10/11 | `openheadset-control-vX.Y.Z-windows-x86_64-installateur.exe` | Le lancer. Installation par utilisateur, sans droits administrateur. Désinstallation par Paramètres > Applications |
+| Windows 11 x86-64 | `openheadset-control-vX.Y.Z-windows-x86_64-installateur.exe` | Le lancer. Installation par utilisateur, sans droits administrateur. Désinstallation par Paramètres > Applications |
 | Windows, sans l'installateur | `openheadset-control-vX.Y.Z-windows-x86_64.zip` | Décompresser, puis lancer `installer.ps1` |
 | Bazzite et autres systèmes en lecture seule | `openheadset-control-vX.Y.Z-x86_64.flatpak` | `flatpak install --user openheadset-control-vX.Y.Z-x86_64.flatpak` |
 | Debian, Ubuntu | paquet `.deb` | L'installer avec le gestionnaire de paquets |
 | Fedora | paquet `.rpm` | L'installer avec le gestionnaire de paquets |
 | Autres Linux | `openheadset-control-vX.Y.Z-linux-x86_64.tar.gz` | Décompresser, puis lancer `./installer-linux.sh` |
 
-L'interface Windows demande le Windows App Runtime 2. L'installateur le
-vérifie. Sous Linux, voir aussi le `PKGBUILD` et les détails de chaque paquet
-dans [LINUX.md](LINUX.md).
+L'interface Windows demande Windows App Runtime 2 x64. Windows 11 x86-64 a
+été qualifié avec le casque. Le [SDK Microsoft](https://learn.microsoft.com/windows/apps/windows-app-sdk/support)
+couvre aussi certaines versions de Windows 10. Pour OpenHeadset Control,
+Windows 10 et ARM64 restent à qualifier.
+
+Si le runtime x64 manque, téléchargez l'installateur x64 du canal stable
+depuis [Microsoft Learn](https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads).
+Dans le dossier du téléchargement, vérifiez sa signature avant de l'ouvrir.
+
+```powershell
+Get-AuthenticodeSignature -LiteralPath .\WindowsAppRuntimeInstall-x64.exe |
+    Format-List Status, SignerCertificate
+```
+
+Adaptez le nom à celui du fichier téléchargé. Le statut doit être `Valid`
+et le signataire doit être Microsoft Corporation. Si l'un des deux diffère,
+interrompez l'installation. Après installation du runtime, relancez
+l'installateur OpenHeadset Control.
+
+En cas d'échec après une mise à jour, quittez OpenHeadset Control. Pour
+restaurer une version précédente, utilisez son installateur vérifié et
+gardez une copie de vos réglages. Une version ancienne peut refuser des
+réglages plus récents. Voir la [politique de versions](VERSIONS.md).
+
+Sous Linux, voir aussi le `PKGBUILD` et les détails de chaque paquet dans
+[LINUX.md](LINUX.md).
 
 ## Windows, depuis les sources
 

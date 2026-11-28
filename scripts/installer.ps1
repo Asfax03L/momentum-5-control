@@ -25,7 +25,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$dest = if ($Dossier) { $Dossier } else { Join-Path $env:LOCALAPPDATA 'Programs\momentum-ctl-win' }
+$dest = if ($Dossier) { [IO.Path]::GetFullPath($Dossier) } else { Join-Path $env:LOCALAPPDATA 'Programs\momentum-ctl-win' }
 $staging = "$dest.nouveau"
 $backup = "$dest.ancien"
 $runKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
@@ -37,10 +37,10 @@ $shortcut = Join-Path ([Environment]::GetFolderPath('Programs')) 'OpenHeadset Co
 $files = 'momentum-winui.exe', 'momentum-daemon.exe', 'ctl.exe'
 $main = 'momentum-winui.exe'
 
-# Processus lancés depuis ce dossier (et l'ancienne icône Slint).
+# Processus du projet lancés depuis ce dossier, ancienne icône Slint comprise.
 function Stop-Installed {
     Get-Process momentum-tray, momentum-winui, momentum-daemon -ErrorAction SilentlyContinue |
-        Where-Object { $_.Name -eq 'momentum-tray' -or ($_.Path -and $_.Path.StartsWith($dest, 'OrdinalIgnoreCase')) } |
+        Where-Object { $_.Path -and [IO.Path]::GetDirectoryName($_.Path) -eq $dest } |
         Stop-Process -Force
     Start-Sleep -Milliseconds 500
 }
@@ -60,8 +60,9 @@ if ($Desinstaller) {
 }
 
 # 1. Préparation : rien n'est arrêté ni modifié avant la fin de cette étape.
-if (-not $SansRuntime -and -not (Get-AppxPackage -Name 'Microsoft.WindowsAppRuntime.2*' -ErrorAction SilentlyContinue)) {
-    throw ('Windows App Runtime 2 introuvable : WinUI ne démarrerait pas, rien n''a été changé. ' +
+if (-not $SansRuntime -and -not (Get-AppxPackage -Name 'Microsoft.WindowsAppRuntime.2*' -ErrorAction SilentlyContinue |
+        Where-Object { $_.Architecture -eq 'X64' })) {
+    throw ('Windows App Runtime 2 x64 introuvable : WinUI ne démarrerait pas, rien n''a été changé. ' +
         'Téléchargement : https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads ' +
         '(ou relancer avec -SansRuntime pour installer quand même).')
 }

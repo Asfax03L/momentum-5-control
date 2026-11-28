@@ -73,7 +73,7 @@ Chaque fichier est publié avec son empreinte SHA-256
 
 | Système | Fichier |
 |---|---|
-| Windows 10/11 | `…-windows-x86_64-installateur.exe` — par utilisateur, sans droits administrateur ; demande Windows App Runtime 2 |
+| Windows 11 x86-64 | `…-windows-x86_64-installateur.exe` — par utilisateur, sans droits administrateur ; demande Windows App Runtime 2 x64 |
 | Bazzite et autres systèmes en lecture seule | `…-x86_64.flatpak` — `flatpak install --user …` |
 | Debian, Ubuntu | `openheadset-control_…_amd64.deb` |
 | Fedora | `openheadset-control-….x86_64.rpm` |
