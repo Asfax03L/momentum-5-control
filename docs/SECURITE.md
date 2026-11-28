@@ -1,5 +1,7 @@
 # Sécurité du service
 
+[English](SECURITE.en.md)
+
 Le service `momentum-daemon` est le seul programme qui parle au casque.
 Toutes les interfaces passent par lui. Ce document décrit ce qu'il peut
 faire sur le système, et ce qui le limite.

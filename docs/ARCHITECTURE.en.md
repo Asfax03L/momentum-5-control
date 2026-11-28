@@ -55,7 +55,7 @@ busctl --user get-property org.openheadset.Control /org/openheadset/Control org.
 
 ## Named pipe API (Windows)
 
-The pipe `\\\\.\\pipe\\openheadset-control-<SID>` is scoped to the current user, requires a first instance and rejects remote clients. Each connection accepts one JSON request (`momentum_client::wire`).
+The pipe `\\.\pipe\openheadset-control-<SID>` is scoped to the current user, requires a first instance and rejects remote clients. Each connection accepts one JSON request (`momentum_client::wire`).
 
 | Request | Response |
 |---|---|

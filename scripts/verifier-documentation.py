@@ -7,7 +7,7 @@ from urllib.parse import unquote, urlsplit
 
 
 RACINE = Path(__file__).resolve().parents[1]
-PAIRES = ("ARCHITECTURE", "DEVELOPPEMENT", "VERIFIER", "VERSIONS")
+PAIRES = ("ARCHITECTURE", "DEVELOPPEMENT", "RESSOURCES", "SECURITE", "VERIFIER", "VERSIONS")
 EXISTANTS = ("COMPATIBILITE", "FAQ", "GUIDE", "INSTALLATION")
 LIEN = re.compile(r"\]\(([^)\s]+)\)")
 TITRE = re.compile(r"^#{1,6} +(.+?) *#*$", re.MULTILINE)

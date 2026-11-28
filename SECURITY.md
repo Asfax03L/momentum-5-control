@@ -33,4 +33,4 @@ The reporter is credited in the advisory if they wish.
 The service `momentum-daemon`, the apps, `ctl`, the installers and the packages
 published here. The firmware of the headphones is out of scope: report it to
 Sennheiser. What the service can do on the system, and what limits it:
-[docs/SECURITE.md](docs/SECURITE.md) (in French).
+[Service security](docs/SECURITE.en.md).

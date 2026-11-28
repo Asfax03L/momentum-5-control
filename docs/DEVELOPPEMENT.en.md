@@ -8,8 +8,8 @@ Start with the [contribution rules](../CONTRIBUTING.md) and the [versioning poli
 |---|---|
 | Build or run locally | [README](../README.md#build-from-source), [installation](INSTALLATION.en.md), Linux setup details in [LINUX.md (French)](LINUX.md) |
 | Understand the service and clients | [Architecture and IPC](ARCHITECTURE.en.md), [desktop interfaces (French)](INTERFACES.md), [stable D-Bus contract](VERSIONS.en.md) |
-| Work on protocol decoding | [MOMENTUM 5 evidence (French)](MOMENTUM5.md), [compatibility](COMPATIBILITE.en.md), [security model (French)](SECURITE.md) |
-| Run checks and review release files | [Contribution checks](../CONTRIBUTING.md), [SHA-256, SBOM and provenance](VERIFIER.en.md), [release workflow](../.github/workflows/release.yml) |
+| Work on protocol decoding | [MOMENTUM 5 evidence (French)](MOMENTUM5.md), [compatibility](COMPATIBILITE.en.md), [service security](SECURITE.en.md) |
+| Run checks and review release files | [Contribution checks](../CONTRIBUTING.md), [CPU and memory thresholds](RESSOURCES.en.md), [SHA-256, SBOM and provenance](VERIFIER.en.md), [release workflow](../.github/workflows/release.yml) |
 | Update documentation | The English root files have no suffix. In `docs/`, use `.en.md` beside the original French document. Link in both directions. Keep command lines and API literals unchanged. |
 
 For a first contribution, start with a change you can verify in demo mode or a documentation correction. Link the test evidence in the PR. Report hardware and screen reader checks as pending when they require the maintainer.
