@@ -23,6 +23,34 @@ Avant une stable, choisir le commit après revue des écarts. Tester chaque form
 
 Critères bloquants proposés pour les canaux principaux. Reconnexion sans donnée d'état trompeuse sur Windows, aucune écriture rejouée après résultat inconnu, installation/mise à jour/désinstallation avec conservation des données, navigation GNOME et portail sur vrai bureau, artefacts et provenance vérifiés. Les intégrations facultatives exigent une réserve explicite si elles restent non testées. Présenter le résultat, les réserves, les régressions, le contenu exact et l'inventaire binaire, puis obtenir le feu vert du mainteneur.
 
+## Brouillon des notes FR/EN
+
+À ajuster au commit final et à son inventaire de fichiers, puis à intégrer
+par le mainteneur selon les règles de [CHANGELOG.md](../CHANGELOG.md).
+
+**En bref.** Les clients KDE et GNOME affichent l'état de port et expliquent
+certains réglages indisponibles. Le client GNOME reçoit l'assistant de premier
+lancement, la saisie texte de l'égaliseur, l'export Equalizer APO, les sauvegardes
+de réglages et les améliorations du panneau, des notifications et du journal.
+Le service gère mieux des réponses GAIA partielles ou imprévues. Le nom est
+limité à 16 caractères ASCII imprimables, longueur constatée sur le MOMENTUM 5.
+
+**À faire après la mise à jour.** Garder le canal d'installation actuel et
+fermer l'application avant mise à jour. Sous Windows 11, vérifier le runtime
+x64 si l'installateur le demande. Sous GNOME, modifier les touches depuis
+les réglages du bureau. Les formats de données publics restent en version 1.
+
+**Highlights.** KDE and GNOME show wearing state and explain some unavailable
+controls. GNOME gains the first-run assistant, text EQ, Equalizer APO export,
+settings backups, plus quick panel, notification and event log improvements.
+The service handles partial and unexpected GAIA replies more robustly.
+Headset names are limited to 16 printable ASCII characters based on M5 tests.
+
+**After updating.** Keep your current package channel and close the app
+before updating. On Windows 11, check the x64 runtime if prompted. On
+GNOME, edit shortcut keys in desktop settings. Public data formats stay
+at version 1.
+
 ## Checklist pour le mainteneur
 
 Consigner pour chaque ligne l'heure, le SHA ou le nom de l'artefact, l'OS, le bureau, le modèle et micrologiciel, le résultat PASS/FAIL/SKIP/NOT TESTED et une observation anonymisée. Utiliser des réglages factices pour les tests d'import, d'historique et d'effacement. Aucun identifiant Bluetooth, numéro de série ou profil auditif.

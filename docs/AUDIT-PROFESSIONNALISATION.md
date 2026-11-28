@@ -54,12 +54,13 @@ Pas de soumission de catalogue dans ce chantier. L'état Flathub, WinGet, AUR et
 
 | Proposition | Résultat de préparation | Reste |
 |---|---|---|
-| [PR 92, Windows](https://github.com/Asfax03L/momentum-5-control/pull/92) | Sélecteur de runtime x64, lien officiel avec consentement, signature contrôlable par l'utilisateur, processus ciblés par dossier. Analyse syntaxique PowerShell réussie. | Essai Inno en CI, parcours réel avec et sans runtime, restauration et mises à niveau sur profil témoin. |
-| [PR 93, centre de téléchargement](https://github.com/Asfax03L/momentum-5-control/pull/93) | Site construit, huit pages vérifiées. Tests JavaScript sur actifs et sommes simulés, préversion, URL incorrecte et API indisponible. | Vérifier le rendu et le parcours sur la publication après décision de fusion. |
-| [PR 94, documentation](https://github.com/Asfax03L/momentum-5-control/pull/94) | Architecture, politique de versions, sécurité, ressources, vérification et guide développeur en anglais. Contrôle documentaire exécuté localement. | Reste de l'inventaire FR/EN, notes de la future version. |
+| [PR 92, Windows](https://github.com/Asfax03L/momentum-5-control/pull/92) | Détection du runtime x64, lien officiel avec consentement, signature contrôlable par l'utilisateur, processus ciblés par dossier. Analyse syntaxique PowerShell et tâche [WinUI](https://github.com/Asfax03L/momentum-5-control/actions/runs/46196039839/job/141137341387) vertes. | Parcours réel avec et sans runtime, restauration et mises à niveau sur profil témoin. |
+| [PR 93, centre de téléchargement](https://github.com/Asfax03L/momentum-5-control/pull/93) | Huit pages vérifiées. Tests JavaScript sur actifs et sommes simulés, préversion, URL incorrecte et API indisponible. Edge local a affiché les six paquets et leurs SHA-256 depuis GitHub. | Vérifier le parcours après publication du site. |
+| [PR 94, documentation](https://github.com/Asfax03L/momentum-5-control/pull/94) | Versions anglaises de l'architecture, politique de versions, sécurité, ressources, vérification, guide développeur, CLI, interfaces, parité, Linux, feuille de route et catalogues. Guide anglais du protocole M5. Contrôle documentaire exécuté localement. | Les tables détaillées de captures M5 et les archives datées restent dans les sources françaises. |
 | [PR 95, dépendance Decky](https://github.com/Asfax03L/momentum-5-control/pull/95) | Version corrigée pour la dépendance transitive de construction. TypeScript et Rollup passent localement, [tâche Linux Decky verte](https://github.com/Asfax03L/momentum-5-control/actions/runs/46196230822/job/141137927221). | Revue de la mise à niveau majeure transitive et du vrai mode jeu. |
+| [PR 97, essai à blanc](https://github.com/Asfax03L/momentum-5-control/pull/97) | Noms d'actifs basés sur le workspace et regroupement du lot de qualification. Actionlint vert. [Essai de la branche](https://github.com/Asfax03L/momentum-5-control/actions/runs/46196632770). | Refaire l'essai sur le commit qui sera qualifié. |
 
-Ces quatre PR partent indépendamment de `main`. Le site renvoie aux
+Ces PR partent indépendamment de `main`. Le site renvoie aux
 guides de la branche principale. Les mises à jour des README Windows et
 documentation touchent des sections distinctes. Rejouer la CI et vérifier
 les liens sur le SHA intégrant les lots retenus avant la qualification.
