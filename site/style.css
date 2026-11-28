@@ -101,3 +101,23 @@ img { max-width: 100%; height: auto; }
   background: var(--carte);
   padding: 0.5rem 1rem;
 }
+.choix-systemes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  list-style: none;
+  padding: 0;
+}
+.choix-systemes a {
+  display: block;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--bord);
+  border-radius: 0.35rem;
+  background: var(--carte);
+}
+[data-paquet] {
+  padding: 0.5rem 0.75rem;
+  border-left: 3px solid var(--lien);
+  background: var(--carte);
+  overflow-wrap: anywhere;
+}

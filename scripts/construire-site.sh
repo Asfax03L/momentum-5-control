@@ -1,7 +1,7 @@
 #!/bin/sh
 # Construit le site GitHub Pages dans un dossier (défaut : _site) avec
 # pandoc : accueil, guide d'utilisation et FAQ, en français (racine) et en
-# anglais (en/). Sources : site/ et docs/GUIDE*.md, docs/FAQ*.md.
+# anglais (en/), ainsi que le centre de téléchargement.
 #
 # Usage : sh scripts/construire-site.sh [dossier]
 set -eu
@@ -22,7 +22,7 @@ page() {
             -V evitement="Aller au contenu" -V nav-label="Navigation principale" \
             -V nav-accueil="Accueil" -V nav-guide="Guide" -V nav-faq="Questions fréquentes" \
             -V nav-telecharger="Télécharger" \
-            -V accueil=index.html -V guide=guide.html -V faq=faq.html \
+            -V accueil=index.html -V guide=guide.html -V faq=faq.html -V telecharger=download.html \
             -V autre-langue=en -V autre-nom=English -V autre-page="en/$nom" \
             -V pied="Projet non officiel, sans lien avec Sennheiser ni Sonova. Licence MIT ou Apache-2.0." \
             -M pagetitle="$4" -V description="$5"
@@ -31,10 +31,13 @@ page() {
             -V evitement="Skip to content" -V nav-label="Main navigation" \
             -V nav-accueil="Home" -V nav-guide="Guide" -V nav-faq="FAQ" \
             -V nav-telecharger="Download" \
-            -V accueil=index.html -V guide=guide.html -V faq=faq.html \
+            -V accueil=index.html -V guide=guide.html -V faq=faq.html -V telecharger=download.html \
             -V autre-langue=fr -V autre-nom=Français -V autre-page="../$nom" \
             -V pied="Unofficial project, not affiliated with Sennheiser or Sonova. MIT or Apache-2.0 licence." \
             -M pagetitle="$4" -V description="$5"
+    fi
+    if [ "$nom" = download.html ]; then
+        set -- "$@" -V script-telechargement=true
     fi
     # Identifiants des titres à la manière de GitHub : les ancres des
     # documents restent valables sur le site.
@@ -55,9 +58,13 @@ page docs/GUIDE.en.md en/guide.html en "User guide" \
     "Install and use OpenHeadset Control"
 page docs/FAQ.en.md en/faq.html en "FAQ" \
     "Frequently asked questions about OpenHeadset Control"
+page site/download.md download.html fr "Télécharger" \
+    "Télécharger OpenHeadset Control pour Windows et Linux"
+page site/en/download.md en/download.html en "Download" \
+    "Download OpenHeadset Control for Windows and Linux"
 
-cp site/style.css assets/logo/openheadset.svg "$sortie/"
-for capture in windows-accueil-sombre windows-son-sombre kde-accueil-sombre kde-scenes-sombre gnome-reglages-sombre; do
+cp site/style.css site/telechargement.js assets/logo/openheadset.svg "$sortie/"
+for capture in windows-accueil-sombre windows-son-sombre kde-accueil-sombre kde-scenes-sombre gnome-reglages-sombre windows-home-dark-en kde-home-dark-en; do
     cp "docs/captures/$capture.jpg" "$sortie/captures/"
 done
 echo "site construit dans $sortie"
