@@ -39,8 +39,7 @@ Use the issue templates:
 
 ## Languages
 
-The project is written in French first: code comments, commit messages,
-changelog and most documents are in French. Issues, discussions and pull
+Code comments, commit messages and the historical changelog use French. Active technical guides are available in English and French. Issues, discussions and pull
 requests are welcome in English or in French. User-facing text exists in both
 languages: a new text in an app needs its English translation in
 `crates/momentum-core/src/i18n/en.txt` (a test fails without it).
@@ -56,7 +55,7 @@ suffix. Please update both files of a pair.
   Windows App Runtime 2.
 - **Linux**: stable Rust, `dbus` and `pkg-config`; for the KDE app, Qt 6 and
   Kirigami; for the GNOME app, GTK 4 and libadwaita (see
-  [docs/LINUX.md](docs/LINUX.md), in French; on Bazzite, inside a Fedora
+  [Linux guide](docs/LINUX.en.md); on Bazzite, inside a Fedora
   distrobox).
 
 ```bash
@@ -137,8 +136,7 @@ for a single target.
 
 The service `momentum-daemon` is the only program that talks to the
 headphones. The apps (`frontends/winui`, `frontends/kirigami`, `frontends/gtk`)
-and `ctl` are its clients. Details, in French:
-[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and
+and `ctl` are its clients. See the [architecture guide](docs/ARCHITECTURE.en.md) and
 [frontends/README.md](frontends/README.md).
 
 ## License

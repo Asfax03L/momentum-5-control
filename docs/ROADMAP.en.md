@@ -25,7 +25,7 @@ State as of 15 November 2026. Published version **1.7.0**, 4 November 2026. See 
 
 | Work | Evidence and outstanding checks |
 |---|---|
-| EQ after headset power-off | Verified on 7 November 2026 that the PC-written curve survived power-off. See the [M5 notes](MOMENTUM5.md). |
+| EQ after headset power-off | Verified on 7 November 2026 that the PC-written curve survived power-off. See the [M5 notes](MOMENTUM5.en.md). |
 | Headset name limit | On 7 November 2026, 16 characters read back and 17 rejected. Limit reduced from 32 to 16. |
 | GTK client on a real desktop | On Plasma on 7 November 2026, changed settings read back on the headset and a global shortcut worked. The portal required a matching launcher name, `org.openheadset.ControlGnome.desktop`. |
 | Windows reconnection | Still pending. Power the headset off and back on while the window is open. |

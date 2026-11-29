@@ -15,7 +15,7 @@ Réduction de bruit, égaliseur, scènes et batterie sous Windows 11 et Linux, s
 
 [English](README.md) · **Français**
 
-[**Télécharger**](https://github.com/Asfax03L/momentum-5-control/releases/latest) ·
+[**Centre de téléchargement**](https://asfax03l.github.io/momentum-5-control/download.html) ·
 [Guide d'utilisation](docs/GUIDE.md) ·
 [Questions fréquentes](docs/FAQ.md) ·
 [Site](https://asfax03l.github.io/momentum-5-control/) ·
