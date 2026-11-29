@@ -70,6 +70,8 @@ fr.RuntimeAbsent=Windows App Runtime 2 x64 est nécessaire. Ouvrir la page offic
 en.RuntimeAbsent=Windows App Runtime 2 x64 is required. Open the official Microsoft download page? Choose the stable x64 installer and verify its Microsoft signature, then run this setup again.
 fr.PageRuntimeIndisponible=La page n'a pas pu s'ouvrir. Adresse : https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads
 en.PageRuntimeIndisponible=The page could not be opened. Address: https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads
+fr.VisualCppAbsent=Le redistribuable Microsoft Visual C++ v14 x64 est nécessaire. Installez le package x64 signé par Microsoft, puis relancez OpenHeadset Control. Page officielle : %1
+en.VisualCppAbsent=The Microsoft Visual C++ v14 x64 Redistributable is required. Install the Microsoft-signed x64 package, then run OpenHeadset Control setup again. Official page: %1
 fr.ProcessusActif=Impossible d'arrêter OpenHeadset Control dans son dossier d'installation. Quittez-le depuis l'icône de la zone de notification, puis réessayez.
 en.ProcessusActif=Could not stop OpenHeadset Control in its installation folder. Quit it from the notification area, then try again.
 
@@ -121,6 +123,14 @@ begin
     'Where-Object { $_.Architecture -eq ''X64'' }) { exit 0 } else { exit 1 }') = 0;
 end;
 
+function VisualCppPresent(): Boolean;
+begin
+  Result := PowerShell(
+    '$sys = if ([Environment]::Is64BitProcess) { ''System32'' } else { ''Sysnative'' }; ' +
+    'if (Test-Path -LiteralPath (Join-Path $env:WINDIR ($sys + ''\vcruntime140.dll'')) ' +
+    '-PathType Leaf) { exit 0 } else { exit 1 }') = 0;
+end;
+
 { Processus du projet lancés depuis ce dossier, ancienne icône Slint comprise. }
 function StopInstalled(): Boolean;
 var
@@ -137,6 +147,7 @@ end;
 function InitializeSetup(): Boolean;
 var
   Code: Integer;
+  PrerequisiteMessage: String;
 begin
   Result := True;
   if (Pos('/SANSRUNTIME', UpperCase(GetCmdTail)) = 0) and not RuntimePresent() then
@@ -147,6 +158,16 @@ begin
         if not ShellExec('open', 'https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads',
           '', '', SW_SHOWNORMAL, ewNoWait, Code) then
           SuppressibleMsgBox(ExpandConstant('{cm:PageRuntimeIndisponible}'), mbError, MB_OK, IDOK);
+    exit;
+  end;
+  if not VisualCppPresent() then
+  begin
+    Result := False;
+    PrerequisiteMessage := FmtMessage(CustomMessage('VisualCppAbsent'), [
+      'https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist']);
+    Log(PrerequisiteMessage);
+    if not WizardSilent() then
+      SuppressibleMsgBox(PrerequisiteMessage, mbError, MB_OK, IDOK);
   end;
 end;
 

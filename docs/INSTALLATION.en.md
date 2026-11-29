@@ -29,8 +29,11 @@ to confirm.
 | Fedora | `.rpm` package | Install with your package manager |
 | Other Linux | `openheadset-control-vX.Y.Z-linux-x86_64.tar.gz` | Extract, then run `./installer-linux.sh` |
 
-The Windows app needs Windows App Runtime 2 x64. Windows 11 x86-64 has been
-tested with the headset. The [Microsoft SDK](https://learn.microsoft.com/windows/apps/windows-app-sdk/support)
+The Windows app needs Windows App Runtime 2 x64. The interface, daemon and
+CLI also require the [Microsoft Visual C++ v14 x64 Redistributable](https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist).
+If the redistributable is missing, verify the Microsoft signature as shown
+below, install it, then run Setup again.
+Windows 11 x86-64 has been tested with the headset. The [Microsoft SDK](https://learn.microsoft.com/windows/apps/windows-app-sdk/support)
 also covers some Windows 10 releases. OpenHeadset Control still needs
 qualification on Windows 10 and ARM64.
 

@@ -129,7 +129,7 @@ jobs:
           ./packaging/windows/construire-installateur.ps1 -Version $version -Bin target/release -Sortie installateur
           gh release download v0.13.0 -p '*-windows-x86_64.zip' -D precedente
           Expand-Archive precedente/*.zip -DestinationPath precedente
-          ./scripts/essai-installateur-windows.ps1 -Installateur "installateur/openheadset-control-v$version-windows-x86_64-installateur.exe" -Version $version -Precedente precedente/openheadset-control-v0.13.0-windows-x86_64
+          ./scripts/essai-installateur-windows.ps1 -Installateur "installateur/openheadset-control-v$version-windows-x86_64-installateur.exe" -Version $version -Precedente precedente/openheadset-control-v0.13.0-windows-x86_64 -VerifierDemarrage
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: installateur-windows

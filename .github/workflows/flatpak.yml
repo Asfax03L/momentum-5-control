@@ -46,6 +46,10 @@ jobs:
     container:
       image: ghcr.io/flathub-infra/flatpak-github-actions:kde-6.11
       options: --privileged
+      # Docker copie le SDK de l'image dans ce volume. Les mises à jour
+      # peuvent alors renommer les déploiements OSTree sur le même système de fichiers.
+      volumes:
+        - flatpak-system-${{ github.run_id }}-${{ github.run_attempt }}:/var/lib/flatpak
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
@@ -81,6 +85,26 @@ jobs:
           test -f "$export/applications/$APP.desktop"
           test -f "$export/metainfo/$APP.metainfo.xml"
           test -f "$export/icons/hicolor/scalable/apps/$APP.svg"
+      - name: Activation D-Bus à froid du Flatpak
+        timeout-minutes: 2
+        env:
+          BUNDLE: ${{ inputs.bundle || 'openheadset-control.flatpak' }}
+        run: |
+          flatpak install --user --noninteractive --assumeyes --no-deps --no-related "./$BUNDLE"
+          installation=${FLATPAK_USER_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/flatpak}
+          export XDG_DATA_DIRS="$installation/exports/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+          export DBUS_SYSTEM_BUS_ADDRESS="unix:path=$RUNNER_TEMP/ohc-no-system-bus"
+          etat=$(mktemp)
+          trap 'rm -f "$etat"' EXIT
+          for tentative in 1 2 3; do
+              # Seule la CLI écrit dans le fichier JSON, sans le journal du daemon.
+              timeout --kill-after=5s 20s dbus-run-session -- sh -c '
+                  flatpak run --command=ctl "$1" --service-requis --json etat > "$2"
+              ' ohc "$APP" "$etat"
+              python3 -c 'import json,sys; etat=json.load(sys.stdin); assert etat["connecte"] is False and etat["version"] == 1' < "$etat"
+              flatpak kill "$APP" >/dev/null 2>&1 || :
+              echo "Activation à froid $tentative réussie"
+          done
       - name: Contrôle de Flathub (flatpak-builder-lint)
         run: |
           flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
