@@ -38,13 +38,16 @@ Le second relevé en lecture seule a confirmé Bazzite 45 x86_64, KDE sur Waylan
 
 | Cas | Résultat sur le candidat | Preuve ou limite |
 |---|---|---|
-| L01 · Flatpak utilisateur et migration | NON TESTÉ | Bundles 1.7.0 et 1.8.0 téléchargés localement, sommes et attestations vérifiées. Aucune installation dans le profil habituel. |
-| L02 · D-Bus et reconnexion | NON TESTÉ | Réponse D-Bus confirmée pour la version native 1.7.0 existante. Le Flatpak candidat et la reconnexion physique requièrent une session de test. |
+| L01 · Flatpak utilisateur et migration | PASS | Dans le banc isolé, `ctl --version` a indiqué 1.7.0 avant la mise à niveau et 1.8.0 après. La scène, le préréglage EQ, le raccourci et la préférence de thème factices ont gardé chacun la même empreinte SHA-256 et sont lisibles dans le Flatpak. |
+| L02 · activation et réponse D-Bus | PASS après activation explicite | Sur le bus privé, `StartServiceByName` a activé le service exporté. `busctl` a relevé `org.openheadset.Control1`. Ensuite, la CLI du Flatpak a obtenu par le service `connecte=false` et la version 1 du protocole IPC. Lors du premier essai, la CLI appelée à froid a retourné « service momentum-daemon introuvable » alors que le daemon a démarré. Ce point reste à rejouer en session graphique. |
+| L02 · casque et reconnexion physique | NON TESTÉ | Le banc n'avait pas accès au bus système ni à BlueZ. Le casque et la resynchronisation après reconnexion restent à vérifier. |
 | L03 · Intégrations | NON TESTÉ | Widget et fichier KRunner repérés. Leur présence ne vérifie ni les commandes ni le chargement du candidat. Waybar et Decky restent à qualifier selon l'environnement. |
-| L04 · Désinstallation | NON TESTÉ | À exécuter dans le même environnement isolé que L01. |
+| L04 · Désinstallation | PASS | Désinstallation sans suppression des données, application absente de l'installation isolée, puis réinstallation du candidat. Les quatre fichiers factices sont restés identiques et lisibles après réinstallation. |
 | G01 · GNOME | NON TESTÉ | KVM présent. Aucun environnement Fedora Workstation avec GNOME n'a été identifié. |
 
 Le [bundle candidat](https://github.com/Asfax03L/momentum-5-control/actions/runs/46200385328/artifacts/15285875900) provient du même commit que l'installateur Windows. SHA-256 des bundles : `68ac237bf77ca5948d1973fcb8cee4b258a76accb8c0598a29be0b53522f9fba` pour 1.7.0 et `f24d08282dcb33fbd6cad69ebba54a53eca754bd4cd2932b9fdfcbb1884fb188` pour 1.8.0.
+
+Le banc utilisait Bubblewrap, un dépôt Flatpak utilisateur et un bus D-Bus dédiés. Le runtime KDE 6.11 déjà installé au niveau système était visible en lecture seule. Le portail de documents était indisponible faute de FUSE dans le banc. Le dossier temporaire a été supprimé après les essais. Le service natif répondait avec le même PID et le profil habituel ne contenait toujours aucune installation du Flatpak.
 
 ## Décision
 

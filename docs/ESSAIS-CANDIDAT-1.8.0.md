@@ -20,4 +20,4 @@ Utiliser le [lot Actions](https://github.com/Asfax03L/momentum-5-control/actions
 
 ## Inventaire des vérifications restant à effectuer
 
-W01 à W05, L01 à L04 et G01 sont **NON TESTÉS** sur les machines cibles de cette campagne. Écoute Narrateur et Orca, Decky en mode jeu, comparaison de l'état audible après changement et contrôle final des données réelles nécessitent un environnement adapté. Pour la publication, ajouter la date de la release et son entrée AppStream à la version retenue, puis rebâtir le SHA qui sera tagué. L'historique AppStream du candidat liste encore la dernière version publiée.
+Les résultats de W01 à W05, L01 à L04 et G01 sont suivis dans le [rapport d'essais du candidat](ESSAI-SAMSUNG-1.8.0.md). L'écoute avec Narrateur et Orca, Decky en mode jeu, la comparaison de l'état audible après changement et le contrôle final des données réelles nécessitent un environnement adapté. Pour la publication, ajouter la date de la release et son entrée AppStream à la version retenue, puis rebâtir le SHA qui sera tagué. L'historique AppStream du candidat liste encore la dernière version publiée.
