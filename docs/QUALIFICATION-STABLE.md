@@ -1,6 +1,22 @@
 # Qualification de la prochaine version stable
 
-Référence 28 novembre 2026, `40d351873e29`. Le code de main inclut les lots 1.8 et 1.9 et le workspace indique 1.7.0. Les fonctions déjà fusionnées forment un périmètre mineur cohérent si la vérification des interfaces publiques et des données est concluante. 1.8.0 est une proposition pour l'ensemble. Vérifier l'effet observable de la nouvelle limite de nom de 16 caractères et le signaler dans les notes. Aucun tag candidat ni stable créé.
+Référence d'intégration du 29 novembre 2026, `174f4d26cb8910473b19b7f3fae0a0b157d453d4`, après fusion des PR 92 à 97. La release publique reste 1.7.0. Le candidat mineur 1.8.0 regroupe les fonctions des anciens jalons 1.8 et 1.9 sans changement des contrats publics relevés. La limite de nom à 16 caractères ASCII correspond à la capacité relevée sur le M5 et figure dans les notes.
+
+### Qualification sur le candidat 1.8.0
+
+Le commit de construction est `b77a00f98c19b360b69c41e85dc7388d2f59797f`. Rejouer la [campagne guidée](ESSAIS-CANDIDAT-1.8.0.md) sur les fichiers du [lot Actions](https://github.com/Asfax03L/momentum-5-control/actions/runs/46200385328/artifacts/15285980761).
+
+| Résultat | Référence | Preuve |
+|---|---|---|
+| PASS | main intégré | [CI](https://github.com/Asfax03L/momentum-5-control/actions/runs/46199969065) et [Pages](https://github.com/Asfax03L/momentum-5-control/actions/runs/46199969094). Les deux pages HTTP 200 affichent six sélecteurs et le script pointe sur la stable v1.7.0. |
+| FAIL | main intégré | [Flatpak](https://github.com/Asfax03L/momentum-5-control/actions/runs/46199969042) échoue à la mise à jour du SDK KDE avec `Invalid cross-device link`. |
+| PASS | Windows local, main intégré | Test `autostart_round_trip_in_a_test_key` réussi hors sandbox. Clé dédiée absente avant et après l'exécution. |
+| PASS | candidat exact | [CI](https://github.com/Asfax03L/momentum-5-control/actions/runs/46200664029), [fuzzing](https://github.com/Asfax03L/momentum-5-control/actions/runs/46200664126), [paquets Linux](https://github.com/Asfax03L/momentum-5-control/actions/runs/46200663985), [Flatpak](https://github.com/Asfax03L/momentum-5-control/actions/runs/46200664006), [construction à blanc](https://github.com/Asfax03L/momentum-5-control/actions/runs/46200385328). |
+| PASS | lot candidat exact | Neuf livrables et neuf fichiers de sommes téléchargés. Les neuf SHA-256 correspondent. Les neuf attestations ont été vérifiées avec le workflow `release.yml`, la référence `refs/heads/qualification-1.8.0` et le SHA exact du candidat. |
+| PASS | versions et inventaire | Les huit crates du workspace, l'installateur Windows, le paquet Decky et les métadonnées du widget indiquent 1.8.0. Les paquets DEB et RPM portent 1.8.0-1 et ont été installés en CI. L'archive CycloneDX contient huit SBOM. |
+| NOT TESTED | Matériel | Samsung, Bazzite KDE, vraie session GNOME et casque réel sur ce candidat. |
+
+### Preuves historiques (28 novembre)
 
 | Résultat | Environnement | Contrôle et preuve |
 |---|---|---|
@@ -15,7 +31,6 @@ Référence 28 novembre 2026, `40d351873e29`. Le code de main inclut les lots 1.
 | SKIP | Essai à blanc | Étape de publication Release ignorée par le workflow sur déclenchement manuel. |
 | SKIP | Poste Windows | Exécution locale des clients KDE/GNOME. Preuves CI ci-dessus. |
 | NOT TESTED | Bureau et casque sur la référence | Cas matériels ci-dessous. Pas de mesure CPU/RAM sur les postes réels dans cette campagne. |
-| NOT TESTED | Candidat | Le binaire qui sera distribué doit encore être construit, comparé aux sommes et vérifié par attestation. |
 
 ## Artefacts et critères de sortie
 
