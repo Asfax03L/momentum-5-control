@@ -1,0 +1,51 @@
+# Essai Samsung du candidat 1.8.0
+
+29 novembre 2026. Samsung Galaxy Book6 Pro, Windows 11 x64, build 26300. MOMENTUM 5, micrologiciel 6.21.5 confirmé par l'interface et l'IPC. Les heures ci-dessous sont les heures locales des observations, sans précision sur l'instant exact des appuis physiques.
+
+## Installation et reprise des données
+
+| Contrôle | Observation |
+|---|---|
+| Avant | CLI 1.6.0, entrée de désinstallation historique 1.5.0. Aucun client ni daemon actif avant installation. Démarrage automatique désactivé. |
+| Sauvegarde | 20 fichiers sur le Bureau, dont préférences et historiques. Le dossier actif `%LOCALAPPDATA%\momentum-ctl-win` était absent. Les 20 fichiers de la sauvegarde ont été copiés puis comparés par SHA-256. La sauvegarde d'origine a été conservée. Une copie complémentaire des trois binaires de repli a été créée. |
+| Runtime | Windows App Runtime 2 x64 présent, dont 2.7.0.0. |
+| Source | [Artefact Windows 15285122845](https://github.com/Asfax03L/momentum-5-control/actions/runs/46200385328/artifacts/15285122845), workflow 46200385328, commit `b77a00f98c19b360b69c41e85dc7388d2f59797f`. |
+| SHA-256 archive Actions | `2723135a78752b2a494f01c6f8c34050c8576528931a2212cc7addead58e4232`. |
+| SHA-256 du fichier exécuté | `openheadset-control-v1.8.0-windows-x86_64-installateur.exe` · `49dd7b44e85ba58f959eaf3ce12425340d0d7707b2d1cd5862a36488808212c3`, conforme au fichier de sommes du même run. Attestation GitHub validée pour le dépôt, le workflow `release.yml`, la branche et le SHA. |
+| Installation | Retour 0. SmartScreen traité par le mainteneur sur le poste. L'installation s'est faite par-dessus les binaires 1.6.0. |
+| Après | Interface À propos et CLI 1.8.0, entrée de désinstallation 1.8.0. Les trois binaires installés sont identiques à ceux de l'archive candidate. Le daemon installé répond via IPC. Démarrage automatique resté désactivé. Un lancement à l'ouverture de session n'a pas été rejoué. |
+| Données | 20 sur 20 identiques avant lancement. Thème, assistant, raccourcis, panneau, scènes et préréglages présents et identiques après lancement. Les 222 lignes initiales (en-tête inclus) de l'historique de batterie et les 98 du journal restent présentes après les essais. |
+
+Cette opération est la migration directe **1.6.0 vers 1.8.0 avec restauration préalable de la sauvegarde suite à l'absence du dossier actif**.
+
+## Windows
+
+| Cas | Résultat | Preuve |
+|---|---|---|
+| W01 · protection sans runtime et relance | PASS | Windows Sandbox x64, build 26100. Dossier d'installation absent après le refus silencieux (code 1). Runtime Microsoft 2.0.1.0 ajouté dans le bac à sable (code 0). Installateur candidat relancé avec succès (code 0), création du lanceur consignée dans le journal Inno. |
+| W01 · refus interactif et premier démarrage | NON TESTÉ | Le script automatisé s'est arrêté sur le contrôle combiné de la version CLI et du lanceur avant de lancer l'interface. Le refus silencieux ne couvre pas le bouton de refus de la boîte de dialogue. |
+| W02 · mise à niveau officielle 1.7.0 vers 1.8.0 | NON TESTÉ | La migration 1.6.0 vers 1.8.0 ci-dessus est un essai distinct. |
+| W03 · extinction/rallumage | PASS | IPC déconnecté à 11:03:07, état ancien retiré, puis retour des lectures à 11:03:37 après rallumage. 70 %, mode Personnalisé. Les heures n'isolent pas le délai depuis l'appui physique. |
+| W03 · veille/reprise | PASS | Événements Windows Kernel-Power 506 à 11:04:50 et 507 à 11:05:23. Après réveil, IPC connecté, 70 %, mode Personnalisé. |
+| W03 · Déconnecter/Connecter dans Windows | FAIL | Déconnexion observée à 11:06:34. Le mainteneur a signalé l'échec de « Connecter ». Le service confirmait un état déconnecté malgré la présence des entrées PnP. Cycle physique de récupération, état relu à 11:08:01. Cause non établie. |
+| W04 · deux changements et restauration | PASS | CLI : Adaptatif demandé et relu, puis Arrêt demandé et relu, puis Personnalisé restauré. Objet de bruit final identique à celui d'origine et WinUI affiche Personnalisé. |
+| W04 · interruption d'une mutation et absence de replay | NON TESTÉ | Aucun résultat inconnu n'a été provoqué pendant une mutation. |
+| W05 · désinstallation en profil isolé | NON TESTÉ | Le profil d'usage conserve la version candidate. |
+
+## Linux et GNOME
+
+Le second relevé en lecture seule a confirmé Bazzite 45 x86_64, KDE sur Wayland, Flatpak 1.18.4 et le runtime KDE 6.11. Le client existant indique `ctl 1.7.0`. Son daemon est actif, répond à l'IPC JSON et expose `org.openheadset.Control1`. Le MOMENTUM 5 était appairé mais déconnecté lors du relevé. Le widget Plasma et le fichier de service KRunner sont présents dans le profil.
+
+| Cas | Résultat sur le candidat | Preuve ou limite |
+|---|---|---|
+| L01 · Flatpak utilisateur et migration | NON TESTÉ | Bundles 1.7.0 et 1.8.0 téléchargés localement, sommes et attestations vérifiées. Aucune installation dans le profil habituel. |
+| L02 · D-Bus et reconnexion | NON TESTÉ | Réponse D-Bus confirmée pour la version native 1.7.0 existante. Le Flatpak candidat et la reconnexion physique requièrent une session de test. |
+| L03 · Intégrations | NON TESTÉ | Widget et fichier KRunner repérés. Leur présence ne vérifie ni les commandes ni le chargement du candidat. Waybar et Decky restent à qualifier selon l'environnement. |
+| L04 · Désinstallation | NON TESTÉ | À exécuter dans le même environnement isolé que L01. |
+| G01 · GNOME | NON TESTÉ | KVM présent. Aucun environnement Fedora Workstation avec GNOME n'a été identifié. |
+
+Le [bundle candidat](https://github.com/Asfax03L/momentum-5-control/actions/runs/46200385328/artifacts/15285875900) provient du même commit que l'installateur Windows. SHA-256 des bundles : `68ac237bf77ca5948d1973fcb8cee4b258a76accb8c0598a29be0b53522f9fba` pour 1.7.0 et `f24d08282dcb33fbd6cad69ebba54a53eca754bd4cd2932b9fdfcbb1884fb188` pour 1.8.0.
+
+## Décision
+
+La migration directe et les lectures usuelles sont vérifiées sur le Samsung. **Publication en attente** du scénario de reconnexion Windows défaillant, de la qualification officielle en profil isolé et des essais Bazzite/GNOME. La version publique reste 1.7.0. La décision WEB-02 suit le [rapport WEB-01](https://github.com/Asfax03L/momentum-5-control/blob/web-01-lecture-seule/docs/WEB-01.md).

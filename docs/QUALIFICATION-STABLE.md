@@ -14,7 +14,8 @@ Le commit de construction est `b77a00f98c19b360b69c41e85dc7388d2f59797f`. Rejoue
 | PASS | candidat exact | [CI](https://github.com/Asfax03L/momentum-5-control/actions/runs/46200664029), [fuzzing](https://github.com/Asfax03L/momentum-5-control/actions/runs/46200664126), [paquets Linux](https://github.com/Asfax03L/momentum-5-control/actions/runs/46200663985), [Flatpak](https://github.com/Asfax03L/momentum-5-control/actions/runs/46200664006), [construction à blanc](https://github.com/Asfax03L/momentum-5-control/actions/runs/46200385328). |
 | PASS | lot candidat exact | Neuf livrables et neuf fichiers de sommes téléchargés. Les neuf SHA-256 correspondent. Les neuf attestations ont été vérifiées avec le workflow `release.yml`, la référence `refs/heads/qualification-1.8.0` et le SHA exact du candidat. |
 | PASS | versions et inventaire | Les huit crates du workspace, l'installateur Windows, le paquet Decky et les métadonnées du widget indiquent 1.8.0. Les paquets DEB et RPM portent 1.8.0-1 et ont été installés en CI. L'archive CycloneDX contient huit SBOM. |
-| NOT TESTED | Matériel | Samsung, Bazzite KDE, vraie session GNOME et casque réel sur ce candidat. |
+| PARTIEL / FAIL | Matériel Samsung | La migration directe 1.6.0 → 1.8.0, l'extinction/rallumage, la reprise de veille et les modifications ANC ont été observées. La reconnexion demandée via Windows a échoué puis a été rétablie par un cycle physique. [Rapport Samsung](ESSAI-SAMSUNG-1.8.0.md). |
+| NOT TESTED | Autres essais matériels | Profil Windows isolé, mise à niveau officielle 1.7.0 → 1.8.0, désinstallation, Bazzite KDE et vraie session GNOME. |
 
 ### Preuves historiques (28 novembre)
 
