@@ -201,21 +201,23 @@ pub fn run() -> anyhow::Result<()> {
         commands,
         shared: Arc::clone(&shared),
     };
-    // Dans le Flatpak, le fichier d'activation porte l'identifiant de
-    // l'application (seul nom que Flatpak exporte) : le service le prend
-    // aussi, sinon le bus considérerait l'activation comme échouée.
     let flatpak_id = std::env::var("FLATPAK_ID").ok().filter(|id| id != BUS_NAME);
     let (connection, iface) = zbus::block_on(async {
-        let mut builder = zbus::connection::Builder::session().name(BUS_NAME);
-        if let Some(id) = &flatpak_id {
-            builder = builder.name(id.as_str());
-        }
-        let connection = builder
+        let connection = zbus::connection::Builder::session()
+            .name(BUS_NAME)
             .serve_at(OBJECT_PATH, control)
             .serve_at(RUNNER_PATH, runner)
             .build()
             .await
             .context("service déjà lancé, ou bus de session indisponible")?;
+        // D-Bus confirme l'activation Flatpak dès l'acquisition de l'identifiant
+        // exporté. À cet instant, l'API doit déjà répondre sous BUS_NAME.
+        if let Some(id) = flatpak_id {
+            connection
+                .request_name(id.as_str())
+                .await
+                .context("enregistrement du nom d'activation Flatpak")?;
+        }
         let iface = connection
             .object_server()
             .interface::<_, Control>(OBJECT_PATH)
