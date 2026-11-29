@@ -11,7 +11,9 @@ param(
     # Dossier d'une archive Windows précédente (avec installer.ps1).
     [string]$Precedente,
     # Sans Windows App Runtime 2 (CI sans runtime seulement).
-    [switch]$SansRuntime
+    [switch]$SansRuntime,
+    # Hôte de CI sans casque. Lance WinUI en mode normal et attend son daemon.
+    [switch]$VerifierDemarrage
 )
 $ErrorActionPreference = 'Stop'
 $dest = Join-Path $env:LOCALAPPDATA 'Programs\momentum-ctl-win'
@@ -38,6 +40,35 @@ function Installer {
     Verifier ((Get-ItemProperty $desinstallation).DisplayVersion -eq $Version) 'inscrit dans Applications installées'
 }
 
+function ServiceRepondApresOuverture {
+    $log = New-TemporaryFile
+    try {
+        $p = Start-Process (Join-Path $dest 'momentum-winui.exe') -RedirectStandardError $log.FullName -PassThru
+        $limite = (Get-Date).AddSeconds(45)
+        do {
+            if ($p.HasExited) { break }
+            $daemon = Get-Process momentum-daemon -ErrorAction SilentlyContinue |
+                Where-Object { $_.Path -and [IO.Path]::GetDirectoryName($_.Path) -eq $dest }
+            if ($daemon) {
+                $etat = & $ctl --service-requis --json etat 2>$null
+                if ($LASTEXITCODE -eq 0 -and ($etat | ConvertFrom-Json).version -eq 1) {
+                    return $true
+                }
+            }
+            Start-Sleep -Seconds 1
+        } while ((Get-Date) -lt $limite)
+        Get-Content -LiteralPath $log.FullName -Tail 20 | ForEach-Object { Write-Warning $_ }
+        return $false
+    } finally {
+        # Le journal peut rester ouvert jusqu'à l'arrêt par le désinstalleur.
+        Remove-Item -LiteralPath $log.FullName -ErrorAction SilentlyContinue
+    }
+}
+
+if ($VerifierDemarrage -and $SansRuntime) {
+    throw 'Le test de démarrage demande le Windows App Runtime.'
+}
+
 if ($Precedente) {
     '== version précédente (installer.ps1)'
     $script = Join-Path $Precedente 'installer.ps1'
@@ -56,6 +87,13 @@ Installer
 '== réinstallation par-dessus'
 Installer
 
+$serviceRepond = $null
+if ($VerifierDemarrage) {
+    '== démarrage de WinUI et réponse du daemon'
+    try { $serviceRepond = ServiceRepondApresOuverture }
+    catch { Write-Warning $_; $serviceRepond = $false }
+}
+
 '== désinstallation'
 $desinstalleur = Join-Path $dest 'unins000.exe'
 $p = Start-Process $desinstalleur -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait -PassThru
@@ -68,4 +106,10 @@ Verifier ($null -eq (Get-ItemProperty $run -ErrorAction SilentlyContinue).'OpenH
 Verifier (-not (Test-Path $desinstallation)) 'retiré des Applications installées'
 Verifier (Test-Path $temoin) 'réglages gardés'
 Remove-Item $temoin
+if ($VerifierDemarrage) {
+    Verifier $serviceRepond 'WinUI démarre le daemon et la CLI reçoit un état IPC'
+    $actifs = Get-Process momentum-winui, momentum-daemon -ErrorAction SilentlyContinue |
+        Where-Object { $_.Path -and [IO.Path]::GetDirectoryName($_.Path) -eq $dest }
+    Verifier (-not $actifs) 'le désinstalleur a arrêté les processus de cette installation'
+}
 'Essai de l''installateur réussi.'

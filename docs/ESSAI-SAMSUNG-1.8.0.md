@@ -1,5 +1,7 @@
 # Essai Samsung du candidat 1.8.0
 
+[English](ESSAI-SAMSUNG-1.8.0.en.md)
+
 29 novembre 2026. Samsung Galaxy Book6 Pro, Windows 11 x64, build 26300. MOMENTUM 5, micrologiciel 6.21.5 confirmé par l'interface et l'IPC. Les heures ci-dessous sont les heures locales des observations, sans précision sur l'instant exact des appuis physiques.
 
 ## Installation et reprise des données

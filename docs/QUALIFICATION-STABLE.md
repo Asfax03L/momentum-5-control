@@ -1,5 +1,7 @@
 # Qualification de la prochaine version stable
 
+[English](QUALIFICATION-STABLE.en.md)
+
 Référence d'intégration du 29 novembre 2026, `174f4d26cb8910473b19b7f3fae0a0b157d453d4`, après fusion des PR 92 à 97. La release publique reste 1.7.0. Le candidat mineur 1.8.0 regroupe les fonctions des anciens jalons 1.8 et 1.9 sans changement des contrats publics relevés. La limite de nom à 16 caractères ASCII correspond à la capacité relevée sur le M5 et figure dans les notes.
 
 ### Qualification sur le candidat 1.8.0
@@ -15,7 +17,7 @@ Le commit de construction est `b77a00f98c19b360b69c41e85dc7388d2f59797f`. Rejoue
 | PASS | lot candidat exact | Neuf livrables et neuf fichiers de sommes téléchargés. Les neuf SHA-256 correspondent. Les neuf attestations ont été vérifiées avec le workflow `release.yml`, la référence `refs/heads/qualification-1.8.0` et le SHA exact du candidat. |
 | PASS | versions et inventaire | Les huit crates du workspace, l'installateur Windows, le paquet Decky et les métadonnées du widget indiquent 1.8.0. Les paquets DEB et RPM portent 1.8.0-1 et ont été installés en CI. L'archive CycloneDX contient huit SBOM. |
 | PARTIEL / FAIL | Matériel Samsung | La migration directe 1.6.0 → 1.8.0, l'extinction/rallumage, la reprise de veille et les modifications ANC ont été observées. La reconnexion demandée via Windows a échoué puis a été rétablie par un cycle physique. [Rapport Samsung](ESSAI-SAMSUNG-1.8.0.md). |
-| NOT TESTED | Autres essais matériels | Profil Windows isolé, mise à niveau officielle 1.7.0 → 1.8.0, désinstallation, Bazzite KDE et vraie session GNOME. |
+| PARTIEL | Environnements isolés | Mise à niveau 1.7.0 → 1.8.0 et désinstallation vérifiées sous Windows Sandbox. Migration, désinstallation et activation D-Bus du Flatpak corrigé vérifiées dans des bancs Bazzite isolés. Le démarrage du daemon par WinUI, la reconnexion du casque sous Bazzite et les intégrations graphiques restent à qualifier. [Rapport d'essais](ESSAI-SAMSUNG-1.8.0.md). |
 
 ### Preuves historiques (28 novembre)
 

@@ -1,5 +1,7 @@
 # Campagne matérielle du candidat 1.8.0
 
+[English](ESSAIS-CANDIDAT-1.8.0.en.md)
+
 Utiliser le [lot Actions](https://github.com/Asfax03L/momentum-5-control/actions/runs/46200385328/artifacts/15285980761) issu de `b77a00f98c19b360b69c41e85dc7388d2f59797f`. Télécharger aussi les sommes livrées dans le lot. Consigner pour chaque cas le numéro d'essai, la date, le SHA, le fichier essayé, l'OS et le résultat PASS, FAIL ou NON TESTÉ. Avant de toucher aux réglages, lire le modèle et le micrologiciel dans À propos. Les changements de réglages ci-dessous concernent uniquement le MOMENTUM 5 en 6.21.5. Conserver les relevés bruts sur le poste. Transmettre seulement les valeurs utiles et aucun identifiant ou profil auditif.
 
 ## Samsung Galaxy Book6 Pro, Windows 11
