@@ -2,6 +2,8 @@
 
 [Français, complete measurement log](MOMENTUM5.md)
 
+[Detailed capture tables and validation history in English](GAIA-CAPTURES.en.md)
+
 This guide covers the transport, validation rules and principal measurements used by the project. The French log retains the full historical capture tables, dates and raw record references. The [compatibility table](COMPATIBILITE.en.md) describes what the app currently exposes. The [public proof register](preuves/registre-m5.json) distinguishes app captures, PC tests and synthetic cases for wearing state, charge and sidetone.
 
 ## Qualified model and transport
