@@ -9,7 +9,7 @@
 | Architecture, CLI, développement, interfaces, Linux, MOMENTUM5, parité, ressources, feuille de route, sécurité, soumissions, vérification, versions | FR / EN | Le contrôle documentaire vérifie les liens, les ancres et les exemples de commandes stables. |
 | Captures GAIA | Synthèse EN, preuves FR | Annexe anglaise et index des captures dans la PR #100. Les registres et les relevés exhaustifs conservent leurs identifiants. |
 | Qualification 1.8.0 et WEB-01 | FR / EN dans leurs PR | Les trois documents actifs de qualification sont suivis dans la PR #98. Le rapport et le guide de construction Web sont dans la PR #99. |
-| WinUI · sept pages en démonstration | FR / EN | Navigation anglaise et capture de chaque page par UI Automation. Les fichiers PNG sont regroupés dans l’artefact `captures-winui-en` de la CI. La démonstration utilise un casque simulé. |
+| WinUI · sept pages en démonstration | FR / EN | Les sept PNG de 978 × 681 ont été contrôlés visuellement et versés à la [galerie anglaise](CAPTURES-WINUI.en.md). La démonstration utilise un casque simulé. |
 | WinUI · aides, assistant, notifications et erreurs | FR / EN pour les textes du catalogue | Les tests couvrent les libellés présents dans le catalogue, les paramètres de formatage et l’assistant de premier lancement. Les notifications sont construites par le service. Les erreurs système injectées, les infobulles et l'affichage des toasts réels restent à vérifier en session. |
 | WinUI · détection et préférence | FR / EN | L’ordre est `OPENHEADSET_LANG`, choix du profil, chaîne `LC_ALL / LC_MESSAGES / LANG`, puis langue d’affichage Windows. Le choix prend effet au prochain processus. Les tests isolent le fichier `langue.txt` et testent la relance, la surcharge et le retour à automatique. |
 | Installateur et intégration Windows | FR / EN pour Inno Setup | Les ressources personnalisées, dont les messages de prérequis et les descriptions du raccourci, ont les mêmes clés et paramètres dans les deux langues. La langue d’Inno Setup suit sa propre sélection. Le script ZIP, ses erreurs et certains diagnostics techniques restent en français. |
@@ -18,6 +18,10 @@
 | Aide CLI et diagnostic copié | FR, avec messages génériques de Clap en anglais | Le relevé avec `OPENHEADSET_LANG`=en confirme que les descriptions CLI restent françaises. Plan de traduction opt-in ci-dessous. |
 | Notes de la prochaine stable | Brouillon complet FR / EN | À rapprocher du contenu exact du tag et des fichiers signés après qualification. Voir le [brouillon bilingue](NOTES-1.8.0-bilingues.md). |
 | Archives et données | FR et données structurées | Changelog historique, `docs/historique/`, `docs/versions/` et registre des preuves préservés. |
+
+Les noms d’exemple `Travail`, `Transport`, `Écoute` et `Neutre` sont visibles dans la démonstration anglaise. Ils viennent des données d’exemple et restent utilisables tels quels dans les scènes et scripts. Les libellés de navigation, les contrôles ANC et les titres des sections visibles ont été vérifiés sur les captures. Dans À propos, le modèle et le micrologiciel simulés produisent ensemble « Simulated Simulated ». C’est une répétition propre aux données de démonstration.
+
+Les tests WinUI d’accessibilité et de premier lancement ont passé en français et en anglais sur le run des captures. Le client WinUI installé sur le Samsung n’expose pas de produit, de description ni de version dans les propriétés de son EXE. La version visible vient d’À propos. Le programme d’installation possède ses propres ressources de version et descriptions localisées. [CI des captures](https://github.com/Asfax03L/momentum-5-control/actions/runs/46290280512)
 
 ## Aide CLI, erreurs et diagnostic
 

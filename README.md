@@ -35,7 +35,7 @@ Noise control, equalizer, scenes and battery on Windows 11 and Linux, without th
 | ![Home page on Windows](docs/captures/windows-home-dark-en.jpg) | ![Home page on KDE Plasma](docs/captures/kde-home-dark-en.jpg) | ![Home page on GNOME](docs/captures/gnome-home-dark-en.jpg) |
 
 <sub>Screenshots taken in demo mode (`--demo`: simulated headphones). Every page of
-the three apps: [Interface guide](docs/INTERFACES.en.md).</sub>
+WinUI in English: [demonstration gallery](docs/CAPTURES-WINUI.en.md). [Interface guide](docs/INTERFACES.en.md).</sub>
 
 ## Why OpenHeadset Control
 

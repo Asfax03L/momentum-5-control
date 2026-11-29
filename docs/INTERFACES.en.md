@@ -10,17 +10,17 @@ These screenshots use demo headsets and simulated values.
 
 | Client | Home | Equalizer |
 |---|---|---|
-| WinUI 3 | ![Windows Home in dark mode](captures/windows-home-dark-en.jpg) | ![Windows equalizer](captures/windows-son-sombre.jpg) |
+| WinUI 3 | ![Windows Home in English](captures/winui-en/winui-accueil-en.png) | ![Windows equalizer in English](captures/winui-en/winui-son-en.png) |
 | KDE | ![KDE Plasma Home](captures/kde-home-dark-en.jpg) | ![KDE equalizer](captures/kde-son-sombre.jpg) |
 | GNOME | ![GNOME Home](captures/gnome-home-dark-en.jpg) | ![GNOME equalizer](captures/gnome-son-sombre.jpg) |
 
 | Client | Scenes | Settings |
 |---|---|---|
-| WinUI 3 | ![Windows scene editor](captures/windows-scenes-sombre.jpg) | ![Windows settings](captures/windows-reglages-sombre.jpg) |
+| WinUI 3 | ![Windows scene editor in English](captures/winui-en/winui-scenes-en.png) | ![Windows settings in English](captures/winui-en/winui-reglages-en.png) |
 | KDE | ![KDE scene editor](captures/kde-scenes-sombre.jpg) | ![KDE settings](captures/kde-reglages-sombre.jpg) |
 | GNOME | ![GNOME scene editor](captures/gnome-scenes-sombre.jpg) | ![GNOME settings](captures/gnome-reglages-sombre.jpg) |
 
-[Windows light theme](captures/windows-accueil-clair.jpg) and [Windows quick panel](captures/windows-panneau-sombre.jpg) are also shown in the French reference.
+The [WinUI demonstration gallery](CAPTURES-WINUI.en.md) includes all seven English pages. The French reference also shows the [Windows quick panel](captures/windows-panneau-sombre.jpg).
 
 - **Home** shows battery, noise modes, ANC ↔ transparency, wind reduction, spatial audio and head tracking, devices paired to the headset, and Multipoint with confirmation. Connect and Disconnect are offered for eligible devices other than this PC.
 - **Equalizer** offers equalizer, Speech Clarity or personalized profile mode, eight bands, built-in and user presets, curves, A/B and profile export to Documents. **Scenes** has quick actions and an editor.
