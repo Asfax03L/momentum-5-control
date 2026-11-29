@@ -18,13 +18,15 @@ Date : 29 novembre 2026. Base native : `174f4d26cb8910473b19b7f3fae0a0b157d453d4
 | Navigateur et environnement | Résultat logiciel | MOMENTUM 5 réel |
 |---|---|---|
 | Edge 158.0.4370.45, Windows, profil isolé sans écran | PASS. Web Serial présent, contexte sécurisé sur la boucle locale, verrou inter-onglets disponible. Port injecté pour tester trois réponses fragmentées, permission refusée et fin de flux. Les trois lectures attendues ont été observées et le port simulé a fermé après libération des verrous. | NON TESTÉ. Sélecteur Bluetooth réel, service RFCOMM et concordance native. |
-| Vivaldi, Samsung | NON TESTÉ | NON TESTÉ |
+| Vivaldi 8.3.4191.47, Samsung | NON CONCLUANT. Le profil isolé sans écran n'a pas livré d'état DOM exploitable. | NON TESTÉ |
 | Chrome, Samsung si présent | NON TESTÉ | NON TESTÉ |
 | Edge/Chrome/Vivaldi natifs sous Bazzite | NON TESTÉ | NON TESTÉ |
 | Navigateurs Chromium sous Flatpak, Bazzite | NON TESTÉ | NON TESTÉ |
 | macOS, autres navigateurs et mobile | NON TESTÉ | NON TESTÉ, hors périmètre prioritaire |
 
 La simulation Edge ne couvre pas extinction du casque, veille, fermeture d'onglet, port réellement détenu par le daemon ni arbitrage de deux onglets avec matériel. Le test de déconnexion injecte une fin de flux. Le guide indique comment rejouer ces scénarios sur le poste.
+
+Sur le Samsung, les quatre fichiers servis sur `127.0.0.1:4173` ont été comparés octet pour octet à la sortie locale de construction. La référence native mesurée pendant la campagne est **MOMENTUM 5, micrologiciel 6.21.5, batterie 70 %**. Le daemon natif était encore actif au dernier contrôle. Le test physique est en attente de la libération vérifiée du port et de la sélection du casque dans Edge.
 
 ## Sécurité et confidentialité
 
