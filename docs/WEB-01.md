@@ -1,5 +1,7 @@
 # WEB-01 · rapport de qualification
 
+[English](WEB-01.en.md)
+
 Date : 29 novembre 2026. Base native : `174f4d26cb8910473b19b7f3fae0a0b157d453d4`. Le prototype est livré séparément. [Construction et essais sur casque](../web-01/README.md).
 
 ## Compilation et équivalence

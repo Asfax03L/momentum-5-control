@@ -1,5 +1,7 @@
 # WEB-01 · preuve de faisabilité locale
 
+[English](README.en.md)
+
 Le prototype sert une page statique sur la boucle locale. Il ouvre uniquement le service RFCOMM GAIA documenté après une sélection explicite. Rust fixe les trois lectures dans l'ordre modèle, micrologiciel, batterie. Il termine l'essai si le modèle ou le micrologiciel ne correspond pas à MOMENTUM 5 6.21.5.
 
 ## Construire et ouvrir la page
