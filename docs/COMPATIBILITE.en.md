@@ -3,7 +3,7 @@
 *[Version française](COMPATIBILITE.md)*
 
 Headphones and firmware versions that were tried, and commands validated on the
-MOMENTUM 5. Full protocol notes: [MOMENTUM5.md](MOMENTUM5.md) (in French).
+MOMENTUM 5. Full protocol notes: [MOMENTUM 5 protocol notes](MOMENTUM5.en.md).
 
 ## Tested models and firmware
 
@@ -61,7 +61,7 @@ service (which does not prove that none exists).
 | Sound personalization: new test, writing the profile, persistence | `2000`…`2006` | 🟡 Captured, not exposed (see the protocol notes) |
 
 Detailed notes (method, frames, start-up sequence of the app, leads):
-[MOMENTUM5.md](MOMENTUM5.md), in French.
+[MOMENTUM 5 protocol notes](MOMENTUM5.en.md).
 
 ## Worn / not worn
 
@@ -71,8 +71,7 @@ were tried on the headphones from the PC, on Windows (27/10/2026) and on Linux
 (01/11/2026). The Home page of the WinUI, KDE and GNOME apps shows it (KDE and
 GNOME since 1.8). Music pause when the headphones are taken off was not tried.
 See the
-[origin and contract](MOMENTUM5.md#état-physique-du-port--observation-complémentaire-du-27102026)
-(in French).
+[origin and contract](MOMENTUM5.en.md#wearing-state-and-session-contract).
 
 ## Sources
 

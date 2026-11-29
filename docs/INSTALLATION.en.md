@@ -3,8 +3,7 @@
 *[Version française](INSTALLATION.md)*
 
 How to install OpenHeadset Control on Windows or Linux, from a release or from
-source. Linux details (Flatpak, packages, service): [LINUX.md](LINUX.md), in
-French.
+source. Linux details (Flatpak, packages, service): [Linux guide](LINUX.en.md).
 
 ## Before you start
 
@@ -16,11 +15,9 @@ French.
 
 ## From a release (no Rust needed)
 
-Download the files from the
-[Releases page](https://github.com/Asfax03L/momentum-5-control/releases/latest).
+Choose a package in the [download center](https://asfax03l.github.io/momentum-5-control/en/download.html). All files are also listed in the [latest stable release](https://github.com/Asfax03L/momentum-5-control/releases/latest).
 CI publishes them for each `v*` tag, with a SHA-256 checksum, a provenance
-attestation and the dependency inventory ([how to verify](VERIFIER.md), in
-French). The executables are not code-signed: Windows SmartScreen may ask you
+attestation and the dependency inventory ([how to verify](VERIFIER.en.md)). The executables are not code-signed: Windows SmartScreen may ask you
 to confirm.
 
 | System | File | How |
@@ -52,7 +49,7 @@ the runtime is installed, run OpenHeadset Control setup again.
 
 If an update fails, quit OpenHeadset Control. To restore an earlier version,
 use its verified installer and keep a copy of your settings. Older
-versions may reject newer settings. See the [versioning policy](VERSIONS.md).
+versions may reject newer settings. See the [versioning policy](VERSIONS.en.md).
 
 ## Windows, from source
 
@@ -98,7 +95,7 @@ With `--demo`, it shows simulated headphones and sends nothing.
 You need Rust 1.89 or newer (1.92 for the GNOME app), `dbus` and `pkg-config`;
 Qt 6 and Kirigami for the KDE app; GTK 4.14 and libadwaita 1.5 for the GNOME
 app. On Bazzite, build inside a distrobox. The package lists are in
-[LINUX.md](LINUX.md).
+[LINUX.md](LINUX.en.md).
 
 ```bash
 cargo build --release -p momentum-cli -p momentum-daemon -p momentum-kirigami

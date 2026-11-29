@@ -15,6 +15,7 @@ jobs:
       - env:
           BASE_DOCUMENTATION: ${{ github.event.pull_request.base.sha }}
         run: python3 scripts/verifier-documentation.py "$BASE_DOCUMENTATION"
+      - run: python3 scripts/verifier-internationalisation.py
 
   # Rien de personnel ni de confidentiel dans ce dépôt public.
   confidentialite:
@@ -95,7 +96,13 @@ jobs:
         run: ./scripts/essai-interface-winui.ps1 -Exe target/debug/momentum-winui.exe -Langue fr
       - name: Essai de l'interface WinUI en anglais (UI Automation)
         shell: pwsh
-        run: ./scripts/essai-interface-winui.ps1 -Exe target/debug/momentum-winui.exe -Langue en -Capture essai-interface-winui-en.png
+        run: ./scripts/essai-interface-winui.ps1 -Exe target/debug/momentum-winui.exe -Langue en -Capture essai-interface-winui-en.png -DossierCaptures captures-winui-en
+      - name: Publier les captures anglaises de WinUI
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: captures-winui-en
+          path: captures-winui-en/*.png
+          if-no-files-found: error
       # Accessibilité : nom accessible de chaque commande, parcours au
       # clavier (Tab, Espace) sans piège, dans les deux langues.
       - name: Audit d'accessibilité WinUI

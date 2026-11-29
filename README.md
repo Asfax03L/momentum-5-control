@@ -15,7 +15,7 @@ Noise control, equalizer, scenes and battery on Windows 11 and Linux, without th
 
 **English** · [Français](README.fr.md)
 
-[**Download**](https://github.com/Asfax03L/momentum-5-control/releases/latest) ·
+[**Download center**](https://asfax03l.github.io/momentum-5-control/en/download.html) ·
 [User guide](docs/GUIDE.en.md) ·
 [FAQ](docs/FAQ.en.md) ·
 [Website](https://asfax03l.github.io/momentum-5-control/en/) ·
@@ -35,7 +35,7 @@ Noise control, equalizer, scenes and battery on Windows 11 and Linux, without th
 | ![Home page on Windows](docs/captures/windows-home-dark-en.jpg) | ![Home page on KDE Plasma](docs/captures/kde-home-dark-en.jpg) | ![Home page on GNOME](docs/captures/gnome-home-dark-en.jpg) |
 
 <sub>Screenshots taken in demo mode (`--demo`: simulated headphones). Every page of
-the three apps: [docs/INTERFACES.md](docs/INTERFACES.md) (in French).</sub>
+the three apps: [Interface guide](docs/INTERFACES.en.md).</sub>
 
 ## Why OpenHeadset Control
 
@@ -63,9 +63,8 @@ the three apps: [docs/INTERFACES.md](docs/INTERFACES.md) (in French).</sub>
 
 ## Install
 
-Download the latest version from the
-[Releases page](https://github.com/Asfax03L/momentum-5-control/releases/latest).
-Each file comes with its SHA-256 checksum ([how to verify a file](docs/VERIFIER.md), in French).
+Choose your operating system in the [download center](https://asfax03l.github.io/momentum-5-control/en/download.html), or browse all files on the [latest stable release](https://github.com/Asfax03L/momentum-5-control/releases/latest).
+Each file comes with a SHA-256 checksum and a provenance attestation. See the [verification guide](docs/VERIFIER.en.md).
 
 | System | File |
 |---|---|
@@ -108,7 +107,7 @@ ctl --json etat          # one JSON object, for scripts
 ```
 
 The command names are French words. The full list:
-[docs/CTL.md](docs/CTL.md) (in French), or `ctl --help`.
+[CLI reference](docs/CTL.en.md), or `ctl --help`.
 
 ## Documentation
 
@@ -119,16 +118,15 @@ The command names are French words. The full list:
 | Compatibility | [COMPATIBILITE.en.md](docs/COMPATIBILITE.en.md) | [COMPATIBILITE.md](docs/COMPATIBILITE.md) |
 | Contributing | [CONTRIBUTING.md](CONTRIBUTING.md) | [CONTRIBUTING.fr.md](CONTRIBUTING.fr.md) |
 | Security policy | [SECURITY.md](SECURITY.md) | [SECURITY.fr.md](SECURITY.fr.md) |
-| The apps, page by page | — | [INTERFACES.md](docs/INTERFACES.md) |
-| Linux: Flatpak, packages, service, Waybar | — | [LINUX.md](docs/LINUX.md) |
-| Command line | — | [CTL.md](docs/CTL.md) |
-| Protocol notes for the MOMENTUM 5 | — | [MOMENTUM5.md](docs/MOMENTUM5.md) |
+| The apps, page by page | [Interface guide](docs/INTERFACES.en.md) | [INTERFACES.md](docs/INTERFACES.md) |
+| Linux: Flatpak, packages, service, Waybar | [Linux guide](docs/LINUX.en.md) | [LINUX.md](docs/LINUX.md) |
+| Command line | [CLI reference](docs/CTL.en.md) | [CTL.md](docs/CTL.md) |
+| Protocol notes for the MOMENTUM 5 | [MOMENTUM 5](docs/MOMENTUM5.en.md) | [MOMENTUM5.md](docs/MOMENTUM5.md) |
 | Architecture and developer guide | [Architecture](docs/ARCHITECTURE.en.md) · [Developer guide](docs/DEVELOPPEMENT.en.md) | [Architecture](docs/ARCHITECTURE.md) · [Guide développeur](docs/DEVELOPPEMENT.md) |
 | Versioning and release verification | [Versioning](docs/VERSIONS.en.md) · [Verification](docs/VERIFIER.en.md) | [Versions](docs/VERSIONS.md) · [Vérification](docs/VERIFIER.md) |
-| Changelog and roadmap | — | [CHANGELOG.md](CHANGELOG.md) · [ROADMAP.md](docs/ROADMAP.md) |
+| Changelog and roadmap | [Roadmap](docs/ROADMAP.en.md) | [CHANGELOG.md](CHANGELOG.md) · [ROADMAP.md](docs/ROADMAP.md) |
 
-The project is written in French first. Release notes, code comments and the
-technical documents are in French; questions and issues in English are welcome.
+The technical guides are available in English and French. French remains the source language for code comments, the historical changelog, and original hardware records. Questions and issues in English are welcome.
 
 ## Build from source
 

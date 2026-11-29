@@ -35,8 +35,7 @@ Uninstall: Settings > Apps. Checking a download's authenticity:
 - **Script**: `./installer-linux.sh` from the `.tar.gz` archive, no `sudo`.
 
 Do not install the Flatpak and a package at the same time: only one service
-can run. Details, Plasma widget and game mode: [LINUX.md](LINUX.md)
-(French).
+can run. Details, Plasma widget and game mode: [Linux guide](LINUX.en.md).
 
 ## 2. First launch
 
@@ -169,7 +168,7 @@ interface reads the latest release on GitHub and points out a newer
 version, with a “View the release” button. Only your IP address and the
 application name reach GitHub; nothing is downloaded or installed
 automatically. The Flatpak is updated by Flatpak. What each version
-guarantees: [version policy](VERSIONS.md) (French).
+guarantees: [version policy](VERSIONS.en.md).
 
 ## 10. Where your data lives
 

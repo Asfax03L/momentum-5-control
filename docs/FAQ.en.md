@@ -7,12 +7,12 @@
 No. OpenHeadset Control is an independent project, not affiliated with
 Sennheiser or Sonova. The protocol was reconstructed from public
 documentation and captures of the official app
-([MOMENTUM5.md](MOMENTUM5.md), French).
+([MOMENTUM 5 protocol notes](MOMENTUM5.en.md)).
 
 ### Which headphones are supported?
 
 The Sennheiser MOMENTUM 5 (and its tested firmware: see the compatibility
-[compatibility table](COMPATIBILITE.md)). Other models
+[compatibility table](COMPATIBILITE.en.md)). Other models
 are not supported; the repository's “Compatibilité” form lets you report a
 test.
 
@@ -48,14 +48,13 @@ OpenHeadset Control can run on each.
 3. The “Reconnect the headphones” button (Home, icon menu) asks the system
    to reconnect headphones it already knows.
 4. When dual-booting Windows + Linux, each system has its own pairing key:
-   see [LINUX.md](LINUX.md#dual-boot-windows--bazzite--la-clé-dappairage)
-   (French).
+   see [Linux pairing guide](LINUX.en.md#dual-boot-pairing).
 
 ### SmartScreen blocks the installer.
 
 The executables are not signed: SmartScreen asks for confirmation (“More
 info” > “Run anyway”). A download's authenticity can be checked with its
-checksum and provenance attestation ([VERIFIER.md](VERIFIER.md), French).
+checksum and provenance attestation ([verification guide](VERIFIER.en.md)).
 
 ### “Windows App Runtime 2 not found”.
 
@@ -98,8 +97,7 @@ cancelling, anti-wind and scenes.
 
 ### Is it on Flathub, winget, the AUR?
 
-Not yet: the submissions are prepared ([SOUMISSIONS.md](SOUMISSIONS.md),
-French). Meanwhile, use the files on the Releases page (installer, Flatpak,
+Not yet: the submissions are prepared ([distribution submissions](SOUMISSIONS.en.md)). Use the [download center](https://asfax03l.github.io/momentum-5-control/en/download.html) for the available files (installer, Flatpak,
 `.deb`, `.rpm`, `PKGBUILD`).
 
 ### What does version 1.0 guarantee?

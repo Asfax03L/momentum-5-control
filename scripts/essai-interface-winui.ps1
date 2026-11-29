@@ -9,6 +9,7 @@
 param(
     [Parameter(Mandatory = $true)][string]$Exe,
     [string]$Capture = 'essai-interface-winui.png',
+    [string]$DossierCaptures,
     [ValidateSet('fr', 'en')][string]$Langue = 'fr'
 )
 $env:OPENHEADSET_LANG = $Langue
@@ -45,19 +46,23 @@ function Find-Toggle($root, $name, [int]$secondes = 10) {
     return $null
 }
 
-function Save-Capture($handle) {
+function Save-Capture($handle, $destination) {
+    $r = $AE::FromHandle($handle).Current.BoundingRectangle
+    $bmp = [System.Drawing.Bitmap]::new([int]$r.Width, [int]$r.Height)
     try {
-        $r = [System.Windows.Automation.AutomationElement]::FromHandle($handle).Current.BoundingRectangle
-        $bmp = New-Object System.Drawing.Bitmap([int]$r.Width, [int]$r.Height)
         $g = [System.Drawing.Graphics]::FromImage($bmp)
-        $g.CopyFromScreen([int]$r.X, [int]$r.Y, 0, 0, $bmp.Size)
-        $bmp.Save($Capture)
-        "Capture : $Capture"
-    } catch {
-        "Capture impossible : $_"
+        try {
+            $g.CopyFromScreen([int]$r.X, [int]$r.Y, 0, 0, $bmp.Size)
+            $bmp.Save($destination, [System.Drawing.Imaging.ImageFormat]::Png)
+        } finally {
+            $g.Dispose()
+        }
+    } finally {
+        $bmp.Dispose()
     }
 }
 
+if ($DossierCaptures) { New-Item -ItemType Directory -Force $DossierCaptures | Out-Null }
 $p = Start-Process $Exe -ArgumentList '--demo' -PassThru
 try {
     $limite = (Get-Date).AddSeconds(30)
@@ -77,6 +82,10 @@ try {
                 throw "page $tag non affichée après la navigation"
             }
             "page $tag : affichée"
+            if ($DossierCaptures) {
+                Start-Sleep -Milliseconds 700
+                Save-Capture $p.MainWindowHandle (Join-Path $DossierCaptures "winui-$tag-$Langue.png")
+            }
         }
         # Réglage simulé : l'anti-vent change, l'affichage le relit.
         $item = Find-First $fenetre $AE::AutomationIdProperty 'nav-accueil'
@@ -96,7 +105,8 @@ try {
         "anti-vent : $avant -> $apres"
         'ESSAI INTERFACE WINUI RÉUSSI'
     } catch {
-        Save-Capture $p.MainWindowHandle
+        try { Save-Capture $p.MainWindowHandle $Capture }
+        catch { Write-Warning "Capture impossible : $_" }
         throw
     }
 } finally {
