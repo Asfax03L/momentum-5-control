@@ -86,6 +86,7 @@ jobs:
           test -f "$export/metainfo/$APP.metainfo.xml"
           test -f "$export/icons/hicolor/scalable/apps/$APP.svg"
       - name: Activation D-Bus à froid du Flatpak
+        timeout-minutes: 2
         env:
           BUNDLE: ${{ inputs.bundle || 'openheadset-control.flatpak' }}
         run: |
@@ -93,9 +94,15 @@ jobs:
           installation=${FLATPAK_USER_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/flatpak}
           export XDG_DATA_DIRS="$installation/exports/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
           export DBUS_SYSTEM_BUS_ADDRESS="unix:path=$RUNNER_TEMP/ohc-no-system-bus"
+          etat=$(mktemp)
+          trap 'rm -f "$etat"' EXIT
           for tentative in 1 2 3; do
-              etat=$(timeout 20s dbus-run-session -- flatpak run --command=ctl "$APP" --service-requis --json etat)
-              printf '%s\n' "$etat" | python3 -c 'import json,sys; etat=json.load(sys.stdin); assert etat["connecte"] is False and etat["version"] == 1'
+              # Seule la CLI écrit dans le fichier JSON, sans le journal du daemon.
+              timeout --kill-after=5s 20s dbus-run-session -- sh -c '
+                  flatpak run --command=ctl "$1" --service-requis --json etat > "$2"
+              ' ohc "$APP" "$etat"
+              python3 -c 'import json,sys; etat=json.load(sys.stdin); assert etat["connecte"] is False and etat["version"] == 1' < "$etat"
+              flatpak kill "$APP" >/dev/null 2>&1 || :
               echo "Activation à froid $tentative réussie"
           done
       - name: Contrôle de Flathub (flatpak-builder-lint)
