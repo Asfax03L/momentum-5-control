@@ -22,15 +22,18 @@ Cette opération est la migration directe **1.6.0 vers 1.8.0 avec restauration p
 
 | Cas | Résultat | Preuve |
 |---|---|---|
-| W01 · protection sans runtime et relance | PASS | Windows Sandbox x64, build 26100. Dossier d'installation absent après le refus silencieux (code 1). Runtime Microsoft 2.0.1.0 ajouté dans le bac à sable (code 0). Installateur candidat relancé avec succès (code 0), création du lanceur consignée dans le journal Inno. |
-| W01 · refus interactif et premier démarrage | NON TESTÉ | Le script automatisé s'est arrêté sur le contrôle combiné de la version CLI et du lanceur avant de lancer l'interface. Le refus silencieux ne couvre pas le bouton de refus de la boîte de dialogue. |
-| W02 · mise à niveau officielle 1.7.0 vers 1.8.0 | NON TESTÉ | La migration 1.6.0 vers 1.8.0 ci-dessus est un essai distinct. |
+| W01 · absence de Windows App Runtime 2 | PASS en silencieux | Windows Sandbox x64, build 26100. L'installateur refuse avec le code 1 et laisse le dossier d'installation absent. Après ajout du runtime Microsoft 2.0.1.0, la relance retourne 0 et crée le raccourci. Le refus dans le dialogue interactif reste NON TESTÉ. |
+| W01 · premier démarrage sans redistribuable Visual C++ | FAIL sur le candidat d'origine | L'installateur retourne 0, mais `ctl --version` échoue avec `0xC0000135`. Les trois exécutables importent `VCRUNTIME140.dll`, absente du dossier système x64 du bac à sable. |
+| W01 · premier démarrage avec les deux prérequis | PASS pour la CLI et la fenêtre WinUI | Après installation dans le bac à sable du redistribuable Microsoft Visual C++ v14 x64 (14.52.37029.0, signature Microsoft validée), la CLI indique 1.8.0, WinUI s'ouvre, le raccourci et l'entrée de démarrage sont présents. Le lancement automatique du daemon par WinUI et sa réponse IPC n'ont pas été observés dans la fenêtre de mesure du bac à sable. |
+| W02 · mise à niveau officielle 1.7.0 vers 1.8.0 | PASS | Installateurs officiels vérifiés, exécutés par-dessus dans Windows Sandbox. La CLI indique 1.7.0 puis 1.8.0. La scène et le préréglage EQ factices gardent leurs empreintes SHA-256. |
 | W03 · extinction/rallumage | PASS | IPC déconnecté à 11:03:07, état ancien retiré, puis retour des lectures à 11:03:37 après rallumage. 70 %, mode Personnalisé. Les heures n'isolent pas le délai depuis l'appui physique. |
 | W03 · veille/reprise | PASS | Événements Windows Kernel-Power 506 à 11:04:50 et 507 à 11:05:23. Après réveil, IPC connecté, 70 %, mode Personnalisé. |
 | W03 · Déconnecter/Connecter dans Windows | FAIL | Déconnexion observée à 11:06:34. Le mainteneur a signalé l'échec de « Connecter ». Le service confirmait un état déconnecté malgré la présence des entrées PnP. Cycle physique de récupération, état relu à 11:08:01. Cause non établie. |
 | W04 · deux changements et restauration | PASS | CLI : Adaptatif demandé et relu, puis Arrêt demandé et relu, puis Personnalisé restauré. Objet de bruit final identique à celui d'origine et WinUI affiche Personnalisé. |
 | W04 · interruption d'une mutation et absence de replay | NON TESTÉ | Aucun résultat inconnu n'a été provoqué pendant une mutation. |
-| W05 · désinstallation en profil isolé | NON TESTÉ | Le profil d'usage conserve la version candidate. |
+| W05 · désinstallation en profil isolé | PASS | Le désinstalleur retire binaires, raccourci, entrée de démarrage et inscription dans Applications installées. Réinstallation 1.8.0 réussie, scène et préréglage EQ inchangés. Un second passage avec le daemon lancé directement dans le bac à sable a confirmé l'arrêt de ce processus par le désinstalleur. |
+
+Pour le prochain build, le paquet Inno et le script ZIP vérifient le prérequis Visual C++ avant toute modification. Cette correction ne change pas l'installateur du workflow 46200385328 ni les résultats observés sur celui-ci.
 
 ## Linux et GNOME
 
@@ -51,4 +54,4 @@ Le banc utilisait Bubblewrap, un dépôt Flatpak utilisateur et un bus D-Bus dé
 
 ## Décision
 
-La migration directe et les lectures usuelles sont vérifiées sur le Samsung. **Publication en attente** du scénario de reconnexion Windows défaillant, de la qualification officielle en profil isolé et des essais Bazzite/GNOME. La version publique reste 1.7.0. La décision WEB-02 suit le [rapport WEB-01](https://github.com/Asfax03L/momentum-5-control/blob/web-01-lecture-seule/docs/WEB-01.md).
+Les deux migrations Windows et la mise à niveau Flatpak sont vérifiées. **Publication en attente** de la validation de l'installateur corrigé sur une image vierge, de la reconnexion Windows et des essais physiques Bazzite/GNOME. La version publique reste 1.7.0. La décision WEB-02 suit le [rapport WEB-01](https://github.com/Asfax03L/momentum-5-control/blob/web-01-lecture-seule/docs/WEB-01.md).
