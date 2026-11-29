@@ -163,8 +163,8 @@ begin
   if not VisualCppPresent() then
   begin
     Result := False;
-    PrerequisiteMessage := FmtMessage(CustomMessage('VisualCppAbsent'),
-      ['https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist']);
+    PrerequisiteMessage := FmtMessage(CustomMessage('VisualCppAbsent'), [
+      'https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist']);
     Log(PrerequisiteMessage);
     if not WizardSilent() then
       SuppressibleMsgBox(PrerequisiteMessage, mbError, MB_OK, IDOK);
