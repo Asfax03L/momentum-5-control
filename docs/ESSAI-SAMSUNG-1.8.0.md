@@ -40,6 +40,8 @@ Cette opération est la migration directe **1.6.0 vers 1.8.0 avec restauration p
 
 Le paquet Inno corrigé et le script ZIP vérifient le prérequis Visual C++ avant toute modification. Le refus a été vérifié sur l'installateur du [nouvel essai à blanc](https://github.com/Asfax03L/momentum-5-control/actions/runs/46253752815), commit `e82bfeba94a447b039efcf6dee805805147cb5c6`, artefact Windows `15306814103`. SHA-256 de l'exécutable `23d9a1199d3e7f8427631e743ba09434898e2e45b5405b414431041953729d44`. L'empreinte de l'archive Actions et l'attestation de l'exécutable ont été vérifiées avant exécution dans le bac à sable.
 
+Le nouveau test de l'installateur en [CI Windows](https://github.com/Asfax03L/momentum-5-control/actions/runs/46290343180/job/141432296459), sur `835c798`, confirme que WinUI démarre le daemon, que la CLI reçoit un état IPC et que la désinstallation arrête les deux processus. Le test a tourné après mise à niveau sur un runner. Le défaut constaté sur l'image Windows Sandbox reste ouvert.
+
 ## Linux et GNOME
 
 Le second relevé en lecture seule a confirmé Bazzite 45 x86_64, KDE sur Wayland, Flatpak 1.18.4 et le runtime KDE 6.11. Le client existant indique `ctl 1.7.0`. Son daemon est actif, répond à l'IPC JSON et expose `org.openheadset.Control1`. Le MOMENTUM 5 était appairé mais déconnecté lors du relevé. Le widget Plasma et le fichier de service KRunner sont présents dans le profil.
@@ -56,6 +58,8 @@ Le second relevé en lecture seule a confirmé Bazzite 45 x86_64, KDE sur Waylan
 Le [bundle candidat](https://github.com/Asfax03L/momentum-5-control/actions/runs/46200385328/artifacts/15285875900) provient du même commit que l'installateur Windows. SHA-256 des bundles : `68ac237bf77ca5948d1973fcb8cee4b258a76accb8c0598a29be0b53522f9fba` pour 1.7.0 et `f24d08282dcb33fbd6cad69ebba54a53eca754bd4cd2932b9fdfcbb1884fb188` pour 1.8.0.
 
 Le banc utilisait Bubblewrap, un dépôt Flatpak utilisateur et un bus D-Bus dédiés. Le runtime KDE 6.11 déjà installé au niveau système était visible en lecture seule. Le portail de documents était indisponible faute de FUSE dans le banc. Le dossier temporaire a été supprimé après les essais. Le service natif répondait avec le même PID et le profil habituel ne contenait toujours aucune installation du Flatpak.
+
+Le [workflow Flatpak](https://github.com/Asfax03L/momentum-5-control/actions/runs/46255268255) a passé les trois activations à froid et le contrôle Flathub sur `0762576`.
 
 ## Décision
 

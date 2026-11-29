@@ -2,7 +2,7 @@
 
 [Français, original observations](ESSAI-SAMSUNG-1.8.0.md)
 
-29 November 2026. Samsung Galaxy Book6 Pro, Windows 11 x64 build 26300. The interface and IPC reported MOMENTUM 5 firmware 6.21.5. Local times below record observations rather than the exact instant of physical button presses.
+29 November 2026. Samsung Galaxy Book6 Pro, Windows 11 x64 build 26300. The interface and IPC reported MOMENTUM 5 firmware 6.21.5. Times below are the local times of individual observations.
 
 ## Installation and data retention
 
@@ -30,6 +30,8 @@
 
 The [corrected Windows dry run](https://github.com/Asfax03L/momentum-5-control/actions/runs/46253752815) used `e82bfeba94a447b039efcf6dee805805147cb5c6`, artifact `15306814103`. Executable SHA-256 is `23d9a1199d3e7f8427631e743ba09434898e2e45b5405b414431041953729d44`. The archive hash and executable attestation were verified before running it in Sandbox.
 
+The new installer test on [Windows CI](https://github.com/Asfax03L/momentum-5-control/actions/runs/46290343180/job/141432296459) at `835c798` confirms that WinUI starts the daemon, the CLI receives an IPC snapshot and uninstall stops both processes. This test ran after an upgrade on a CI runner. The separate Windows Sandbox startup issue remains open.
+
 ## Linux tests
 
 Bazzite 45 x86_64, KDE on Wayland, Flatpak 1.18.4 and KDE runtime 6.11. The existing native 1.7.0 daemon answered IPC and owned its D-Bus name. The MOMENTUM 5 was paired but disconnected during the inventory.
@@ -44,3 +46,5 @@ Bazzite 45 x86_64, KDE on Wayland, Flatpak 1.18.4 and KDE runtime 6.11. The exis
 | G01 · GNOME | NOT TESTED | No Fedora Workstation GNOME instance was identified. |
 
 The harness used a dedicated Flatpak user store and session bus with Bubblewrap. The existing system runtime was read-only. The document portal was unavailable without FUSE in the test namespace. The test directory was removed and the native daemon retained the same PID. See the French report for the two verified original Flatpak checksums.
+
+The [Flatpak workflow](https://github.com/Asfax03L/momentum-5-control/actions/runs/46255268255) at `0762576` passed three cold starts and Flathub lint.
