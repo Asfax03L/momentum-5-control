@@ -105,13 +105,15 @@ jobs:
               flatpak kill "$APP" >/dev/null 2>&1 || :
               echo "Activation à froid $tentative réussie"
           done
+      # Exception locale limitée au renommage, vérifié à chaque essai.
+      - name: Vérifier le dépôt canonique du Flatpak
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/verifier-identite-flatpak.py
       - name: Contrôle de Flathub (flatpak-builder-lint)
         run: |
           flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
           flatpak install --user -y --noninteractive flathub org.flatpak.Builder
-          # Exception locale limitée au renommage, vérifié à chaque essai.
-          # L'identifiant de l'application et ses données restent inchangés.
-          python3 scripts/verifier-identite-flatpak.py
           lint() { flatpak run --command=flatpak-builder-lint org.flatpak.Builder --exceptions --user-exceptions "$PWD/packaging/flatpak/exceptions-locales.json" "$@"; }
           lint manifest "$MANIFESTE"
           # Dépôt construit : seules les erreurs de copie des captures
