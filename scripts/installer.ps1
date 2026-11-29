@@ -66,6 +66,11 @@ if (-not $SansRuntime -and -not (Get-AppxPackage -Name 'Microsoft.WindowsAppRunt
         'Téléchargement : https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads ' +
         '(ou relancer avec -SansRuntime pour installer quand même).')
 }
+$systemDirectory = if ([Environment]::Is64BitProcess) { 'System32' } else { 'Sysnative' }
+if (-not (Test-Path -LiteralPath (Join-Path $env:WINDIR "$systemDirectory\vcruntime140.dll") -PathType Leaf)) {
+    throw ('Redistribuable Microsoft Visual C++ v14 x64 introuvable. Installez le package x64 signé par Microsoft, puis relancez le script. ' +
+        'https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist')
+}
 $prebuilt = @($files | ForEach-Object { Join-Path $PSScriptRoot $_ })
 $absent = @($prebuilt | Where-Object { -not (Test-Path $_) })
 if ($absent.Count -gt 0 -and $absent.Count -lt $prebuilt.Count) {
