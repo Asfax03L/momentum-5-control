@@ -17,6 +17,28 @@ $NomAntiVent = @{ fr = 'Anti-vent'; en = 'Anti-wind' }[$Langue]
 
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Drawing
+if ($DossierCaptures) {
+    Add-Type -AssemblyName System.Windows.Forms
+    Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+
+public static class FenetreCapture {
+    [StructLayout(LayoutKind.Sequential)]
+    public struct Rectangle {
+        public int Left, Top, Right, Bottom;
+    }
+
+    [DllImport("user32.dll", SetLastError = true)]
+    public static extern bool SetWindowPos(
+        IntPtr hWnd, IntPtr hWndInsertAfter, int x, int y, int cx, int cy, uint flags);
+
+    [DllImport("dwmapi.dll")]
+    public static extern int DwmGetWindowAttribute(
+        IntPtr hWnd, int attribute, out Rectangle value, int size);
+}
+'@
+}
 $AE = [System.Windows.Automation.AutomationElement]
 $Scope = [System.Windows.Automation.TreeScope]
 
@@ -48,11 +70,27 @@ function Find-Toggle($root, $name, [int]$secondes = 10) {
 
 function Save-Capture($handle, $destination) {
     $r = $AE::FromHandle($handle).Current.BoundingRectangle
-    $bmp = [System.Drawing.Bitmap]::new([int]$r.Width, [int]$r.Height)
+    $x = [int]$r.X
+    $y = [int]$r.Y
+    $w = [int]$r.Width
+    $h = [int]$r.Height
+    if ($DossierCaptures) {
+        # Cadre visible DWM (9), hors bordures invisibles et ombre.
+        $dwm = [FenetreCapture+Rectangle]::new()
+        $code = [FenetreCapture]::DwmGetWindowAttribute($handle, 9, [ref]$dwm, 16)
+        if ($code -ne 0) { throw "Cadre de la fenêtre de démonstration indisponible : $code" }
+        $x, $y = $dwm.Left, $dwm.Top
+        $w, $h = ($dwm.Right - $dwm.Left), ($dwm.Bottom - $dwm.Top)
+        $zone = [System.Windows.Forms.Screen]::FromHandle($handle).WorkingArea
+        if ($x -lt $zone.Left -or $y -lt $zone.Top -or ($x + $w) -gt $zone.Right -or ($y + $h) -gt $zone.Bottom) {
+            throw "Fenêtre hors de la zone de travail : $x, $y, $w, $h"
+        }
+    }
+    $bmp = [System.Drawing.Bitmap]::new($w, $h)
     try {
         $g = [System.Drawing.Graphics]::FromImage($bmp)
         try {
-            $g.CopyFromScreen([int]$r.X, [int]$r.Y, 0, 0, $bmp.Size)
+            $g.CopyFromScreen($x, $y, 0, 0, $bmp.Size)
             $bmp.Save($destination, [System.Drawing.Imaging.ImageFormat]::Png)
         } finally {
             $g.Dispose()
@@ -71,6 +109,15 @@ try {
         $p.Refresh()
     }
     if ($p.MainWindowHandle -eq 0) { throw "fenêtre de WinUI introuvable" }
+    if ($DossierCaptures) {
+        $zone = [System.Windows.Forms.Screen]::FromHandle($p.MainWindowHandle).WorkingArea
+        $w = [Math]::Min(1080, $zone.Width - 32)
+        $h = [Math]::Min(820, $zone.Height - 32)
+        # SWP_NOZORDER | SWP_NOACTIVATE. Seule la fenêtre de démo est déplacée.
+        if (-not [FenetreCapture]::SetWindowPos($p.MainWindowHandle, [IntPtr]::Zero, ($zone.Left + 16), ($zone.Top + 16), $w, $h, 0x14)) {
+            throw 'Impossible de placer la fenêtre de démonstration dans la zone de travail'
+        }
+    }
     $fenetre = $AE::FromHandle($p.MainWindowHandle)
     try {
         $pages = 'accueil', 'son', 'scenes', 'batterie', 'audio', 'reglages', 'apropos'

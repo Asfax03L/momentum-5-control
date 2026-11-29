@@ -14,8 +14,9 @@ jobs:
           fetch-depth: 0
       - env:
           BASE_DOCUMENTATION: ${{ github.event.pull_request.base.sha }}
-        run: python3 scripts/verifier-documentation.py "$BASE_DOCUMENTATION"
-      - run: python3 scripts/verifier-internationalisation.py
+        run: |
+          python3 scripts/verifier-documentation.py "$BASE_DOCUMENTATION"
+          python3 scripts/verifier-internationalisation.py "$BASE_DOCUMENTATION"
 
   # Rien de personnel ni de confidentiel dans ce dépôt public.
   confidentialite:
