@@ -10,6 +10,7 @@ Date : 29 novembre 2026. Base native : `174f4d26cb8910473b19b7f3fae0a0b157d453d4
 | Build de la page | PASS | TypeScript et Vite 8.4.0, ressources générées sur disque et servies sur la boucle locale. |
 | Clippy et tests Rust de l'adaptateur | PASS | Trois essais, lectures fixes et réponse partielle, identité hors périmètre, rejet des réponses orphelines ou prématurées. |
 | Vecteurs publics de framing | PASS | 19 conformes sur le comparateur CLI natif, 19 conformes sur l'adaptateur natif et 19 sur le WASM dans Node. Zéro écart. Quatre vecteurs concernent d'autres sortes et restent hors de cette comparaison. Fichier et empreinte dans le guide de reprise. |
+| Dépendances | PASS | `cargo deny` passe pour avis, licences, interdictions et sources. Le contrôle npm du graphe de construction signale zéro vulnérabilité. |
 | Applications natives | PASS (périmètre logiciel) | [CI de la base intégrée](https://github.com/Asfax03L/momentum-5-control/actions/runs/46199969065). Les manifestes, sources et workflows natifs restent identiques dans la branche WEB-01. L'application Web est dans un workspace Cargo autonome. |
 
 ## Matrice des navigateurs
