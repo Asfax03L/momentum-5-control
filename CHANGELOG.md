@@ -12,7 +12,7 @@ refuse de publier sans elles) :
 - « À faire après la mise à jour » : les actions concrètes par système,
   ou « Rien de particulier » avec la raison.
 
-## v1.8.0
+## v1.8.0 — 29/11/2026
 
 ### En bref
 
