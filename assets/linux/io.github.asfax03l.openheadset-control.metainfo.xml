@@ -75,6 +75,12 @@
     <control>keyboard</control>
   </supports>
   <releases>
+    <release version="1.8.0" date="2026-11-29">
+      <description>
+        <p>KDE and GNOME show wearing state and explain unavailable settings. The GNOME client adds a first-run assistant, text entry for equalizer gains, Equalizer APO export and settings backups. The Flatpak API is ready when D-Bus confirms service activation.</p>
+        <p xml:lang="fr">KDE et GNOME affichent l’état de port et expliquent les réglages indisponibles. Le client GNOME ajoute un assistant de premier lancement, la saisie des gains de l’égaliseur, l’export Equalizer APO et la sauvegarde des réglages. L’API du Flatpak est disponible lorsque D-Bus confirme l’activation du service.</p>
+      </description>
+    </release>
     <release version="1.7.0" date="2026-11-04">
       <description>
         <p>Quick panel and global shortcuts for the GNOME client, which is now in the deb, rpm and AUR packages. Battery level reported by Windows when the service cannot reach the headset. Optional notice when the headset reports 100 % while plugged in.</p>

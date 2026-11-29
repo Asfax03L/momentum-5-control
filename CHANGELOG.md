@@ -12,45 +12,47 @@ refuse de publier sans elles) :
 - « À faire après la mise à jour » : les actions concrètes par système,
   ou « Rien de particulier » avec la raison.
 
-## À venir (non publié)
+## v1.8.0 — 29/11/2026
 
-Déjà dans la branche principale, pas encore dans une version. À répartir
-dans les sections « v1.8.0 » et « v1.9.0 » à leur publication, avec « En bref »
-et « À faire après la mise à jour ».
+### En bref
 
-**1.8 — vérifications sur le casque**
-- Égaliseur : une courbe écrite depuis le PC survit à l'extinction du casque
-  (essai du 07/11/2026).
-- Nom du casque : limite ramenée à 16 caractères (16 relus, 17 refusés par le
-  casque) ; l'aide de `ctl nom` le dit.
-- Client GNOME : entrée de menu nommée d'après l'application
-  (`org.openheadset.ControlGnome.desktop`), exigée par le portail des raccourcis.
-- Clients KDE et GNOME : état porté ou non porté sur l'accueil.
-- Tests de robustesse de la session ; décodages comparés à 37 vecteurs publics.
-- Reste à faire avant la 1.8 : l'essai de reconnexion sous Windows.
+- **Windows** : l’installateur détecte Windows App Runtime 2 x64 et le redistribuable Microsoft Visual C++ v14 x64 avant de modifier l’installation.
+- **Linux** : le Flatpak enregistre le nom D-Bus de l’API avant de confirmer son activation. KDE et GNOME affichent l’état porté ou non porté et expliquent certains réglages indisponibles. GNOME reçoit l’assistant de premier lancement, la saisie texte de l’égaliseur, les sauvegardes et l’export Equalizer APO.
+- **MOMENTUM 5** : le service gère les réponses partielles ou inattendues. La limite du nom est de 16 caractères ASCII imprimables, conformément aux mesures sur le casque.
 
-**1.9 — parité GNOME et confort**
-- Client GNOME : saisie des gains en texte, export pour Equalizer APO.
-- Client GNOME : sauvegarde et restauration des réglages, langue, notifications
-  au choix, journal des événements, effacement de l'historique de batterie.
-- Client GNOME : contenu du panneau rapide au choix (bruit, curseur, profil
-  personnalisé, quatre scènes), liste des raccourcis avec les touches retenues
-  par le bureau.
-- Client GNOME : assistant de premier lancement, rouvert depuis À propos ; la
-  page À propos n'affiche plus deux fois le modèle et le micrologiciel.
-- Clients KDE et GNOME : un réglage grisé dit pourquoi (suivi de tête sans
-  audio spatial, audio spatial avec le profil personnalisé, valeur non lue).
-- Waybar : module et feuille de style prêts à copier
-  (`assets/linux/barres/`), avec une icône par mode de bruit.
-- Client GNOME : « Batterie », « Casque », « Mode » et « Anti-vent » de
-  l'accueil s'affichent en anglais quand l'interface est en anglais.
+### À faire après la mise à jour
 
-**Documentation**
-- Le dépôt se présente en anglais et en français : `README.md` (anglais) et
-  `README.fr.md`, de même pour `CONTRIBUTING` et `SECURITY` ; installation et
-  compatibilité traduites (`docs/INSTALLATION.en.md`,
-  `docs/COMPATIBILITE.en.md`) ; modèles de tickets dans les deux langues ;
-  captures d'accueil en anglais.
+1. Fermer OpenHeadset Control avant la mise à jour et garder le même canal d’installation. Sur Windows 11 x64, utiliser les installateurs Microsoft signés si Setup signale un prérequis manquant.
+2. Ouvrir l’application, puis vérifier les scènes, préréglages et historiques. Sous GNOME, configurer les touches dans les paramètres ouverts par le portail du bureau.
+3. Les commandes historiques, les clés et les formats publics restent compatibles. Vérifier les fichiers et leurs attestations avant installation.
+
+### Détails et qualification
+
+- Une courbe EQ écrite depuis le PC a été relue après extinction sur le M5 en 6.21.5. Des tests logiciels couvrent les réponses GAIA inattendues et 37 vecteurs publics.
+- GNOME reçoit des options de panneau rapide, de notifications et de journal plus complètes. Le module Waybar et sa feuille de style se trouvent dans les ressources Linux.
+- Le centre de téléchargement et les guides principaux sont disponibles en français et en anglais. La galerie WinUI présente sept pages en mode démonstration.
+- Points ouverts dans le rapport de qualification : démarrage du daemon par WinUI dans Windows Sandbox, reconnexion depuis les paramètres Bluetooth Windows et essais physiques sous Bazzite/GNOME.
+
+### English highlights
+
+- **Windows:** Setup checks for Windows App Runtime 2 x64 and the Microsoft Visual C++ v14 x64 Redistributable before modifying the installation.
+- **Linux:** The Flatpak registers the API’s D-Bus name before completing activation. KDE and GNOME show wearing state and explain some unavailable controls. GNOME gains the first-run assistant, text entry for EQ, settings backups and Equalizer APO export.
+- **MOMENTUM 5:** The service handles partial or unexpected replies. The headset name is limited to 16 printable ASCII characters, based on the hardware measurements.
+
+### After updating
+
+1. Close OpenHeadset Control before updating and keep your current installation channel. On Windows 11 x64, use signed Microsoft installers if Setup reports a missing prerequisite.
+2. Open the app and check your scenes, presets and history. On GNOME, configure shortcuts in the desktop settings opened by the portal.
+3. Historical commands, keys and public formats remain compatible. Verify files and their provenance attestations before installing.
+
+### Details and qualification
+
+- An EQ curve written from the PC was read back after a power cycle on the M5 running 6.21.5. Software tests cover unexpected GAIA replies and 37 public vectors.
+- GNOME gains additional quick panel, notification and event log options. The Waybar module and stylesheet are available in the Linux assets.
+- The download center and main guides are available in English and French. The WinUI gallery covers seven pages in demo mode.
+- Open checks in the qualification report cover daemon startup by WinUI in Windows Sandbox, reconnect in Windows Bluetooth Settings, and physical testing on Bazzite/GNOME.
+
+For packages, installation steps and verification in English, see the [download center](https://asfax03l.github.io/momentum-5-control/en/download.html), the [installation guide](https://github.com/Asfax03L/momentum-5-control/blob/v1.8.0/docs/INSTALLATION.en.md) and the [verification guide](https://github.com/Asfax03L/momentum-5-control/blob/v1.8.0/docs/VERIFIER.en.md).
 
 ## v1.7.0 — 04/11/2026
 
