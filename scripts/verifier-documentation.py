@@ -12,6 +12,7 @@ PAIRES = (
     "ROADMAP", "SECURITE", "SOUMISSIONS", "VERIFIER", "VERSIONS",
 )
 EXISTANTS = ("COMPATIBILITE", "FAQ", "GUIDE", "INSTALLATION")
+ANNEXES = ("docs/GAIA-CAPTURES.en.md",)
 LIEN = re.compile(r"\]\(([^)\s]+)\)")
 TITRE = re.compile(r"^#{1,6} +(.+?) *#*$", re.MULTILINE)
 BLOC = re.compile(r"^\s*(`{3,}|~{3,})(\S*)\s*$")
@@ -52,6 +53,19 @@ def ancres(texte):
     return vues
 
 
+def verifier_liens(chemin, fichier, liens, erreurs):
+    for lien in liens:
+        url = urlsplit(lien)
+        if url.scheme or url.netloc:
+            continue
+        cible = chemin.parent / unquote(url.path) if url.path else chemin
+        if not cible.exists():
+            erreurs.append(f"{fichier} : {lien} absent")
+        elif url.fragment and cible.suffix == ".md":
+            if unquote(url.fragment) not in ancres(cible.read_text(encoding="utf-8")):
+                erreurs.append(f"{fichier} : ancre {lien} absente")
+
+
 def verifier(base):
     erreurs = []
     for nom in (*PAIRES, *EXISTANTS):
@@ -68,20 +82,22 @@ def verifier(base):
             prose, blocs[fichier], ouvert = contenu(chemin.read_text(encoding="utf-8"))
             if ouvert:
                 erreurs.append(f"{fichier} : bloc de code non fermé")
-            if Path(autre).name not in LIEN.findall(prose):
+            liens = LIEN.findall(prose)
+            if Path(autre).name not in liens:
                 erreurs.append(f"{fichier} : lien vers {autre} manquant")
-            for lien in LIEN.findall(prose):
-                url = urlsplit(lien)
-                if url.scheme or url.netloc:
-                    continue
-                cible = chemin.parent / unquote(url.path) if url.path else chemin
-                if not cible.exists():
-                    erreurs.append(f"{fichier} : {lien} absent")
-                elif url.fragment and cible.suffix == ".md":
-                    if unquote(url.fragment) not in ancres(cible.read_text(encoding="utf-8")):
-                        erreurs.append(f"{fichier} : ancre {lien} absente")
+            verifier_liens(chemin, fichier, liens, erreurs)
         if nom in {"CTL", "INTERFACES", "LINUX", "SOUMISSIONS", "VERIFIER"} and blocs[francais] != blocs[anglais]:
             erreurs.append(f"{nom} : les exemples de commandes doivent rester identiques")
+
+    for fichier in ANNEXES:
+        chemin = RACINE / fichier
+        if not chemin.is_file():
+            erreurs.append(f"{fichier} : document absent")
+            continue
+        prose, _, ouvert = contenu(chemin.read_text(encoding="utf-8"))
+        if ouvert:
+            erreurs.append(f"{fichier} : bloc de code non fermé")
+        verifier_liens(chemin, fichier, LIEN.findall(prose), erreurs)
 
     if base:
         diff = subprocess.check_output(

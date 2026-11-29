@@ -107,7 +107,15 @@ Mode 3 selects the stored blocks. The profile bytes and `2001 = 2` remained unch
 | E4.3/E4.5, Multipoint | Qualcomm `001D:0E00 [00/01]` → empty `0F00` and `0E80 [00/01]`. Sennheiser `0495:1409` read one or two simultaneous links. Disabling dropped the phone in both experiments even though the sender differed. The deciding factor is unknown. `ctl multipoint off`, `ctl multipoint on`, then `ctl connecter` were used in E4.5. |
 | E4.6, USB | Read-only Windows inspection found composite VID `3542`, PID `1004`. MI_00 generic HID, page `0x0001`, usage `0x0000`, 33-byte reports, purpose unknown. MI_01 USB audio defaults 2 ch 48 kHz 24 bit output and 1 ch 16 kHz 16 bit mic. MI_04 COL01 consumer HID page `0x000C`. COL02 headset HID page `0x000B`, usage `0x0005`, 2-byte output, telephony interpretation uncertain. GAIA Bluetooth and `ctl etat` remained available when plugging and unplugging USB. The full supported-format list was not queried. |
 
-The [full French log](MOMENTUM5.md) retains source references, capture digests, record numbers and the exact state snapshots. The [proof register](preuves/registre-m5.json) records the later wearing, charge and sidetone evidence.
+## Wearing, charge and sidetone
+
+| Observation | Documented exchange | Evidence and limits |
+|---|---|---|
+| Wearing | `0402` → `0502`; `0482` notifications; `0007 [02]` → empty `0107` | `02` means not worn and `03` worn in the documented observations. Other bytes remain unfamiliar. The app capture and the PC validation are distinct. The PC replay used Windows 11 on 27 October and Bazzite 44 on 1 November. No music-pause behavior was exercised. [French capture and readback](MOMENTUM5.md#état-physique-du-port--observation-complémentaire-du-27102026) |
+| Charge | `0602` → `0702 [00 00]` unplugged and `0702 [01 00]` connected; one-byte `0682`; `0007 [03]` | Windows and Bazzite observed the initial notifications and cable transitions on 1 November. Byte two of `0702` remains unexplained and must not be carried over from a one-byte notification. Value `02` has never been observed on M5. 100% and `01` can coexist. [French capture and readback](MOMENTUM5.md#état-de-charge-déclaré-captures-du-28102026) |
+| Sidetone | `0806` → `0906`; `0805 [niveau]` → empty `0905`; `0886 [niveau]` | The app capture contains `02`, `01`, `02`, `00`. PC experiments verified 0–2 and restored the original value. `ctl sidetone 3` was refused before transmission. 3 and 4 remain untested on M5. A separate Windows call test recorded subjective differences by ear. [French capture and readback](MOMENTUM5.md#sidetone-captures-du-25102026) |
+
+The [full French log](MOMENTUM5.md) retains source references, capture digests, record numbers and the exact state snapshots. The [proof register](preuves/registre-m5.json) distinguishes app captures, PC verification and synthetic cases.
 
 ## Glossary
 
