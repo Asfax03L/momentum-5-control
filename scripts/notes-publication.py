@@ -151,7 +151,7 @@ def main():
         w("### Windows : installateur (recommandé)")
         w("")
         w("Prérequis : Bluetooth, casque appairé et connecté au PC, "
-          "[Windows App Runtime 2](https://aka.ms/windowsappsdk/2.0/latest/windowsappruntimeinstall-x64.exe) "
+          "[Windows App Runtime 2](https://aka.ms/windowsappsdk/2.7/latest/windowsappruntimeinstall-x64.exe) "
           "(l'installateur prévient s'il manque et n'installe rien).")
         w("")
         w(f"1. Télécharger `{exe}` et l'ouvrir (SmartScreen : « Informations "
@@ -169,7 +169,7 @@ def main():
         w("")
         w("Prérequis : Bluetooth, casque appairé et connecté au PC "
           "(Paramètres > Bluetooth et appareils), "
-          "[Windows App Runtime 2](https://aka.ms/windowsappsdk/2.0/latest/windowsappruntimeinstall-x64.exe) "
+          "[Windows App Runtime 2](https://aka.ms/windowsappsdk/2.7/latest/windowsappruntimeinstall-x64.exe) "
           + ("(l'installateur prévient s'il manque et ne change rien)."
              if v09 else "(l'installateur prévient s'il manque)."))
         w("")

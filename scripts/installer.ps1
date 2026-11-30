@@ -60,9 +60,11 @@ if ($Desinstaller) {
 }
 
 # 1. Préparation : rien n'est arrêté ni modifié avant la fin de cette étape.
-if (-not $SansRuntime -and -not (Get-AppxPackage -Name 'Microsoft.WindowsAppRuntime.2*' -ErrorAction SilentlyContinue |
-        Where-Object { $_.Architecture -eq 'X64' })) {
-    throw ('Windows App Runtime 2 x64 introuvable : WinUI ne démarrerait pas, rien n''a été changé. ' +
+# L'interface exige le paquet framework Microsoft.WindowsAppRuntime.2 en 2.4.0.0
+# au moins ; un 2.0.x fait afficher une erreur à WinUI, qui ne lance pas le service.
+if (-not $SansRuntime -and -not (Get-AppxPackage -Name 'Microsoft.WindowsAppRuntime.2' -ErrorAction SilentlyContinue |
+        Where-Object { $_.Architecture -eq 'X64' -and [version]$_.Version -ge [version]'2.4.0.0' })) {
+    throw ('Windows App Runtime 2 x64 (2.4.0.0 ou plus) introuvable : WinUI ne démarrerait pas, rien n''a été changé. ' +
         'Téléchargement : https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads ' +
         '(ou relancer avec -SansRuntime pour installer quand même).')
 }
