@@ -44,9 +44,11 @@ pub const DEFAULT_SCENES: &str = "\
 #   tactile   = on | off                    (commandes tactiles)
 #   egaliseur = nom d'un préréglage         (exige son = egaliseur)
 #   basses    = on | off                    (exige son = egaliseur)
-#   auto      = connexion | HH:MM           (application automatique, facultative :
-#               à la connexion du casque, ou chaque jour à cette heure ;
-#               une seule scène par déclenchement)
+#   auto      = connexion | HH:MM | application:NOM | reseau:NOM
+#               (application automatique, facultative : à la connexion du
+#               casque, chaque jour à cette heure, au lancement d'un
+#               programme ou à la connexion du PC à un réseau ; une seule
+#               scène par déclenchement)
 # Les réglages s'appliquent un par un ; l'application s'arrête à la première erreur.
 
 [Travail]
@@ -132,12 +134,45 @@ pub struct Scene {
 }
 
 /// Déclenchement automatique d'une scène.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Trigger {
     /// À chaque connexion du casque.
     Connection,
     /// Chaque jour à cette heure locale, si le casque est connecté.
     At { hour: u8, minute: u8 },
+    /// Au lancement de ce programme (`firefox`, `firefox.exe`), si le
+    /// casque est connecté.
+    App(String),
+    /// Quand le PC se connecte à ce réseau (nom du Wi-Fi ou du profil
+    /// réseau), si le casque est connecté.
+    Network(String),
+}
+
+/// Préfixes des déclenchements par programme et par réseau.
+const APP_PREFIX: &str = "application:";
+const NETWORK_PREFIX: &str = "reseau:";
+/// Longueur maximale d'un nom de programme ou de réseau.
+const MAX_TRIGGER_NAME_CHARS: usize = 64;
+
+/// Nom de programme comparable : minuscules, sans `.exe`.
+pub fn program_key(name: &str) -> String {
+    let lower = name.trim().to_lowercase();
+    lower.strip_suffix(".exe").unwrap_or(&lower).to_string()
+}
+
+/// Nom de programme ou de réseau valide : non vide, une ligne, borné.
+fn trigger_name(value: &str, what: &str) -> Result<String, String> {
+    let name = value.trim();
+    if name.is_empty()
+        || name.chars().count() > MAX_TRIGGER_NAME_CHARS
+        || name.chars().any(|c| c.is_control() || c == '#')
+    {
+        return Err(trf(
+            "auto : nom de {} attendu ({} caractères au plus, sans #)",
+            &[&what, &MAX_TRIGGER_NAME_CHARS],
+        ));
+    }
+    Ok(name.to_string())
 }
 
 impl Trigger {
@@ -147,7 +182,16 @@ impl Trigger {
         if value == "connexion" {
             return Ok(Trigger::Connection);
         }
-        let bad = || tr("auto : connexion ou une heure HH:MM (00:00 à 23:59)").to_string();
+        if let Some(name) = value.strip_prefix(APP_PREFIX) {
+            return trigger_name(name, tr("programme")).map(Trigger::App);
+        }
+        if let Some(name) = value.strip_prefix(NETWORK_PREFIX) {
+            return trigger_name(name, tr("réseau")).map(Trigger::Network);
+        }
+        let bad = || {
+            tr("auto : connexion, une heure HH:MM (00:00 à 23:59), application:NOM ou reseau:NOM")
+                .to_string()
+        };
         let (h, m) = value.split_once(':').ok_or_else(bad)?;
         if h.len() != 2 || m.len() != 2 {
             return Err(bad());
@@ -160,19 +204,32 @@ impl Trigger {
 
     /// Valeur écrite dans `scenes.txt`.
     pub fn code(&self) -> String {
-        match *self {
+        match self {
             Trigger::Connection => "connexion".to_string(),
             Trigger::At { hour, minute } => format!("{hour:02}:{minute:02}"),
+            Trigger::App(name) => format!("{APP_PREFIX}{name}"),
+            Trigger::Network(name) => format!("{NETWORK_PREFIX}{name}"),
+        }
+    }
+
+    /// Même déclenchement (programmes sans tenir compte de la casse ni de
+    /// `.exe`, réseaux à la casse près).
+    pub fn same(&self, other: &Trigger) -> bool {
+        match (self, other) {
+            (Trigger::App(a), Trigger::App(b)) => program_key(a) == program_key(b),
+            _ => self == other,
         }
     }
 
     /// Libellé affiché.
     pub fn label(&self) -> String {
-        match *self {
+        match self {
             Trigger::Connection => tr("à la connexion du casque").to_string(),
             Trigger::At { hour, minute } => {
                 trf("chaque jour à {}", &[&format!("{hour:02}:{minute:02}")])
             }
+            Trigger::App(name) => trf("au lancement de {}", &[name]),
+            Trigger::Network(name) => trf("sur le réseau {}", &[name]),
         }
     }
 }
@@ -180,6 +237,42 @@ impl Trigger {
 /// Scène à appliquer à la connexion du casque.
 pub fn scene_on_connection(scenes: &[Scene]) -> Option<&Scene> {
     scenes.iter().find(|s| s.auto == Some(Trigger::Connection))
+}
+
+/// Scènes à lancer pour les programmes qui viennent de démarrer : ceux de
+/// `now` absents de `before` (noms comparés par [`program_key`]).
+pub fn scenes_for_new_programs<'a>(
+    scenes: &'a [Scene],
+    before: &[String],
+    now: &[String],
+) -> Vec<&'a Scene> {
+    let before: std::collections::HashSet<String> = before.iter().map(|n| program_key(n)).collect();
+    let started: std::collections::HashSet<String> = now
+        .iter()
+        .map(|n| program_key(n))
+        .filter(|k| !before.contains(k))
+        .collect();
+    scenes
+        .iter()
+        .filter(
+            |s| matches!(&s.auto, Some(Trigger::App(name)) if started.contains(&program_key(name))),
+        )
+        .collect()
+}
+
+/// Scènes à lancer pour les réseaux qui viennent d'être connectés.
+pub fn scenes_for_new_networks<'a>(
+    scenes: &'a [Scene],
+    before: &[String],
+    now: &[String],
+) -> Vec<&'a Scene> {
+    scenes
+        .iter()
+        .filter(|s| {
+            matches!(&s.auto, Some(Trigger::Network(name))
+                if now.contains(name) && !before.contains(name))
+        })
+        .collect()
 }
 
 /// Scène prévue à cette heure locale.
@@ -422,10 +515,11 @@ pub fn parse_scenes(text: &str) -> (Vec<Scene>, Vec<String>) {
                 "ligne {} : scène « {} » déjà définie plus haut",
                 &[&line, &scene.name],
             ));
-        } else if let Some(other) = scene
-            .auto
-            .and_then(|t| scenes.iter().find(|s| s.auto == Some(t)))
-        {
+        } else if let Some(other) = scene.auto.as_ref().and_then(|t| {
+            scenes
+                .iter()
+                .find(|s| s.auto.as_ref().is_some_and(|o| o.same(t)))
+        }) {
             errors.push(trf(
                 "ligne {} : scène « {} » : déclenchement déjà utilisé par « {} »",
                 &[&line, &scene.name, &other.name],
@@ -510,10 +604,11 @@ pub fn check_scenes(scenes: &[Scene]) -> Result<(), String> {
         {
             return Err(trf("deux scènes s'appellent « {} »", &[&scene.name]));
         }
-        if let Some(other) = scene
-            .auto
-            .and_then(|t| scenes[..i].iter().find(|s| s.auto == Some(t)))
-        {
+        if let Some(other) = scene.auto.as_ref().and_then(|t| {
+            scenes[..i]
+                .iter()
+                .find(|s| s.auto.as_ref().is_some_and(|o| o.same(t)))
+        }) {
             return Err(trf(
                 "« {} » et « {} » ont le même déclenchement automatique",
                 &[&other.name, &scene.name],
@@ -575,7 +670,7 @@ pub fn format_scenes(scenes: &[Scene]) -> String {
         if let Some(on) = scene.bass_boost {
             line("basses", on_off(on));
         }
-        if let Some(trigger) = scene.auto {
+        if let Some(trigger) = &scene.auto {
             line("auto", &trigger.code());
         }
     }
@@ -772,9 +867,51 @@ mod tests {
         let mut twice = scenes.clone();
         twice[0].auto = Some(Trigger::Connection);
         assert!(check_scenes(&twice).is_err());
-        for bad in ["24:00", "08:60", "8:30", "connexion2", ""] {
+        for bad in [
+            "24:00",
+            "08:60",
+            "8:30",
+            "connexion2",
+            "",
+            "application:",
+            "reseau:  ",
+            "application:a#b",
+        ] {
             assert!(Trigger::parse(bad).is_err(), "{bad}");
         }
+    }
+
+    #[test]
+    fn program_and_network_triggers() {
+        let text = "[Jeu]\nbruit = arret\nauto = application:Steam.exe\n\n[Bureau]\nbruit = adaptatif\nauto = reseau:Wifi Bureau\n\n[Doublon]\nbruit = arret\nauto = application:steam\n";
+        let (scenes, errors) = parse_scenes(text);
+        assert_eq!(scenes.len(), 2, "{errors:?}");
+        assert!(errors[0].contains("Doublon"), "{errors:?}");
+        assert_eq!(parse_scenes(&format_scenes(&scenes)).0, scenes);
+        assert_eq!(
+            scenes[0].auto.as_ref().unwrap().label(),
+            "au lancement de Steam.exe"
+        );
+        let names = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        // Programme démarré entre deux relevés : une fois seulement.
+        let started = scenes_for_new_programs(
+            &scenes,
+            &names(&["explorer.exe"]),
+            &names(&["explorer.exe", "STEAM.EXE"]),
+        );
+        assert_eq!(started.len(), 1);
+        assert_eq!(started[0].name, "Jeu");
+        assert!(
+            scenes_for_new_programs(&scenes, &names(&["steam"]), &names(&["steam.exe"])).is_empty()
+        );
+        // Réseau : à la connexion, nom exact.
+        let joined = scenes_for_new_networks(&scenes, &[], &names(&["Wifi Bureau"]));
+        assert_eq!(joined.len(), 1);
+        assert!(
+            scenes_for_new_networks(&scenes, &names(&["Wifi Bureau"]), &names(&["Wifi Bureau"]))
+                .is_empty()
+        );
+        assert!(scenes_for_new_networks(&scenes, &[], &names(&["wifi bureau"])).is_empty());
     }
     use crate::hex::from_hex;
     use crate::presets::builtin_presets;

@@ -1383,10 +1383,10 @@ impl Extras {
         let all: Vec<String> = scenes.into_iter().map(|s| s.name).collect();
         let shown = prefs.shown_scenes(&all);
         self.panel_updating.set(true);
-        for (row, on) in self
-            .panel_options
-            .iter()
-            .zip([prefs.noise, prefs.level, prefs.profile, prefs.media])
+        for (row, on) in
+            self.panel_options
+                .iter()
+                .zip([prefs.noise, prefs.level, prefs.profile, prefs.media])
         {
             row.set_active(on);
         }

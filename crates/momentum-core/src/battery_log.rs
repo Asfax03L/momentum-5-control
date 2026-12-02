@@ -482,11 +482,7 @@ pub fn usage_lines(log: &BatteryLog, journal: &crate::journal::Journal, now: u64
         let percent = (*seconds as f32 * 100.0 / known as f32).round();
         lines.push(trf(
             "{} : {} % du temps ({} h)",
-            &[
-                &mode.label(),
-                &percent,
-                &decimal(*seconds as f32 / 3600.0),
-            ],
+            &[&mode.label(), &percent, &decimal(*seconds as f32 / 3600.0)],
         ));
     }
     lines

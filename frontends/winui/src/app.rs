@@ -3941,9 +3941,9 @@ impl Root {
                 ),
                 TextBox::new()
                     .text(f.auto_time.clone())
-                    .placeholder_text(tr("Heure (HH:MM)"))
-                    .automation_name(tr("Heure (HH:MM)"))
-                    .is_enabled(f.auto == 2)
+                    .placeholder_text(viewmodel::scene_auto_hint(f.auto))
+                    .automation_name(tr("Heure, programme ou réseau"))
+                    .is_enabled(f.auto >= 2)
                     .on_text_changed(context.callback(Msg::SceneAutoTime)),
                 TextBlock::new()
                     .text(e.preview())

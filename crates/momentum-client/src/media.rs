@@ -115,11 +115,7 @@ pub struct SleepTimer {
 impl SleepTimer {
     /// Démarre (ou redémarre) la minuterie. `done` reçoit le résultat de la
     /// pause, dans le thread de la minuterie.
-    pub fn start(
-        &self,
-        minutes: u16,
-        done: impl FnOnce(Result<usize, String>) + Send + 'static,
-    ) {
+    pub fn start(&self, minutes: u16, done: impl FnOnce(Result<usize, String>) + Send + 'static) {
         let delay = Duration::from_secs(u64::from(minutes) * 60);
         let generation = self.generation.fetch_add(1, Ordering::SeqCst) + 1;
         if let Ok(mut d) = self.deadline.lock() {

@@ -371,8 +371,7 @@ impl Component for Panel {
                             .text(status)
                             .opacity(0.7)
                             .vertical_alignment(VerticalAlignment::Center),
-                    ))
-                    .into(),
+                    )),
             );
         }
         items.push(

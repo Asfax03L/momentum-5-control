@@ -2071,9 +2071,13 @@ Kirigami.ApplicationWindow {
                             }
                             QQC2.TextField {
                                 id: sceneAutoTime
-                                Kirigami.FormData.label: headset.tr("Heure (HH:MM) :")
-                                placeholderText: headset.tr("Heure (HH:MM)")
-                                enabled: sceneAuto.currentIndex === 2
+                                Kirigami.FormData.label: headset.tr("Heure, programme ou réseau :")
+                                Accessible.name: headset.tr("Heure, programme ou réseau")
+                                placeholderText: ["", "",
+                                    headset.tr("Heure (HH:MM)"),
+                                    headset.tr("Programme (ex. : steam.exe, firefox)"),
+                                    headset.tr("Nom du réseau (Wi-Fi)")][sceneAuto.currentIndex] || ""
+                                enabled: sceneAuto.currentIndex >= 2
                                 text: headset.sceneFormAutoTime
                                 onTextEdited: sceneEditor.send()
                             }

@@ -357,32 +357,81 @@ fn apply_automatic(shared: &mut Shared, name: &str) {
     }
 }
 
-/// Scènes à heure fixe : vérifie l'heure locale toutes les 20 s et lance la
-/// scène prévue, une fois par jour et seulement si le casque est connecté.
+/// Relevé précédent d'un déclenchement par programme ou par réseau :
+/// `None` tant qu'aucune scène ne l'utilise (le premier relevé sert de
+/// référence, sans rien lancer).
+fn observe(
+    wanted: bool,
+    previous: &mut Option<Vec<String>>,
+    read: impl FnOnce() -> Vec<String>,
+) -> Option<(Vec<String>, Vec<String>)> {
+    if !wanted {
+        *previous = None;
+        return None;
+    }
+    let now = read();
+    let before = previous.replace(now.clone())?;
+    Some((before, now))
+}
+
+/// Scènes automatiques, vérifiées toutes les 20 s : à heure fixe (une fois
+/// par jour), au lancement d'un programme et à la connexion du PC à un
+/// réseau ; seulement si le casque est connecté et inscriptible. Les noms
+/// des programmes et des réseaux ne sont ni gardés ni journalisés.
 pub fn spawn_scheduler(shared: Arc<Mutex<Shared>>) -> anyhow::Result<()> {
+    use momentum_core::scenes::Trigger;
+    use momentum_service::presence;
     std::thread::Builder::new()
         .name("scenes-automatiques".into())
         .spawn(move || {
             let mut last: Option<(u32, u8, u8)> = None;
+            let mut programs: Option<Vec<String>> = None;
+            let mut networks: Option<Vec<String>> = None;
             loop {
                 std::thread::sleep(std::time::Duration::from_secs(20));
-                let Some(now) = momentum_service::clock::local_minute() else {
-                    continue;
+                let (scene_list, _) = paths::load_scenes();
+                let mut due: Vec<String> = Vec::new();
+                if let Some(now) = momentum_service::clock::local_minute()
+                    && last != Some(now)
+                {
+                    last = Some(now);
+                    due.extend(scenes::scene_at(&scene_list, now.1, now.2).map(|s| s.name.clone()));
+                }
+                let uses = |f: fn(&Trigger) -> bool| {
+                    scene_list.iter().any(|s| s.auto.as_ref().is_some_and(f))
                 };
-                if last == Some(now) {
+                if let Some((before, now)) = observe(
+                    uses(|t| matches!(t, Trigger::App(_))),
+                    &mut programs,
+                    presence::running_programs,
+                ) {
+                    due.extend(
+                        scenes::scenes_for_new_programs(&scene_list, &before, &now)
+                            .into_iter()
+                            .map(|s| s.name.clone()),
+                    );
+                }
+                if let Some((before, now)) = observe(
+                    uses(|t| matches!(t, Trigger::Network(_))),
+                    &mut networks,
+                    presence::network_names,
+                ) {
+                    due.extend(
+                        scenes::scenes_for_new_networks(&scene_list, &before, &now)
+                            .into_iter()
+                            .map(|s| s.name.clone()),
+                    );
+                }
+                if due.is_empty() {
                     continue;
                 }
-                last = Some(now);
-                let (scene_list, _) = paths::load_scenes();
-                let Some(scene) = scenes::scene_at(&scene_list, now.1, now.2) else {
-                    continue;
-                };
                 if let Ok(mut sh) = shared.lock()
                     && sh.snapshot.state.is_some()
                     && sh.snapshot.read_only.is_none()
                 {
-                    let name = scene.name.clone();
-                    apply_automatic(&mut sh, &name);
+                    for name in due {
+                        apply_automatic(&mut sh, &name);
+                    }
                 }
             }
         })
@@ -538,6 +587,21 @@ pub fn pump(
 mod tests {
     use super::*;
     use momentum_core::device::{HeadsetState, NoiseModeRequest};
+
+    #[test]
+    fn first_observation_is_only_a_reference() {
+        let mut previous = None;
+        let read = |names: &[&str]| names.iter().map(|n| n.to_string()).collect::<Vec<_>>();
+        // Premier relevé : référence, rien à comparer.
+        assert_eq!(observe(true, &mut previous, || read(&["a"])), None);
+        assert_eq!(
+            observe(true, &mut previous, || read(&["a", "b"])),
+            Some((read(&["a"]), read(&["a", "b"])))
+        );
+        // Plus aucune scène concernée : relevé oublié, rien n'est lu.
+        assert_eq!(observe(false, &mut previous, || unreachable!()), None);
+        assert_eq!(previous, None);
+    }
 
     fn connected() -> Shared {
         let mut s = Shared::default();

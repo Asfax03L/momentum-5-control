@@ -154,7 +154,11 @@ fn media_submenu(sleep_remaining: Option<u32>) -> MenuEntry {
                 MediaAction::PlayPause.into(),
                 true,
             ),
-            item(MediaAction::Previous.label(), MediaAction::Previous.into(), true),
+            item(
+                MediaAction::Previous.label(),
+                MediaAction::Previous.into(),
+                true,
+            ),
             item(MediaAction::Next.label(), MediaAction::Next.into(), true),
             MenuEntry::Separator,
             MenuEntry::Submenu {

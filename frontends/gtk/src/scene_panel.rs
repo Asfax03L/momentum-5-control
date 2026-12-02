@@ -96,7 +96,10 @@ impl ScenePanel {
         let equalizer = adw::ComboRow::builder().title(tr("Égaliseur")).build();
         let bass = combo(tr("Basses renforcées"), &SCENE_SWITCH_CHOICES);
         let auto = combo(tr("Automatique"), &SCENE_AUTO_CHOICES);
-        let auto_time = adw::EntryRow::builder().title(tr("Heure (HH:MM)")).build();
+        // Heure (HH:MM), nom du programme ou du réseau, selon le choix.
+        let auto_time = adw::EntryRow::builder()
+            .title(tr("Heure, programme ou réseau"))
+            .build();
         let preview = adw::ActionRow::builder().title(tr("Aperçu")).build();
         let notice = adw::ActionRow::new();
         let save = button(tr("Enregistrer"));

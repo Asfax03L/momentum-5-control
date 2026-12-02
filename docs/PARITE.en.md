@@ -14,6 +14,7 @@ WinUI and KDE share the `momentum_client::Command` API. Most controls are availa
 | Spatial audio and head tracking | ✅ | ✅ | ✅ | ✅ |
 | 8-band EQ, bass boost and flatten | ✅ | ✅ | ✅ | — |
 | Presets, import/export of curves and A/B comparison | ✅ | ✅ | — | — |
+| AutoEq or Equalizer APO profile import | ✅ | ✅ | — | — |
 | Guided EQ, three groups and restoration | ✅ (1.4) | ✅ (1.4) | — interactive only | — |
 | Speech Clarity and personalized profile | ✅ | ✅ | ✅ | 🟡 profile only |
 | Smart Pause, auto-answer, comfort calls | ✅ | ✅ | ✅ | — |
@@ -37,6 +38,10 @@ WinUI and KDE share the `momentum_client::Command` API. Most controls are availa
 | Connection and audio, readings and timestamps | ✅ | ✅ | |
 | Inspect system audio output | ✅ | ✅ | Read-only PipeWire inspection on Linux since 0.10. |
 | Bluetooth codec selection | — | ✅ | PC setting through PipeWire, also `ctl codec`. Absent in Flatpak. |
+| PC media player buttons in the quick panel | ✅ | ✅ | Windows media sessions, MPRIS on Linux; also `ctl media`. |
+| Sleep timer (tray menu) | ✅ | ✅ | Pauses the PC media players; also `ctl minuterie`. |
+| Usage: connected time, noise-mode share | ✅ | ✅ | Computed from the battery history and event log. |
+| Scenes triggered by a program or a network | ✅ | ✅ | Checked by the service; programs are invisible in Flatpak. |
 | Light and dark theme | ✅ | ✅ | Application-only Breeze colors under Plasma. |
 | Autostart at login | ✅ | ✅ | Flatpak uses the desktop portal. |
 | Single instance | ✅ | ✅ | |
@@ -60,8 +65,10 @@ WinUI and KDE share the `momentum_client::Command` API. Most controls are availa
 | 8-band EQ, bass boost, flatten, presets, A/B, curves, EQ assistant | ✅ |
 | Speech Clarity, personalized profile and profile export | ✅ |
 | Smart Pause, auto-answer, comfort calls, sidetone, auto-off, battery protection, prompts, volume and name | ✅ |
-| Scene actions, editor and capture | ✅ |
-| Battery history, readings, runtime and export. Connection and audio through PipeWire and codec selection | ✅ |
+| Scene actions, editor and capture, program or network triggers | ✅ |
+| Battery history, readings, runtime, usage and export. Connection and audio through PipeWire and codec selection | ✅ |
+| PC media players in the quick panel, AutoEq import | ✅ |
+| Sleep timer | —. No tray: use `ctl minuterie`. |
 | About, diagnostic, bug reporting and background autostart (`--cache`) | ✅ |
 | Quick panel: battery, noise mode, ANC slider, main menu, launcher action, `--panneau` and shortcut | ✅ (1.7) |
 | Global shortcuts through XDG `GlobalShortcuts`: next noise mode, audio profile, window, panel and scenes | ✅ (1.7). Accepted and used on Plasma on 7 November 2026. Desktop entry renamed in 1.8. GNOME desktop pending. |

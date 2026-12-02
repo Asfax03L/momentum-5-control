@@ -674,7 +674,11 @@ fn autoeq_gains(text: &str, bands: usize, min: i8, max: i8) -> Result<Vec<i8>, S
     Ok(db
         .iter()
         // Borné par [min, max] : la conversion est exacte.
-        .map(|g| (g * 10.0 - shift).round().clamp(f64::from(min), f64::from(max)) as i8)
+        .map(|g| {
+            (g * 10.0 - shift)
+                .round()
+                .clamp(f64::from(min), f64::from(max)) as i8
+        })
         .collect())
 }
 

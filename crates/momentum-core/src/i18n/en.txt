@@ -2177,9 +2177,6 @@ Scene “{}” applied
 Scène « {} » appliquée en partie
 Scene “{}” partly applied
 
-auto : connexion ou une heure HH:MM (00:00 à 23:59)
-auto: connexion or a time HH:MM (00:00 to 23:59)
-
 à la connexion du casque
 when the headphones connect
 
@@ -2845,3 +2842,39 @@ Headphones connected to this PC: {} h in 24 h, {} h in 7 days, {} h in 30 days.
 
 Utilisation
 Usage
+
+au lancement d'un programme
+when a program starts
+
+sur le réseau
+on the network
+
+Programme (ex. : steam.exe, firefox)
+Program (e.g. steam.exe, firefox)
+
+Nom du réseau (Wi-Fi)
+Network name (Wi-Fi)
+
+programme
+program
+
+réseau
+network
+
+auto : nom de {} attendu ({} caractères au plus, sans #)
+auto: {} name expected ({} characters at most, no #)
+
+auto : connexion, une heure HH:MM (00:00 à 23:59), application:NOM ou reseau:NOM
+auto: connexion, a time HH:MM (00:00 to 23:59), application:NAME or reseau:NAME
+
+au lancement de {}
+when {} starts
+
+sur le réseau {}
+on the {} network
+
+Heure, programme ou réseau
+Time, program or network
+
+Heure, programme ou réseau :
+Time, program or network:

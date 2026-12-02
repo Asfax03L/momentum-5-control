@@ -278,7 +278,7 @@ mod tests {
         use crate::viewmodel as v;
         let known: std::collections::HashSet<String> =
             catalogue_entries().into_iter().map(|(fr, _)| fr).collect();
-        let lists: [&[&str]; 9] = [
+        let lists: [&[&str]; 10] = [
             &v::NOISE_MODES,
             &v::AUTO_OFF_LABELS,
             &v::SIDETONE_LABELS,
@@ -288,6 +288,7 @@ mod tests {
             &v::SCENE_SOUND_CHOICES,
             &v::SCENE_NOISE_CHOICES,
             &v::SCENE_AUTO_CHOICES,
+            &v::SCENE_AUTO_HINTS[2..],
         ];
         let mut missing: Vec<&str> = lists.iter().flat_map(|l| l.iter().copied()).collect();
         missing.extend(v::BATTERY_SPANS.iter().map(|(label, _)| *label));
