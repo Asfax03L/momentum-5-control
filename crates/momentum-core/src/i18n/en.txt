@@ -2785,3 +2785,18 @@ empty step
 
 Mode
 Mode
+
+GraphicEQ : point illisible « {} »
+GraphicEQ: unreadable point “{}”
+
+GraphicEQ : aucun point
+GraphicEQ: no points
+
+filtre illisible « {} »
+unreadable filter “{}”
+
+type de filtre « {} » non pris en charge (PK, LSC ou HSC)
+filter type “{}” not supported (PK, LSC or HSC)
+
+profil AutoEq : l'égaliseur a {} bandes, {} attendues
+AutoEq profile: the equalizer has {} bands, {} expected
