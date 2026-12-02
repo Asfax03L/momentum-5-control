@@ -161,6 +161,7 @@ pub mod qobject {
         #[qproperty(QStringList, battery_details)]
         // Autonomie mesurée et derniers événements du journal.
         #[qproperty(QStringList, battery_autonomy)]
+        #[qproperty(QStringList, battery_usage)]
         #[qproperty(QStringList, journal_lines)]
         // Notifications au choix (notifications.txt, lu par le service).
         #[qproperty(bool, notify_low_battery)]
@@ -687,6 +688,7 @@ pub struct HeadsetRust {
     battery_axis: QString,
     battery_details: QStringList,
     battery_autonomy: QStringList,
+    battery_usage: QStringList,
     journal_lines: QStringList,
     notify_low_battery: bool,
     notify_connection: bool,
@@ -896,6 +898,7 @@ impl Default for HeadsetRust {
             battery_axis: QString::default(),
             battery_details: QStringList::default(),
             battery_autonomy: QStringList::default(),
+            battery_usage: QStringList::default(),
             journal_lines: QStringList::default(),
             notify_low_battery: momentum_core::alerts::NotificationPrefs::load().low_battery,
             notify_connection: momentum_core::alerts::NotificationPrefs::load().connection,
@@ -2184,6 +2187,9 @@ impl qobject::Headset {
         let autonomy = momentum_core::battery_log::autonomy_lines(&log, &events);
         self.as_mut()
             .set_battery_autonomy(string_list(autonomy.iter().map(String::as_str)));
+        let usage = momentum_core::battery_log::usage_lines(&log, &events, now);
+        self.as_mut()
+            .set_battery_usage(string_list(usage.iter().map(String::as_str)));
         let journal = momentum_core::journal::lines(&events, now, 30);
         self.as_mut()
             .set_journal_lines(string_list(journal.iter().map(String::as_str)));

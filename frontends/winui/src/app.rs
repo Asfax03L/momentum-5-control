@@ -80,6 +80,8 @@ struct BatteryPage {
     lines: Vec<Vec<(f64, f64)>>,
     /// Autonomie mesurée (bilan, puis une ligne par mode de bruit).
     autonomy: Vec<String>,
+    /// Temps d'utilisation (connexion, part des modes de bruit).
+    usage: Vec<String>,
     /// Derniers événements du journal, du plus récent au plus ancien.
     journal: Vec<String>,
 }
@@ -829,6 +831,7 @@ impl Root {
             ),
             lines: battery_log::chart_polylines(&log, now, span, CHART_POINTS),
             autonomy: battery_log::autonomy_lines(&log, &events),
+            usage: battery_log::usage_lines(&log, &events, now),
             journal: journal::lines(&events, now, 30),
         });
     }
@@ -4133,6 +4136,19 @@ impl Root {
                         )
                     }),
                 ),
+            ),
+            card(
+                tr("Utilisation"),
+                StackPanel::new().spacing(4.0).keyed_children(page.usage.iter().enumerate().map(
+                    |(i, line)| {
+                        KeyedView::new(
+                            i as u64,
+                            TextBlock::new()
+                                .text(line.clone())
+                                .text_wrapping(TextWrapping::Wrap),
+                        )
+                    },
+                )),
             ),
             card(
                 tr("Journal des événements"),

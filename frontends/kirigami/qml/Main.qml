@@ -2339,6 +2339,19 @@ Kirigami.ApplicationWindow {
                     }
                 }
                 Kirigami.Heading {
+                    text: headset.tr("Utilisation")
+                    level: 2
+                }
+                Repeater {
+                    model: headset.batteryUsage
+                    QQC2.Label {
+                        required property string modelData
+                        Layout.fillWidth: true
+                        text: modelData
+                        wrapMode: Text.Wrap
+                    }
+                }
+                Kirigami.Heading {
                     text: headset.tr("Journal des événements")
                     level: 2
                 }

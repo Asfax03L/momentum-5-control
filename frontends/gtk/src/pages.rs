@@ -1927,6 +1927,11 @@ impl Extras {
                 .into_iter()
                 .map(|line| (tr("Autonomie").to_string(), line)),
         );
+        lines.extend(
+            battery_log::usage_lines(&log, &events, now)
+                .into_iter()
+                .map(|line| (tr("Utilisation").to_string(), line)),
+        );
         self.battery_rows.set(lines);
         let mut journal: Vec<(String, String)> = events
             .recent(30)

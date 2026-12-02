@@ -40,6 +40,8 @@ finish-args:
   # Raccourcis globaux KDE et notifications du service.
   - --talk-name=org.kde.kglobalaccel
   - --talk-name=org.freedesktop.Notifications
+  # Lecteurs multimédia du PC (panneau rapide, minuterie de sommeil).
+  - --talk-name=org.mpris.MediaPlayer2.*
   # Exports (batterie en CSV, profil, réglages) et import des réglages,
   # dans Documents.
   - --filesystem=xdg-documents

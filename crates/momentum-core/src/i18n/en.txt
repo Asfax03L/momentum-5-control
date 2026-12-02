@@ -2833,3 +2833,15 @@ Sleep timer
 
 Lecteurs du PC (lecture, pistes)
 PC media players (play, tracks)
+
+Pas encore de mesure : le casque n'a pas été connecté à ce PC ces 30 derniers jours.
+No measurement yet: the headphones have not been connected to this PC in the last 30 days.
+
+Casque connecté à ce PC : {} h sur 24 h, {} h sur 7 jours, {} h sur 30 jours.
+Headphones connected to this PC: {} h in 24 h, {} h in 7 days, {} h in 30 days.
+
+{} : {} % du temps ({} h)
+{}: {} % of the time ({} h)
+
+Utilisation
+Usage

@@ -83,10 +83,11 @@ impl PanelPrefs {
         let yn = |b: bool| if b { "oui" } else { "non" };
         let mut out = format!(
             "# Panneau rapide d'OpenHeadset Control (fenêtre, page Scènes).\n\
-             bruit = {}\nniveau = {}\nprofil = {}\n",
+             bruit = {}\nniveau = {}\nprofil = {}\nlecteurs = {}\n",
             yn(self.noise),
             yn(self.level),
-            yn(self.profile)
+            yn(self.profile),
+            yn(self.media)
         );
         if let Some(scenes) = &self.scenes {
             out.push_str(&format!("scenes = {}\n", scenes.join(", ")));
