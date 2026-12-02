@@ -1,7 +1,7 @@
 //! Panneau rapide : petite fenêtre avec la batterie et, au choix de
 //! l'utilisateur (`panneau.txt`, comme le client KDE), le mode de bruit, le
-//! curseur ANC ↔ transparence, le profil personnalisé et quatre scènes au
-//! plus. Ouverte par un raccourci global, par l'action « Panneau rapide » de
+//! curseur ANC ↔ transparence, le profil personnalisé, les lecteurs du PC
+//! et quatre scènes au plus. Ouverte par un raccourci global, par l'action « Panneau rapide » de
 //! l'entrée de menu ou par `--panneau`. GNOME n'a pas de zone de
 //! notification standard : ce panneau en tient lieu.
 
@@ -9,7 +9,8 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use adw::prelude::*;
-use momentum_core::i18n::tr;
+use momentum_client::media::{self, MediaAction};
+use momentum_core::i18n::{tr, trf};
 use momentum_core::quick_panel::PanelPrefs;
 use momentum_core::viewmodel::NOISE_MODES;
 
@@ -24,6 +25,8 @@ pub struct Panel {
     /// Parties que l'utilisateur peut retirer du panneau.
     pub modes: gtk::Box,
     pub level_box: gtk::Box,
+    /// Lecteurs multimédia du PC (pas le casque).
+    pub media: gtk::Box,
     pub scenes: gtk::Box,
     pub scene_buttons: Rc<RefCell<Vec<gtk::Button>>>,
     pub open: gtk::Button,
@@ -75,6 +78,31 @@ impl Panel {
         let scenes = gtk::Box::new(gtk::Orientation::Vertical, 6);
         scenes.set_visible(false);
 
+        let media_row = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+        media_row.set_halign(gtk::Align::Center);
+        let media_status = gtk::Label::new(None);
+        media_status.add_css_class("dim-label");
+        for (action, icon) in [
+            (MediaAction::Previous, "media-skip-backward-symbolic"),
+            (MediaAction::PlayPause, "media-playback-start-symbolic"),
+            (MediaAction::Next, "media-skip-forward-symbolic"),
+        ] {
+            let button = gtk::Button::from_icon_name(icon);
+            button.set_tooltip_text(Some(action.label()));
+            button.update_property(&[gtk::accessible::Property::Label(action.label())]);
+            let status = media_status.clone();
+            button.connect_clicked(move |_| {
+                status.set_text(&match media::send(action) {
+                    Ok(_) => String::new(),
+                    Err(reason) => trf("{} : {}", &[&action.label(), &reason]),
+                });
+            });
+            media_row.append(&button);
+        }
+        let media_box = gtk::Box::new(gtk::Orientation::Vertical, 4);
+        media_box.append(&media_row);
+        media_box.append(&media_status);
+
         let controls = gtk::Box::new(gtk::Orientation::Vertical, 12);
         controls.append(&list);
         controls.append(&modes);
@@ -96,6 +124,8 @@ impl Panel {
         column.set_margin_end(18);
         column.append(&waiting);
         column.append(&controls);
+        // Hors de `controls` : utilisables même sans casque.
+        column.append(&media_box);
         column.append(&open);
 
         let view = adw::ToolbarView::new();
@@ -130,6 +160,7 @@ impl Panel {
             profile,
             modes,
             level_box,
+            media: media_box,
             scenes,
             scene_buttons: Rc::new(RefCell::new(Vec::new())),
             open,
@@ -150,6 +181,7 @@ impl Panel {
         self.modes.set_visible(prefs.noise);
         self.level_box.set_visible(prefs.level);
         self.profile.set_visible(prefs.profile);
+        self.media.set_visible(prefs.media);
         let mut buttons = self.scene_buttons.borrow_mut();
         for button in buttons.drain(..) {
             self.scenes.remove(&button);

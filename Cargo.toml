@@ -59,6 +59,7 @@ libc = "0.2.190"
 windows = { version = "0.62.2", features = [
     "Foundation",
     "Foundation_Collections",
+    "Media_Control",
     "Devices_Bluetooth",
     "Devices_Bluetooth_Rfcomm",
     "Devices_Bluetooth_GenericAttributeProfile",

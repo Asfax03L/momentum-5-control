@@ -71,6 +71,18 @@ enum Command {
     /// Linux : codecs Bluetooth proposés par PipeWire, ou choix de l'un d'eux
     /// (réglage du PC, aucune trame au casque ; le service doit tourner).
     Codec { choix: Option<String> },
+    /// Lecteurs multimédia du PC (pas le casque) : lecture (lecture ou
+    /// pause), suivant, precedent, pause (met en pause tous les lecteurs).
+    Media {
+        #[arg(value_parser = ["lecture", "suivant", "precedent", "pause"])]
+        action: String,
+    },
+    /// Minuterie de sommeil : attend ce nombre de minutes (1 à 720), puis met
+    /// en pause tous les lecteurs multimédia du PC. Ctrl+C l'annule.
+    Minuterie {
+        #[arg(value_parser = clap::value_parser!(u32).range(1..=720))]
+        minutes: u32,
+    },
     /// État pour un module de barre d'état (Waybar) : un objet JSON, toujours
     /// par le service, sans le démarrer ni parler au casque.
     Barre,
@@ -636,6 +648,9 @@ mod app {
             Command::Scenes | Command::Completions { .. } | Command::Man => return Ok(false),
             Command::Barre => bail!("la barre d'état a son propre chemin"),
             Command::Codec { .. } => bail!("le codec a son propre chemin"),
+            Command::Media { .. } | Command::Minuterie { .. } => {
+                bail!("les lecteurs multimédia ont leur propre chemin")
+            }
             Command::Etat => {
                 eprintln!("(par le service momentum-daemon)");
                 output.readback.state = snapshot.state;
@@ -1053,9 +1068,29 @@ mod app {
         bail!("le choix du codec par PipeWire n'existe que sous Linux")
     }
 
+    /// Action sur les lecteurs multimédia du PC ; le nombre de lecteurs
+    /// concernés est rendu en JSON.
+    fn media(word: &str, output: &mut Output) -> anyhow::Result<()> {
+        use momentum_client::media::{self, MediaAction};
+        let action = MediaAction::parse(word).context("action multimédia inconnue")?;
+        let count = media::send(action).map_err(anyhow::Error::msg)?;
+        output.value = Some(serde_json::json!({"version": 1, "lecteurs": count}).to_string());
+        eprintln!("{} : {count} lecteur(s)", action.label());
+        Ok(())
+    }
+
     pub fn run(args: &Args, output: &mut Output) -> anyhow::Result<()> {
         if let Command::Codec { choix } = &args.command {
             return codec(choix.as_deref(), args.json, output);
+        }
+        // Lecteurs du PC : ni service, ni casque.
+        if let Command::Media { action } = &args.command {
+            return media(action, output);
+        }
+        if let Command::Minuterie { minutes } = args.command {
+            eprintln!("Pause de tous les lecteurs dans {minutes} min (Ctrl+C pour annuler).");
+            std::thread::sleep(Duration::from_secs(u64::from(minutes) * 60));
+            return media("pause", output);
         }
         if matches!(args.command, Command::Barre) {
             let text = status_bar();
@@ -1176,6 +1211,9 @@ mod app {
             Command::Etat => print_state(output, &headset.read_state()?),
             Command::Barre => bail!("la barre d'état ne parle jamais au casque"),
             Command::Codec { .. } => bail!("le codec ne parle jamais au casque"),
+            Command::Media { .. } | Command::Minuterie { .. } => {
+                bail!("les lecteurs multimédia ne parlent jamais au casque")
+            }
             Command::Scenes | Command::Completions { .. } | Command::Man => {}
             Command::Scene { ref nom } => {
                 let (list, _) = paths::load_scenes();

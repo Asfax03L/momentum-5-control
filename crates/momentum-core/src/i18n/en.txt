@@ -2800,3 +2800,36 @@ filter type “{}” not supported (PK, LSC or HSC)
 
 profil AutoEq : l'égaliseur a {} bandes, {} attendues
 AutoEq profile: the equalizer has {} bands, {} expected
+
+Lecture ou pause
+Play or pause
+
+Piste suivante
+Next track
+
+Piste précédente
+Previous track
+
+Tout mettre en pause
+Pause everything
+
+aucun lecteur multimédia ouvert
+no media player open
+
+Pause des lecteurs dans {} min
+Players pause in {} min
+
+Annuler la minuterie
+Cancel the timer
+
+Lecteurs du PC
+PC media players
+
+Minuterie de sommeil
+Sleep timer
+
+{} lecteur(s) mis en pause.
+{} player(s) paused.
+
+Lecteurs du PC (lecture, pistes)
+PC media players (play, tracks)

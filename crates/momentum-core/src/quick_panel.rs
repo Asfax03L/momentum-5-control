@@ -5,6 +5,7 @@
 //! bruit = oui           # boutons du contrôle du bruit
 //! niveau = oui          # curseur ANC ↔ transparence
 //! profil = oui          # interrupteur du profil personnalisé
+//! lecteurs = oui        # lecture, pistes (lecteurs du PC, pas le casque)
 //! scenes = Travail, Transport
 //! ```
 //!
@@ -20,6 +21,8 @@ pub struct PanelPrefs {
     pub noise: bool,
     pub level: bool,
     pub profile: bool,
+    /// Boutons des lecteurs multimédia du PC.
+    pub media: bool,
     /// Scènes choisies, dans l'ordre ; `None` : les premières du fichier.
     pub scenes: Option<Vec<String>>,
 }
@@ -30,6 +33,7 @@ impl Default for PanelPrefs {
             noise: true,
             level: true,
             profile: true,
+            media: true,
             scenes: None,
         }
     }
@@ -56,6 +60,7 @@ impl PanelPrefs {
                 "bruit" => prefs.noise = yes_no(value).unwrap_or(prefs.noise),
                 "niveau" => prefs.level = yes_no(value).unwrap_or(prefs.level),
                 "profil" => prefs.profile = yes_no(value).unwrap_or(prefs.profile),
+                "lecteurs" => prefs.media = yes_no(value).unwrap_or(prefs.media),
                 "scenes" => {
                     prefs.scenes = Some(
                         value
@@ -163,6 +168,7 @@ mod tests {
             noise: true,
             level: false,
             profile: true,
+            media: false,
             scenes: Some(names(&["Transport", "Travail"])),
         };
         let again = PanelPrefs::parse(&p.to_text());

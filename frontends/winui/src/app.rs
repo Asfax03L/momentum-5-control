@@ -319,6 +319,7 @@ enum Msg {
     PanelNoise(bool),
     PanelLevel(bool),
     PanelProfile(bool),
+    PanelMedia(bool),
     PanelScene(String, bool),
     SaveHotkeys,
     ToggleConnection(usize),
@@ -437,6 +438,8 @@ struct Root {
     /// chaque entrée cliquable.
     tray_entries: Vec<MenuEntry>,
     tray_actions: Vec<(MenuId, MenuAction)>,
+    /// Minuterie de sommeil (lecteurs du PC).
+    sleep_timer: momentum_client::media::SleepTimer,
     hotkeys: Option<HotkeyThread>,
     /// Éditeur des raccourcis : action et touches saisies, et résultat du
     /// dernier enregistrement.
@@ -913,6 +916,7 @@ impl Root {
                 scenes: &scenes,
                 autostart: self.autostart,
                 autostart_label: tr("Lancer au démarrage de Windows"),
+                sleep_remaining: self.sleep_timer.remaining_minutes(),
             },
         );
         if entries != self.tray_entries {
@@ -949,6 +953,21 @@ impl Root {
                 }
             }
             MenuAction::ReloadScenes => self.reload_scenes(),
+            MenuAction::Media(media) => {
+                if let Err(reason) = momentum_client::media::send(media) {
+                    momentum_service::desktop::show_toast(media.label(), &reason);
+                }
+            }
+            MenuAction::SleepTimer(Some(minutes)) => {
+                self.sleep_timer.start(minutes, |result| {
+                    let body = match result {
+                        Ok(count) => trf("{} lecteur(s) mis en pause.", &[&count]),
+                        Err(reason) => reason,
+                    };
+                    momentum_service::desktop::show_toast(tr("Minuterie de sommeil"), &body);
+                });
+            }
+            MenuAction::SleepTimer(None) => self.sleep_timer.cancel(),
             MenuAction::Autostart => {
                 let entry = Autostart::named(AUTOSTART_VALUE);
                 if let Err(e) = entry.set_with_args(!self.autostart, HIDDEN_FLAG) {
@@ -1248,6 +1267,7 @@ impl Component for Root {
             taskbar_badge: None,
             tray_entries: Vec::new(),
             tray_actions: Vec::new(),
+            sleep_timer: momentum_client::media::SleepTimer::default(),
             hotkeys: hotkey_thread,
             settings_battery: false,
             settings_notice: String::new(),
@@ -2041,6 +2061,10 @@ impl Component for Root {
             }
             Msg::PanelProfile(on) => {
                 self.panel_prefs.profile = on;
+                self.store_panel_prefs();
+            }
+            Msg::PanelMedia(on) => {
+                self.panel_prefs.media = on;
                 self.store_panel_prefs();
             }
             Msg::PanelScene(name, shown) => {
@@ -3558,6 +3582,13 @@ impl Root {
                     self.panel_prefs.profile,
                     true,
                     context.callback(Msg::PanelProfile),
+                ),
+                switch_row(
+                    tr("Lecteurs du PC (lecture, pistes)"),
+                    "",
+                    self.panel_prefs.media,
+                    true,
+                    context.callback(Msg::PanelMedia),
                 ),
                 TextBlock::new().text(trf(
                     "Scènes montrées ({} au plus) :",

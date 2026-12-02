@@ -212,6 +212,38 @@ Kirigami.ApplicationWindow {
                     }
                 }
             }
+            RowLayout {
+                // Lecteurs du PC : utilisables même sans casque.
+                visible: headset.panelMedia
+                Layout.fillWidth: true
+                QQC2.ToolButton {
+                    icon.name: "media-skip-backward"
+                    text: headset.tr("Piste précédente")
+                    display: QQC2.AbstractButton.IconOnly
+                    Accessible.name: text
+                    QQC2.ToolTip.text: text
+                    QQC2.ToolTip.visible: hovered
+                    onClicked: headset.mediaAction("precedent")
+                }
+                QQC2.ToolButton {
+                    icon.name: "media-playback-start"
+                    text: headset.tr("Lecture ou pause")
+                    display: QQC2.AbstractButton.IconOnly
+                    Accessible.name: text
+                    QQC2.ToolTip.text: text
+                    QQC2.ToolTip.visible: hovered
+                    onClicked: headset.mediaAction("lecture")
+                }
+                QQC2.ToolButton {
+                    icon.name: "media-skip-forward"
+                    text: headset.tr("Piste suivante")
+                    display: QQC2.AbstractButton.IconOnly
+                    Accessible.name: text
+                    QQC2.ToolTip.text: text
+                    QQC2.ToolTip.visible: hovered
+                    onClicked: headset.mediaAction("suivant")
+                }
+            }
             Flow {
                 visible: headset.panelScenes.length > 0 && headset.connected
                 Layout.fillWidth: true
@@ -1873,6 +1905,15 @@ Kirigami.ApplicationWindow {
                                 onToggled: {
                                     headset.setPanelOption("profil", checked)
                                     root.confirmed(panelProfileBox, () => headset.panelProfile)
+                                }
+                            }
+                            QQC2.CheckBox {
+                                id: panelMediaBox
+                                text: headset.tr("Lecteurs du PC (lecture, pistes)")
+                                checked: headset.panelMedia
+                                onToggled: {
+                                    headset.setPanelOption("lecteurs", checked)
+                                    root.confirmed(panelMediaBox, () => headset.panelMedia)
                                 }
                             }
                         }

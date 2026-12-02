@@ -202,6 +202,7 @@ pub mod qobject {
         #[qproperty(bool, panel_noise)]
         #[qproperty(bool, panel_level)]
         #[qproperty(bool, panel_profile)]
+        #[qproperty(bool, panel_media)]
         #[qproperty(QStringList, panel_scenes)]
         #[qproperty(QString, panel_notice)]
         // Profil personnalisé : actif, et basculable (lu, modifiable).
@@ -449,10 +450,14 @@ pub mod qobject {
         /// diagnostic (déjà montré à l'utilisateur).
         #[qinvokable]
         fn issue_url(self: &Headset, diagnostic: &QString) -> QString;
-        /// Panneau rapide : montre ou cache « bruit », « niveau » ou
-        /// « profil ».
+        /// Panneau rapide : montre ou cache « bruit », « niveau »,
+        /// « profil » ou « lecteurs ».
         #[qinvokable]
         fn set_panel_option(self: Pin<&mut Headset>, key: QString, shown: bool);
+        /// Lecteurs multimédia du PC (pas le casque) : « lecture »,
+        /// « suivant », « precedent » ou « pause ».
+        #[qinvokable]
+        fn media_action(self: Pin<&mut Headset>, action: QString);
         /// Panneau rapide : montre ou retire une scène (quatre au plus).
         #[qinvokable]
         fn set_panel_scene(self: Pin<&mut Headset>, name: QString, shown: bool);
@@ -714,10 +719,13 @@ pub struct HeadsetRust {
     codec_since: Option<String>,
     rate_since: Option<String>,
     autostart: bool,
+    /// Minuterie de sommeil (lecteurs du PC).
+    sleep_timer: momentum_client::media::SleepTimer,
     sandboxed: bool,
     panel_noise: bool,
     panel_level: bool,
     panel_profile: bool,
+    panel_media: bool,
     panel_scenes: QStringList,
     panel_notice: QString,
     profile_on: bool,
@@ -924,10 +932,12 @@ impl Default for HeadsetRust {
             codec_since: None,
             rate_since: None,
             autostart: autostart::is_enabled(),
+            sleep_timer: momentum_client::media::SleepTimer::default(),
             sandboxed: autostart::in_flatpak(),
             panel_noise: true,
             panel_level: true,
             panel_profile: true,
+            panel_media: true,
             panel_scenes: QStringList::default(),
             panel_notice: QString::default(),
             profile_on: false,
@@ -1363,6 +1373,24 @@ impl qobject::Headset {
                 self.as_mut().reload_scenes();
                 self.refresh();
             }
+            MenuAction::Media(media) => {
+                if let Err(reason) = momentum_client::media::send(media) {
+                    self.as_mut()
+                        .notice(trf("{} : {}", &[&media.label(), &reason]));
+                }
+            }
+            MenuAction::SleepTimer(Some(minutes)) => {
+                self.rust().sleep_timer.start(minutes, |result| {
+                    if let Err(reason) = result {
+                        eprintln!("minuterie de sommeil : {reason}");
+                    }
+                });
+                self.refresh();
+            }
+            MenuAction::SleepTimer(None) => {
+                self.rust().sleep_timer.cancel();
+                self.refresh();
+            }
             MenuAction::Autostart => {
                 let on = !self.autostart();
                 self.as_mut().set_autostart_enabled(on);
@@ -1526,6 +1554,7 @@ impl qobject::Headset {
                     scenes: &scene_names,
                     autostart: r.autostart,
                     autostart_label: tr("Lancer à l'ouverture de session"),
+                    sleep_remaining: r.sleep_timer.remaining_minutes(),
                 },
             ),
         };
@@ -2029,6 +2058,7 @@ impl qobject::Headset {
         self.as_mut().set_panel_noise(prefs.noise);
         self.as_mut().set_panel_level(prefs.level);
         self.as_mut().set_panel_profile(prefs.profile);
+        self.as_mut().set_panel_media(prefs.media);
         let shown = prefs.shown_scenes(&all);
         self.as_mut()
             .set_panel_scenes(string_list(shown.iter().map(String::as_str)));
@@ -2064,9 +2094,20 @@ impl qobject::Headset {
             "bruit" => prefs.noise = shown,
             "niveau" => prefs.level = shown,
             "profil" => prefs.profile = shown,
+            "lecteurs" => prefs.media = shown,
             _ => return,
         }
         self.store_panel();
+    }
+
+    fn media_action(mut self: Pin<&mut Self>, action: QString) {
+        let Some(media) = momentum_client::media::MediaAction::parse(&action.to_string()) else {
+            return;
+        };
+        if let Err(reason) = momentum_client::media::send(media) {
+            self.as_mut()
+                .notice(trf("{} : {}", &[&media.label(), &reason]));
+        }
     }
 
     fn set_panel_scene(mut self: Pin<&mut Self>, name: QString, shown: bool) {

@@ -259,7 +259,7 @@ pub struct Extras {
     // Contenu du panneau rapide (`panneau.txt`).
     panel_group: adw::PreferencesGroup,
     /// Bruit, niveau, profil.
-    panel_options: [adw::SwitchRow; 3],
+    panel_options: [adw::SwitchRow; 4],
     panel_scene_rows: RefCell<Vec<adw::SwitchRow>>,
     panel_prefs: RefCell<PanelPrefs>,
     /// Texte lu : une modification faite ailleurs n'est pas écrasée.
@@ -499,6 +499,7 @@ impl Extras {
             tr("Contrôle du bruit"),
             tr("Curseur ANC ↔ transparence"),
             tr("Profil personnalisé"),
+            tr("Lecteurs du PC (lecture, pistes)"),
         ]
         .map(|title| adw::SwitchRow::builder().title(title).build());
         for row in &panel_options {
@@ -1340,7 +1341,8 @@ impl Extras {
                     match index {
                         0 => prefs.noise = row.is_active(),
                         1 => prefs.level = row.is_active(),
-                        _ => prefs.profile = row.is_active(),
+                        2 => prefs.profile = row.is_active(),
+                        _ => prefs.media = row.is_active(),
                     }
                 }
                 this.store_panel(&notify);
@@ -1384,7 +1386,7 @@ impl Extras {
         for (row, on) in self
             .panel_options
             .iter()
-            .zip([prefs.noise, prefs.level, prefs.profile])
+            .zip([prefs.noise, prefs.level, prefs.profile, prefs.media])
         {
             row.set_active(on);
         }

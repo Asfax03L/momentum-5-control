@@ -20,6 +20,8 @@ pub mod dbus;
 pub mod demo;
 pub mod edits;
 pub mod essais;
+#[cfg(any(windows, target_os = "linux"))]
+pub mod media;
 pub mod menu;
 #[cfg(windows)]
 pub mod pipe;
