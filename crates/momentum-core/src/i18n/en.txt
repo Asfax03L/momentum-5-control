@@ -2177,9 +2177,6 @@ Scene “{}” applied
 Scène « {} » appliquée en partie
 Scene “{}” partly applied
 
-auto : connexion ou une heure HH:MM (00:00 à 23:59)
-auto: connexion or a time HH:MM (00:00 to 23:59)
-
 à la connexion du casque
 when the headphones connect
 
@@ -2785,3 +2782,99 @@ empty step
 
 Mode
 Mode
+
+GraphicEQ : point illisible « {} »
+GraphicEQ: unreadable point “{}”
+
+GraphicEQ : aucun point
+GraphicEQ: no points
+
+filtre illisible « {} »
+unreadable filter “{}”
+
+type de filtre « {} » non pris en charge (PK, LSC ou HSC)
+filter type “{}” not supported (PK, LSC or HSC)
+
+profil AutoEq : l'égaliseur a {} bandes, {} attendues
+AutoEq profile: the equalizer has {} bands, {} expected
+
+Lecture ou pause
+Play or pause
+
+Piste suivante
+Next track
+
+Piste précédente
+Previous track
+
+Tout mettre en pause
+Pause everything
+
+aucun lecteur multimédia ouvert
+no media player open
+
+Pause des lecteurs dans {} min
+Players pause in {} min
+
+Annuler la minuterie
+Cancel the timer
+
+Lecteurs du PC
+PC media players
+
+Minuterie de sommeil
+Sleep timer
+
+{} lecteur(s) mis en pause.
+{} player(s) paused.
+
+Lecteurs du PC (lecture, pistes)
+PC media players (play, tracks)
+
+Pas encore de mesure : le casque n'a pas été connecté à ce PC ces 30 derniers jours.
+No measurement yet: the headphones have not been connected to this PC in the last 30 days.
+
+Casque connecté à ce PC : {} h sur 24 h, {} h sur 7 jours, {} h sur 30 jours.
+Headphones connected to this PC: {} h in 24 h, {} h in 7 days, {} h in 30 days.
+
+{} : {} % du temps ({} h)
+{}: {} % of the time ({} h)
+
+Utilisation
+Usage
+
+au lancement d'un programme
+when a program starts
+
+sur le réseau
+on the network
+
+Programme (ex. : steam.exe, firefox)
+Program (e.g. steam.exe, firefox)
+
+Nom du réseau (Wi-Fi)
+Network name (Wi-Fi)
+
+programme
+program
+
+réseau
+network
+
+auto : nom de {} attendu ({} caractères au plus, sans #)
+auto: {} name expected ({} characters at most, no #)
+
+auto : connexion, une heure HH:MM (00:00 à 23:59), application:NOM ou reseau:NOM
+auto: connexion, a time HH:MM (00:00 to 23:59), application:NAME or reseau:NAME
+
+au lancement de {}
+when {} starts
+
+sur le réseau {}
+on the {} network
+
+Heure, programme ou réseau
+Time, program or network
+
+Heure, programme ou réseau :
+Time, program or network:

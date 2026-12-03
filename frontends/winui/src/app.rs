@@ -80,6 +80,8 @@ struct BatteryPage {
     lines: Vec<Vec<(f64, f64)>>,
     /// Autonomie mesurée (bilan, puis une ligne par mode de bruit).
     autonomy: Vec<String>,
+    /// Temps d'utilisation (connexion, part des modes de bruit).
+    usage: Vec<String>,
     /// Derniers événements du journal, du plus récent au plus ancien.
     journal: Vec<String>,
 }
@@ -319,6 +321,7 @@ enum Msg {
     PanelNoise(bool),
     PanelLevel(bool),
     PanelProfile(bool),
+    PanelMedia(bool),
     PanelScene(String, bool),
     SaveHotkeys,
     ToggleConnection(usize),
@@ -437,6 +440,8 @@ struct Root {
     /// chaque entrée cliquable.
     tray_entries: Vec<MenuEntry>,
     tray_actions: Vec<(MenuId, MenuAction)>,
+    /// Minuterie de sommeil (lecteurs du PC).
+    sleep_timer: momentum_client::media::SleepTimer,
     hotkeys: Option<HotkeyThread>,
     /// Éditeur des raccourcis : action et touches saisies, et résultat du
     /// dernier enregistrement.
@@ -826,6 +831,7 @@ impl Root {
             ),
             lines: battery_log::chart_polylines(&log, now, span, CHART_POINTS),
             autonomy: battery_log::autonomy_lines(&log, &events),
+            usage: battery_log::usage_lines(&log, &events, now),
             journal: journal::lines(&events, now, 30),
         });
     }
@@ -913,6 +919,7 @@ impl Root {
                 scenes: &scenes,
                 autostart: self.autostart,
                 autostart_label: tr("Lancer au démarrage de Windows"),
+                sleep_remaining: self.sleep_timer.remaining_minutes(),
             },
         );
         if entries != self.tray_entries {
@@ -949,6 +956,21 @@ impl Root {
                 }
             }
             MenuAction::ReloadScenes => self.reload_scenes(),
+            MenuAction::Media(media) => {
+                if let Err(reason) = momentum_client::media::send(media) {
+                    momentum_service::desktop::show_toast(media.label(), &reason);
+                }
+            }
+            MenuAction::SleepTimer(Some(minutes)) => {
+                self.sleep_timer.start(minutes, |result| {
+                    let body = match result {
+                        Ok(count) => trf("{} lecteur(s) mis en pause.", &[&count]),
+                        Err(reason) => reason,
+                    };
+                    momentum_service::desktop::show_toast(tr("Minuterie de sommeil"), &body);
+                });
+            }
+            MenuAction::SleepTimer(None) => self.sleep_timer.cancel(),
             MenuAction::Autostart => {
                 let entry = Autostart::named(AUTOSTART_VALUE);
                 if let Err(e) = entry.set_with_args(!self.autostart, HIDDEN_FLAG) {
@@ -1248,6 +1270,7 @@ impl Component for Root {
             taskbar_badge: None,
             tray_entries: Vec::new(),
             tray_actions: Vec::new(),
+            sleep_timer: momentum_client::media::SleepTimer::default(),
             hotkeys: hotkey_thread,
             settings_battery: false,
             settings_notice: String::new(),
@@ -2041,6 +2064,10 @@ impl Component for Root {
             }
             Msg::PanelProfile(on) => {
                 self.panel_prefs.profile = on;
+                self.store_panel_prefs();
+            }
+            Msg::PanelMedia(on) => {
+                self.panel_prefs.media = on;
                 self.store_panel_prefs();
             }
             Msg::PanelScene(name, shown) => {
@@ -3559,6 +3586,13 @@ impl Root {
                     true,
                     context.callback(Msg::PanelProfile),
                 ),
+                switch_row(
+                    tr("Lecteurs du PC (lecture, pistes)"),
+                    "",
+                    self.panel_prefs.media,
+                    true,
+                    context.callback(Msg::PanelMedia),
+                ),
                 TextBlock::new().text(trf(
                     "Scènes montrées ({} au plus) :",
                     &[&(momentum_core::quick_panel::MAX_PANEL_SCENES)],
@@ -3907,9 +3941,9 @@ impl Root {
                 ),
                 TextBox::new()
                     .text(f.auto_time.clone())
-                    .placeholder_text(tr("Heure (HH:MM)"))
-                    .automation_name(tr("Heure (HH:MM)"))
-                    .is_enabled(f.auto == 2)
+                    .placeholder_text(viewmodel::scene_auto_hint(f.auto))
+                    .automation_name(tr("Heure, programme ou réseau"))
+                    .is_enabled(f.auto >= 2)
                     .on_text_changed(context.callback(Msg::SceneAutoTime)),
                 TextBlock::new()
                     .text(e.preview())
@@ -4102,6 +4136,19 @@ impl Root {
                         )
                     }),
                 ),
+            ),
+            card(
+                tr("Utilisation"),
+                StackPanel::new().spacing(4.0).keyed_children(page.usage.iter().enumerate().map(
+                    |(i, line)| {
+                        KeyedView::new(
+                            i as u64,
+                            TextBlock::new()
+                                .text(line.clone())
+                                .text_wrapping(TextWrapping::Wrap),
+                        )
+                    },
+                )),
             ),
             card(
                 tr("Journal des événements"),

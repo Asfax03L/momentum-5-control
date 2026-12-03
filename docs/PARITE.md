@@ -18,6 +18,7 @@ commande ; le widget Plasma se limite aux réglages rapides.
 | Audio spatial, suivi de tête | ✅ | ✅ | ✅ | ✅ |
 | Égaliseur 8 bandes, basses, remise à plat | ✅ | ✅ | ✅ | — |
 | Préréglages, courbes (export, import), A/B | ✅ | ✅ | — | — |
+| Import d'un profil AutoEq ou Equalizer APO | ✅ | ✅ | — | — |
 | Assistant EQ guidé, trois groupes et restauration | ✅ (1.4) | ✅ (1.4) | — parcours interactif | — |
 | Mode audio : Speech Clarity, profil personnalisé | ✅ | ✅ | ✅ | 🟡 profil personnalisé seul |
 | Smart Pause, réponse automatique, appels confortables | ✅ | ✅ | ✅ | — |
@@ -41,6 +42,10 @@ commande ; le widget Plasma se limite aux réglages rapides.
 | Connexion et audio : lectures et heures | ✅ | ✅ | |
 | Vérification de la sortie audio du système | ✅ | ✅ | Linux : PipeWire, lecture seule (depuis 0.10) |
 | Choix du codec Bluetooth | — | ✅ | réglage du PC par PipeWire, aussi `ctl codec` ; pas dans le Flatpak |
+| Lecteurs du PC : boutons du panneau rapide | ✅ | ✅ | sessions multimédia de Windows, MPRIS sous Linux ; aussi `ctl media` |
+| Minuterie de sommeil (menu de l'icône) | ✅ | ✅ | met en pause les lecteurs du PC ; aussi `ctl minuterie` |
+| Utilisation : temps connecté, part des modes de bruit | ✅ | ✅ | calculée avec l'historique de batterie et le journal |
+| Scènes au lancement d'un programme ou sur un réseau | ✅ | ✅ | relevés du service ; programmes invisibles dans le Flatpak |
 | Thème clair ou sombre | ✅ | ✅ | sous Plasma : jeu Breeze clair ou sombre pour l'application seule |
 | Lancement à l'ouverture de session | ✅ | ✅ | Flatpak : portail du bureau |
 | Une seule instance | ✅ | ✅ | |
@@ -68,8 +73,10 @@ reprennent les pages du client KDE dans cet ordre.
 | Égaliseur 8 bandes, basses, remise à plat, préréglages, A/B, courbes, assistant EQ | ✅ |
 | Mode audio : Speech Clarity, profil personnalisé, export du profil | ✅ |
 | Paramètres : Smart Pause, réponse automatique, appels confortables, sidetone, extinction, protection de la batterie, invites, volume, nom | ✅ |
-| Scènes : application, éditeur, enregistrement de l'état | ✅ |
-| Batterie : courbe, valeurs, autonomie, export ; connexion et audio (PipeWire), codec | ✅ |
+| Scènes : application, éditeur, enregistrement de l'état, déclenchement par programme ou réseau | ✅ |
+| Batterie : courbe, valeurs, autonomie, utilisation, export ; connexion et audio (PipeWire), codec | ✅ |
+| Lecteurs du PC dans le panneau rapide, import AutoEq | ✅ |
+| Minuterie de sommeil | — (pas de zone de notification : `ctl minuterie`) |
 | À propos, diagnostic, rapport de bogue, lancement à l'ouverture de session (en arrière-plan, `--cache`) | ✅ |
 | Panneau rapide (batterie, mode de bruit, curseur ANC) : menu principal, action « Panneau rapide » de l'entrée de menu, `--panneau`, raccourci | ✅ (1.7) |
 | Raccourcis globaux (mode suivant, profil, fenêtre, panneau, scènes) par le portail XDG `GlobalShortcuts` | ✅ (1.7 ; accepté puis utilisé sur KDE Plasma le 07/11/2026, entrée de menu renommée en 1.8 ; pas encore sous GNOME) |

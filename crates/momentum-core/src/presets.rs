@@ -451,8 +451,242 @@ pub fn format_graphic_eq(gains: &[i8]) -> Result<String, String> {
     ))
 }
 
+/// Fréquence d'échantillonnage des filtres AutoEq pour le calcul de leur
+/// réponse (celle d'Equalizer APO par défaut ; 16 kHz reste bien en dessous
+/// de la moitié).
+const AUTOEQ_SAMPLE_RATE: f64 = 48_000.0;
+
+/// Fichier AutoEq ou Equalizer APO : une ligne `GraphicEQ:` ou des lignes
+/// `Filter N: ON …`. Les fichiers de courbe du projet (`clé = valeur`) n'en
+/// ont jamais.
+fn is_autoeq(text: &str) -> bool {
+    text.lines().map(str::trim).any(|line| {
+        let lower = line.to_ascii_lowercase();
+        lower.starts_with("graphiceq:") || (lower.starts_with("filter") && line.contains(':'))
+    })
+}
+
+/// Gain (dB) d'une courbe GraphicEQ à `hz` : interpolation linéaire en
+/// fréquence logarithmique entre les deux points voisins ; au-delà des
+/// extrémités, la valeur du point le plus proche.
+fn graphic_eq_gain(points: &[(f64, f64)], hz: f64) -> f64 {
+    let (Some(first), Some(last)) = (points.first(), points.last()) else {
+        return 0.0;
+    };
+    if hz <= first.0 {
+        return first.1;
+    }
+    if hz >= last.0 {
+        return last.1;
+    }
+    for pair in points.windows(2) {
+        let ((f0, g0), (f1, g1)) = (pair[0], pair[1]);
+        if hz <= f1 {
+            if f1 <= f0 {
+                return g1;
+            }
+            let t = (hz.ln() - f0.ln()) / (f1.ln() - f0.ln());
+            return g0 + t * (g1 - g0);
+        }
+    }
+    last.1
+}
+
+/// Points `fréquence gain` d'une ligne `GraphicEQ: 20 -1.5; 21 -1.4; …`,
+/// triés par fréquence.
+fn parse_graphic_eq(values: &str) -> Result<Vec<(f64, f64)>, String> {
+    let mut points = Vec::new();
+    for pair in values.split(';').map(str::trim).filter(|p| !p.is_empty()) {
+        let mut parts = pair.split_whitespace();
+        let point = match (parts.next(), parts.next(), parts.next()) {
+            (Some(f), Some(g), None) => f.parse::<f64>().ok().zip(g.parse::<f64>().ok()),
+            _ => None,
+        };
+        match point {
+            Some((f, g)) if f > 0.0 && f.is_finite() && g.is_finite() => points.push((f, g)),
+            _ => return Err(trf("GraphicEQ : point illisible « {} »", &[&pair])),
+        }
+    }
+    if points.is_empty() {
+        return Err(tr("GraphicEQ : aucun point").to_string());
+    }
+    points.sort_by(|a, b| a.0.total_cmp(&b.0));
+    Ok(points)
+}
+
+/// Filtre d'un profil paramétrique AutoEq.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum AutoEqFilter {
+    Peak { hz: f64, gain: f64, q: f64 },
+    LowShelf { hz: f64, gain: f64, q: f64 },
+    HighShelf { hz: f64, gain: f64, q: f64 },
+}
+
+impl AutoEqFilter {
+    /// Réponse en dB à `hz` (filtres biquadratiques du « cookbook » de
+    /// R. Bristow-Johnson, ceux d'Equalizer APO).
+    fn response_db(&self, hz: f64) -> f64 {
+        let (f0, gain, q) = match *self {
+            AutoEqFilter::Peak { hz, gain, q }
+            | AutoEqFilter::LowShelf { hz, gain, q }
+            | AutoEqFilter::HighShelf { hz, gain, q } => (hz, gain, q),
+        };
+        let a = 10f64.powf(gain / 40.0);
+        let w0 = std::f64::consts::TAU * f0 / AUTOEQ_SAMPLE_RATE;
+        let (sin, cos) = w0.sin_cos();
+        let alpha = sin / (2.0 * q);
+        let sq = 2.0 * a.sqrt() * alpha;
+        let (num, den) = match self {
+            AutoEqFilter::Peak { .. } => (
+                [1.0 + alpha * a, -2.0 * cos, 1.0 - alpha * a],
+                [1.0 + alpha / a, -2.0 * cos, 1.0 - alpha / a],
+            ),
+            AutoEqFilter::LowShelf { .. } => (
+                [
+                    a * ((a + 1.0) - (a - 1.0) * cos + sq),
+                    2.0 * a * ((a - 1.0) - (a + 1.0) * cos),
+                    a * ((a + 1.0) - (a - 1.0) * cos - sq),
+                ],
+                [
+                    (a + 1.0) + (a - 1.0) * cos + sq,
+                    -2.0 * ((a - 1.0) + (a + 1.0) * cos),
+                    (a + 1.0) + (a - 1.0) * cos - sq,
+                ],
+            ),
+            AutoEqFilter::HighShelf { .. } => (
+                [
+                    a * ((a + 1.0) + (a - 1.0) * cos + sq),
+                    -2.0 * a * ((a - 1.0) + (a + 1.0) * cos),
+                    a * ((a + 1.0) + (a - 1.0) * cos - sq),
+                ],
+                [
+                    (a + 1.0) - (a - 1.0) * cos + sq,
+                    2.0 * ((a - 1.0) - (a + 1.0) * cos),
+                    (a + 1.0) - (a - 1.0) * cos - sq,
+                ],
+            ),
+        };
+        // |c0 + c1·z⁻¹ + c2·z⁻²|² avec z = e^{jw}.
+        let w = std::f64::consts::TAU * hz / AUTOEQ_SAMPLE_RATE;
+        let power = |c: [f64; 3]| {
+            let re = c[0] + c[1] * w.cos() + c[2] * (2.0 * w).cos();
+            let im = -c[1] * w.sin() - c[2] * (2.0 * w).sin();
+            re * re + im * im
+        };
+        10.0 * (power(num) / power(den)).log10()
+    }
+}
+
+/// Ligne `Filter 1: ON PK Fc 105 Hz Gain 6.4 dB Q 0.70` ; `None` pour un
+/// filtre désactivé (`OFF`).
+fn parse_autoeq_filter(line: &str) -> Result<Option<AutoEqFilter>, String> {
+    let bad = || trf("filtre illisible « {} »", &[&line]);
+    let (_, rest) = line.split_once(':').ok_or_else(bad)?;
+    let words: Vec<&str> = rest.split_whitespace().collect();
+    match words.first().map(|w| w.to_ascii_uppercase()).as_deref() {
+        Some("ON") => {}
+        Some("OFF") => return Ok(None),
+        _ => return Err(bad()),
+    }
+    let kind = words.get(1).ok_or_else(bad)?.to_ascii_uppercase();
+    let value = |name: &str| -> Option<f64> {
+        let i = words.iter().position(|w| w.eq_ignore_ascii_case(name))?;
+        words
+            .get(i + 1)?
+            .parse::<f64>()
+            .ok()
+            .filter(|v| v.is_finite())
+    };
+    let hz = value("Fc").filter(|&f| f > 0.0 && f < AUTOEQ_SAMPLE_RATE / 2.0);
+    let gain = value("Gain");
+    let q = value("Q").filter(|&q| q > 0.0);
+    let (Some(hz), Some(gain)) = (hz, gain) else {
+        return Err(bad());
+    };
+    // Plateau sans Q : pente « S = 1 » d'Equalizer APO.
+    let shelf_q = q.unwrap_or(std::f64::consts::FRAC_1_SQRT_2);
+    Ok(Some(match kind.as_str() {
+        "PK" | "PEQ" => AutoEqFilter::Peak {
+            hz,
+            gain,
+            q: q.ok_or_else(bad)?,
+        },
+        "LSC" | "LS" | "LSQ" => AutoEqFilter::LowShelf {
+            hz,
+            gain,
+            q: shelf_q,
+        },
+        "HSC" | "HS" | "HSQ" => AutoEqFilter::HighShelf {
+            hz,
+            gain,
+            q: shelf_q,
+        },
+        _ => {
+            return Err(trf(
+                "type de filtre « {} » non pris en charge (PK, LSC ou HSC)",
+                &[&kind],
+            ));
+        }
+    }))
+}
+
+/// Gains (dixièmes de dB) d'un profil AutoEq aux fréquences des bandes du
+/// MOMENTUM 5. Le profil est évalué à la fréquence de chaque bande : la
+/// forme des filtres du casque n'étant pas documentée, c'est une
+/// approximation. Le préampli (`Preamp:`) est ignoré : le casque n'en a pas.
+/// Si une bande dépasse le maximum du casque, toute la courbe est abaissée
+/// d'autant (la forme est gardée) ; ce qui reste sous le minimum est borné.
+fn autoeq_gains(text: &str, bands: usize, min: i8, max: i8) -> Result<Vec<i8>, String> {
+    let freqs = crate::ui::M5_EQ_FREQUENCIES_HZ;
+    if bands != freqs.len() {
+        return Err(trf(
+            "profil AutoEq : l'égaliseur a {} bandes, {} attendues",
+            &[&bands, &freqs.len()],
+        ));
+    }
+    let mut graphic = None;
+    let mut filters = Vec::new();
+    for line in text.lines().map(str::trim) {
+        let lower = line.to_ascii_lowercase();
+        if lower.starts_with("graphiceq:") {
+            graphic = Some(parse_graphic_eq(&line["graphiceq:".len()..])?);
+        } else if lower.starts_with("filter") && line.contains(':') {
+            filters.extend(parse_autoeq_filter(line)?);
+        }
+    }
+    let db: Vec<f64> = match graphic {
+        Some(points) => freqs
+            .iter()
+            .map(|&hz| graphic_eq_gain(&points, f64::from(hz)))
+            .collect(),
+        None => freqs
+            .iter()
+            .map(|&hz| {
+                filters
+                    .iter()
+                    .map(|f| f.response_db(f64::from(hz)))
+                    .sum::<f64>()
+            })
+            .collect(),
+    };
+    let top = db.iter().copied().fold(f64::MIN, f64::max) * 10.0;
+    let shift = (top - f64::from(max)).max(0.0);
+    Ok(db
+        .iter()
+        // Borné par [min, max] : la conversion est exacte.
+        .map(|g| {
+            (g * 10.0 - shift)
+                .round()
+                .clamp(f64::from(min), f64::from(max)) as i8
+        })
+        .collect())
+}
+
 /// Lit un fichier de courbe pour un égaliseur de `bands` bandes. Une courbe
 /// d'un autre modèle (six premiers caractères du nom de modèle) est refusée.
+/// Un profil AutoEq ou Equalizer APO (`GraphicEQ:`, ou filtres
+/// paramétriques `Filter N: ON PK …`) est aussi accepté : il est ramené aux
+/// bandes du casque (voir `autoeq_gains`), sans réglage des basses.
 pub fn parse_curve(
     text: &str,
     model: Option<&str>,
@@ -460,6 +694,12 @@ pub fn parse_curve(
     min: i8,
     max: i8,
 ) -> Result<Curve, String> {
+    if is_autoeq(text) {
+        return autoeq_gains(text, bands, min, max).map(|gains| Curve {
+            gains,
+            bass_boost: None,
+        });
+    }
     let mut version = None;
     let mut file_model = None;
     let mut file_bands = None;
@@ -605,6 +845,58 @@ mod tests {
             .is_err()
         );
         assert!(parse_curve("version = 1\nbasses = on\n", None, 8, -60, 60).is_err());
+    }
+
+    #[test]
+    fn equalizer_apo_export_is_read_back_exactly() {
+        let gains = [15, 0, -10, 0, 5, 0, 0, -60];
+        let text = format_graphic_eq(&gains).unwrap();
+        assert_eq!(
+            parse_curve(&text, Some("M5AEBT"), 8, -60, 60),
+            Ok(Curve {
+                gains: gains.to_vec(),
+                bass_boost: None
+            })
+        );
+    }
+
+    #[test]
+    fn autoeq_graphic_eq_is_interpolated_on_a_log_scale() {
+        // 90 Hz est à mi-chemin (en log) entre 45 et 180 Hz.
+        let text = "GraphicEQ: 20 0; 45 -2; 180 -4; 20000 -4";
+        let curve = parse_curve(text, None, 8, -60, 60).unwrap();
+        assert_eq!(curve.gains, vec![-30, -40, -40, -40, -40, -40, -40, -40]);
+        assert_eq!(curve.bass_boost, None);
+        assert!(parse_curve("GraphicEQ: 20 x", None, 8, -60, 60).is_err());
+        assert!(parse_curve("GraphicEQ: ", None, 8, -60, 60).is_err());
+        assert!(parse_curve(text, None, 5, -60, 60).is_err());
+    }
+
+    #[test]
+    fn autoeq_parametric_filters_are_evaluated_at_each_band() {
+        // Un seul pic de +4 dB centré sur 1,5 kHz : +4 dB sur cette bande,
+        // presque rien loin de lui.
+        let text = "Preamp: -4.0 dB\nFilter 1: ON PK Fc 1500 Hz Gain 4.0 dB Q 2.0\nFilter 2: OFF PK Fc 90 Hz Gain 9.0 dB Q 1.0\n";
+        let gains = parse_curve(text, None, 8, -60, 60).unwrap().gains;
+        assert_eq!(gains[2], 40);
+        assert!(gains[0].abs() <= 1 && gains[7].abs() <= 1, "{gains:?}");
+        // Plateau grave de +6 dB : plein effet à 90 Hz, nul dans les aigus.
+        let shelf = "Filter 1: ON LSC Fc 300 Hz Gain 6.0 dB Q 0.70";
+        let gains = parse_curve(shelf, None, 8, -60, 60).unwrap().gains;
+        assert!(gains[0] >= 55, "{gains:?}");
+        assert!(gains[7].abs() <= 1, "{gains:?}");
+        assert!(parse_curve("Filter 1: ON XX Fc 90 Hz Gain 1 dB", None, 8, -60, 60).is_err());
+        assert!(parse_curve("Filter 1: ON PK Fc 90 Hz Gain 1 dB", None, 8, -60, 60).is_err());
+    }
+
+    #[test]
+    fn autoeq_curves_above_the_range_are_lowered_whole() {
+        // +9 dB dépasse +6 dB : tout est abaissé de 3 dB, puis -8 est borné.
+        let text = "GraphicEQ: 90 9; 325 0; 1500 -8; 16000 -8";
+        let gains = parse_curve(text, None, 8, -60, 60).unwrap().gains;
+        assert_eq!(gains[0], 60);
+        assert_eq!(gains[1], -30);
+        assert_eq!(gains[2], -60);
     }
 
     #[test]

@@ -115,8 +115,14 @@ courbe appliquée. [Parcours, récupération et limites](historique/LOT3-ASSISTA
 ## 4. Icône et raccourcis
 
 - **Clic gauche** sur l'icône près de l'horloge : panneau rapide (batterie,
-  modes de bruit, curseur, scènes).
-- **Clic droit** : menu complet (modes, scènes, égaliseur, Quitter).
+  modes de bruit, curseur, scènes, et boutons des lecteurs du PC : piste
+  précédente, lecture ou pause, piste suivante).
+- **Clic droit** : menu complet (modes, scènes, égaliseur, lecteurs du PC
+  et **minuterie de sommeil**, Quitter). La minuterie (15 min à 2 h) met en
+  pause tous les lecteurs du PC à la fin du délai ; elle ne touche pas au
+  casque. Sous Windows, ce sont les lecteurs que montre le panneau du
+  volume ; sous Linux, ceux qui publient MPRIS. En ligne de commande :
+  `ctl media lecture|suivant|precedent|pause` et `ctl minuterie 30`.
 - **Raccourcis globaux** : Ctrl+Alt+N mode de bruit suivant, Ctrl+Alt+P
   profil personnalisé ou égaliseur, Ctrl+Alt+M ouvrir la fenêtre ; une
   scène peut avoir le sien. Sous KDE, modifiables dans Configuration du
@@ -201,6 +207,10 @@ du service.
   rythme, puis la même chose selon le mode de réduction de bruit. Il faut
   au moins une heure de décharge continue ; ce sont des mesures, jamais
   une « santé » de batterie.
+- **Utilisation** (page Batterie) : durée de connexion du casque à ce PC
+  sur 24 h, 7 et 30 jours, et part de chaque mode de réduction de bruit
+  sur 30 jours. Calculée avec les mesures de batterie et le journal déjà
+  gardés : rien d'autre n'est noté (ni application, ni contenu écouté).
 - **Journal des événements** (page Batterie) : connexions, pertes, modes de
   réduction de bruit, refus du casque et scènes appliquées, gardés 30 jours
   sur ce PC (`journal.csv`), sans nom d'appareil ni adresse. Exportable,
@@ -209,13 +219,28 @@ du service.
   perdue et retrouvée, et nouveau **casque allumé sans son** (aucune
   lecture signalée depuis 30 minutes, désactivé par défaut).
 - **Scènes automatiques** (éditeur de la page Scènes, liste
-  « Automatique ») : à la connexion du casque, ou chaque jour à une heure
-  donnée (le casque doit alors être connecté). Une seule scène par
-  déclenchement ; seules les commandes validées sont envoyées, et chaque
-  application est notée au journal. Dans `scenes.txt` :
-  `auto = connexion` ou `auto = 08:30`.
+  « Automatique ») : à la connexion du casque, chaque jour à une heure
+  donnée, au lancement d'un programme (`steam.exe`, `firefox`) ou quand
+  le PC se connecte à un réseau (nom du Wi-Fi ou du profil réseau). Hors
+  connexion du casque, il doit déjà être connecté au moment du
+  déclenchement. Le service relève les programmes et les réseaux toutes
+  les 20 secondes, sans garder ni noter leurs noms ; un programme déjà
+  ouvert ou un réseau déjà connecté au démarrage du service ne déclenche
+  rien. Dans le Flatpak, seuls les programmes du bac à sable sont
+  visibles : le déclenchement par programme n'y fonctionne pas. Une seule
+  scène par déclenchement ; seules les commandes validées sont envoyées, et
+  chaque application est notée au journal. Dans `scenes.txt` :
+  `auto = connexion`, `auto = 08:30`, `auto = application:steam.exe` ou
+  `auto = reseau:Nom du Wi-Fi`.
 - **Export pour Equalizer APO** (page Égaliseur) : la courbe du casque au
   format GraphicEQ d'Equalizer APO (Windows), dans Documents, pour la
   reproduire côté PC. Correspondance approchée : la forme des filtres du
   casque n'est pas documentée ; l'amplification des basses n'est pas
   reproduite.
+- **Import AutoEq** (page Égaliseur, « Importer une courbe ») : un profil
+  AutoEq ou Equalizer APO (`GraphicEQ:` ou filtres `Filter N: ON PK …`)
+  est ramené aux huit bandes du casque. Approximation : le profil est lu à
+  la fréquence de chaque bande ; le préampli est ignoré ; une courbe qui
+  dépasse +6 dB est abaissée en entier, ce qui reste sous −6 dB est
+  borné. Pour corriger le casque, choisir le profil AutoEq du MOMENTUM 5
+  lui-même.

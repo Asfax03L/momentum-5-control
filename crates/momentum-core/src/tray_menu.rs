@@ -10,6 +10,7 @@
 use crate::device::SoundProfileStatus;
 use crate::device::{AUTO_OFF_CHOICES, AudioMode, HeadsetState, NoiseModeRequest, PromptMode};
 use crate::i18n::{tr, trf};
+use crate::media::{MediaAction, SLEEP_TIMER_MINUTES, sleep_timer_status};
 use crate::protocol::messages::M5NoiseMode;
 use crate::ui::{LEVEL_PRESETS, audio_summary};
 
@@ -36,6 +37,10 @@ pub enum MenuAction {
     /// Applique la scène nommée.
     Scene(String),
     ReloadScenes,
+    /// Lecteurs multimédia du PC (pas le casque).
+    Media(MediaAction),
+    /// Minuterie de sommeil : durée en minutes, `None` pour l'annuler.
+    SleepTimer(Option<u16>),
     Autostart,
     Quit,
 }
@@ -81,6 +86,8 @@ pub struct MenuContext<'a> {
     pub autostart: bool,
     /// « Lancer au démarrage de Windows » ou « … à l'ouverture de session ».
     pub autostart_label: &'a str,
+    /// Minutes restantes de la minuterie de sommeil, `None` sans minuterie.
+    pub sleep_remaining: Option<u32>,
 }
 
 fn item(label: &str, action: MenuAction, enabled: bool) -> MenuEntry {
@@ -117,6 +124,55 @@ fn auto_off_label(seconds: u16) -> String {
         tr("Jamais").to_string()
     } else {
         trf("{} min", &[&(seconds / 60)])
+    }
+}
+
+/// Lecteurs du PC : lecture, pistes et minuterie de sommeil. Toujours
+/// actifs : ils ne dépendent ni du casque ni du service.
+fn media_submenu(sleep_remaining: Option<u32>) -> MenuEntry {
+    let mut timer: Vec<MenuEntry> = Vec::new();
+    if let Some(minutes) = sleep_remaining {
+        timer.push(MenuEntry::Info(sleep_timer_status(minutes)));
+        timer.push(item(
+            tr("Annuler la minuterie"),
+            MenuAction::SleepTimer(None),
+            true,
+        ));
+        timer.push(MenuEntry::Separator);
+    }
+    timer.extend(
+        SLEEP_TIMER_MINUTES
+            .iter()
+            .map(|&m| item(&trf("{} min", &[&m]), MenuAction::SleepTimer(Some(m)), true)),
+    );
+    MenuEntry::Submenu {
+        label: tr("Lecteurs du PC").to_string(),
+        enabled: true,
+        entries: vec![
+            item(
+                MediaAction::PlayPause.label(),
+                MediaAction::PlayPause.into(),
+                true,
+            ),
+            item(
+                MediaAction::Previous.label(),
+                MediaAction::Previous.into(),
+                true,
+            ),
+            item(MediaAction::Next.label(), MediaAction::Next.into(), true),
+            MenuEntry::Separator,
+            MenuEntry::Submenu {
+                label: tr("Minuterie de sommeil").to_string(),
+                enabled: true,
+                entries: timer,
+            },
+        ],
+    }
+}
+
+impl From<MediaAction> for MenuAction {
+    fn from(action: MediaAction) -> Self {
+        MenuAction::Media(action)
     }
 }
 
@@ -299,6 +355,8 @@ pub fn tray_menu(state: Option<&HeadsetState>, ctx: &MenuContext) -> Vec<MenuEnt
             ),
         ],
     });
+
+    menu.push(media_submenu(ctx.sleep_remaining));
 
     let mut scenes: Vec<MenuEntry> = ctx
         .scenes

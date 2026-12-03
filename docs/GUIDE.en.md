@@ -108,8 +108,14 @@ curve active. [Workflow, recovery and limits (French)](historique/LOT3-ASSISTANT
 ## 4. Icon and shortcuts
 
 - **Left click** on the icon near the clock: quick panel (battery, noise
-  modes, slider, scenes).
-- **Right click**: full menu (modes, scenes, equalizer, Quit).
+  modes, slider, scenes, and the PC media player buttons: previous track,
+  play or pause, next track).
+- **Right click**: full menu (modes, scenes, equalizer, PC media players
+  and **sleep timer**, Quit). The timer (15 min to 2 h) pauses every media
+  player on the PC when it ends; it does not touch the headphones. On
+  Windows these are the players shown in the volume flyout; on Linux, those
+  that publish MPRIS. From the command line:
+  `ctl media lecture|suivant|precedent|pause` and `ctl minuterie 30`.
 - **Global shortcuts**: Ctrl+Alt+N next noise mode, Ctrl+Alt+P custom
   profile or equalizer, Ctrl+Alt+M open the window; a scene can have its
   own. On KDE, they can be changed in System Settings > Shortcuts.
@@ -189,6 +195,10 @@ It holds `scenes.txt`, `prereglages.txt`, `raccourcis.txt`, `panneau.txt`,
   rate, then the same per noise cancelling mode. At least one hour of
   continuous discharge is needed; these are measurements, never a battery
   “health”.
+- **Usage** (Battery page): how long the headphones were connected to this
+  PC over 24 h, 7 and 30 days, and the share of each noise cancelling mode
+  over 30 days. Computed from the battery measurements and the event log
+  already kept: nothing else is recorded (no application, no content).
 - **Event log** (Battery page): connections, losses, noise cancelling
   modes, refusals from the headphones and applied scenes, kept 30 days on
   this PC (`journal.csv`), without device names or addresses. Can be
@@ -197,11 +207,24 @@ It holds `scenes.txt`, `prereglages.txt`, `raccourcis.txt`, `panneau.txt`,
   and restored, and the new **headphones on without sound** (no playback
   reported for 30 minutes, off by default).
 - **Automatic scenes** (scene editor, “Automatic” list): when the
-  headphones connect, or every day at a given time (the headphones must
-  then be connected). One scene per trigger; only validated commands are
-  sent, and each application is logged. In `scenes.txt`:
-  `auto = connexion` or `auto = 08:30`.
+  headphones connect, every day at a given time, when a program starts
+  (`steam.exe`, `firefox`) or when the PC joins a network (Wi-Fi or network
+  profile name). Except for the connection trigger, the headphones must
+  already be connected. The service checks programs and networks every 20
+  seconds and neither keeps nor logs their names; a program already open
+  or a network already joined when the service starts triggers nothing. In
+  the Flatpak only programs inside the sandbox are visible, so the program
+  trigger does not work there. One scene per trigger; only validated
+  commands are sent, and each application is logged. In `scenes.txt`:
+  `auto = connexion`, `auto = 08:30`, `auto = application:steam.exe` or
+  `auto = reseau:Wi-Fi name`.
 - **Export for Equalizer APO** (Equalizer page): the headphones' curve in
   Equalizer APO's GraphicEQ format (Windows), in Documents, to reproduce it
   on the PC. Approximate match: the headphones' filter shapes are not
   documented; bass boost is not reproduced.
+- **AutoEq import** (Equalizer page, “Import a curve”): an AutoEq or
+  Equalizer APO profile (`GraphicEQ:` or `Filter N: ON PK …` filters) is
+  mapped to the headphones' eight bands. Approximation: the profile is read
+  at each band's frequency; the preamp is ignored; a curve above +6 dB is
+  lowered as a whole, and whatever stays below −6 dB is clamped. To correct
+  the headphones, pick the AutoEq profile of the MOMENTUM 5 itself.

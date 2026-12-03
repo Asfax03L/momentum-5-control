@@ -30,6 +30,8 @@ finish-args:
   # Casque : sockets Bluetooth (RFCOMM) et BlueZ sur le bus système.
   - --allow=bluetooth
   - --system-talk-name=org.bluez
+  # Scènes déclenchées sur un réseau : nom des connexions actives.
+  - --system-talk-name=org.freedesktop.NetworkManager
   # API du service (widget Plasma, ctl, scripts) : même nom D-Bus que les
   # autres installations. Fenêtre unique : nom propre à la fenêtre.
   - --own-name=org.openheadset.Control
@@ -40,6 +42,8 @@ finish-args:
   # Raccourcis globaux KDE et notifications du service.
   - --talk-name=org.kde.kglobalaccel
   - --talk-name=org.freedesktop.Notifications
+  # Lecteurs multimédia du PC (panneau rapide, minuterie de sommeil).
+  - --talk-name=org.mpris.MediaPlayer2.*
   # Exports (batterie en CSV, profil, réglages) et import des réglages,
   # dans Documents.
   - --filesystem=xdg-documents

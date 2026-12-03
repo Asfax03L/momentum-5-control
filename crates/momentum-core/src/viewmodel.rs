@@ -924,8 +924,31 @@ pub const SCENE_SOUND_CHOICES: [&str; 4] = [
 ];
 /// Choix du contrôle du bruit d'une scène.
 pub const SCENE_NOISE_CHOICES: [&str; 4] = ["inchangé", "adaptatif", "personnalisé", "arrêt"];
-/// Application automatique d'une scène : jamais, à la connexion, à une heure.
-pub const SCENE_AUTO_CHOICES: [&str; 3] = ["jamais", "à la connexion", "chaque jour à l'heure"];
+/// Application automatique d'une scène : jamais, à la connexion, à une
+/// heure, au lancement d'un programme, sur un réseau.
+pub const SCENE_AUTO_CHOICES: [&str; 5] = [
+    "jamais",
+    "à la connexion",
+    "chaque jour à l'heure",
+    "au lancement d'un programme",
+    "sur le réseau",
+];
+/// Ce qu'il faut saisir dans le champ du déclenchement, selon le choix.
+pub const SCENE_AUTO_HINTS: [&str; 5] = [
+    "",
+    "",
+    "Heure (HH:MM)",
+    "Programme (ex. : steam.exe, firefox)",
+    "Nom du réseau (Wi-Fi)",
+];
+
+/// Indication du champ du déclenchement pour le choix `auto`.
+pub fn scene_auto_hint(auto: i32) -> &'static str {
+    usize::try_from(auto)
+        .ok()
+        .and_then(|i| SCENE_AUTO_HINTS.get(i))
+        .map_or("", |hint| tr(hint))
+}
 
 /// Formulaire de l'éditeur de scènes : indices dans les listes de choix
 /// (0 = inchangé) ; niveau saisi en texte (vide = inchangé).
@@ -941,7 +964,8 @@ pub struct SceneForm {
     /// Indice dans `equalizer_choices` (0 = inchangé).
     pub equalizer: i32,
     pub bass_boost: i32,
-    /// Indice dans [`SCENE_AUTO_CHOICES`], et heure `HH:MM` si 2.
+    /// Indice dans [`SCENE_AUTO_CHOICES`] ; heure `HH:MM` (2), nom du
+    /// programme (3) ou du réseau (4) dans `auto_time`.
     pub auto: i32,
     pub auto_time: String,
 }
@@ -1006,13 +1030,16 @@ pub fn scene_form(scene: &Scene, equalizers: &[String]) -> SceneForm {
             })
             .map_or(0, |i| i32::try_from(i + 1).unwrap_or(0)),
         bass_boost: switch_index(scene.bass_boost),
-        auto: match scene.auto {
+        auto: match &scene.auto {
             None => 0,
             Some(Trigger::Connection) => 1,
             Some(Trigger::At { .. }) => 2,
+            Some(Trigger::App(_)) => 3,
+            Some(Trigger::Network(_)) => 4,
         },
-        auto_time: match scene.auto {
+        auto_time: match &scene.auto {
             Some(t @ Trigger::At { .. }) => t.code(),
+            Some(Trigger::App(name) | Trigger::Network(name)) => name.clone(),
             _ => String::new(),
         },
     }
@@ -1053,6 +1080,8 @@ pub fn scene_from_form(form: &SceneForm, equalizers: &[String]) -> Result<Scene,
         auto: match form.auto {
             1 => Some(Trigger::Connection),
             2 => Some(Trigger::parse(&form.auto_time)?),
+            3 => Some(Trigger::parse(&format!("application:{}", form.auto_time))?),
+            4 => Some(Trigger::parse(&format!("reseau:{}", form.auto_time))?),
             _ => None,
         },
     };

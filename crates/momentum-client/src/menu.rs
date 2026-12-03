@@ -53,6 +53,8 @@ pub fn command_for(action: &MenuAction, state: &HeadsetState) -> Option<Command>
         MenuAction::OpenWindow
         | MenuAction::OpenEqualizer
         | MenuAction::ReloadScenes
+        | MenuAction::Media(_)
+        | MenuAction::SleepTimer(_)
         | MenuAction::Autostart
         | MenuAction::Quit => None,
     }

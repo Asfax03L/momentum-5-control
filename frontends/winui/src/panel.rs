@@ -11,6 +11,7 @@ use std::sync::mpsc::{Receiver, Sender};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+use momentum_client::media::{self, MediaAction};
 use momentum_client::{Command, Snapshot};
 use momentum_core::device::NoiseModeRequest;
 use momentum_core::quick_panel::PanelPrefs;
@@ -33,6 +34,10 @@ pub enum PanelMsg {
     AntiWind(bool),
     Profile(bool),
     Scene(String),
+    /// Lecteurs multimédia du PC (pas le casque).
+    Media(MediaAction),
+    /// Fin d'une action multimédia ; le motif si elle a échoué.
+    MediaDone(Option<String>),
     OpenWindow,
 }
 
@@ -48,6 +53,8 @@ pub struct Panel {
     /// Contenu choisi (`panneau.txt`) et scènes montrées.
     prefs: PanelPrefs,
     scenes: Vec<String>,
+    /// Échec de la dernière action multimédia (aucun lecteur…).
+    media_problem: Option<String>,
 }
 
 impl Panel {
@@ -112,6 +119,7 @@ impl Component for Panel {
             edits: 0,
             prefs: PanelPrefs::default(),
             scenes: Vec::new(),
+            media_problem: None,
         };
         let mut panel = panel;
         let all: Vec<String> = paths::load_scenes().0.into_iter().map(|s| s.name).collect();
@@ -204,6 +212,14 @@ impl Component for Panel {
                 }
             }
             PanelMsg::Scene(name) => self.send(Command::ApplyScene(name)),
+            PanelMsg::Media(action) => {
+                // Hors du thread de l'interface : la réponse du système peut tarder.
+                context.spawn_background(move |_| {
+                    let result = media::send(action);
+                    PanelMsg::MediaDone(result.err())
+                });
+            }
+            PanelMsg::MediaDone(problem) => self.media_problem = problem,
             PanelMsg::OpenWindow => {
                 desktop::show();
                 desktop::close_panel();
@@ -219,6 +235,7 @@ impl Component for Panel {
             + if p.noise { 50.0 } else { 0.0 }
             + if p.level { 70.0 } else { 0.0 }
             + if p.profile { 45.0 } else { 0.0 }
+            + if p.media { 50.0 } else { 0.0 }
             + if self.scenes.is_empty() { 0.0 } else { 50.0 };
         context.window_visuals(
             WindowVisuals::new()
@@ -331,6 +348,30 @@ impl Component for Panel {
                     .orientation(Orientation::Horizontal)
                     .spacing(8.0)
                     .keyed_children(buttons),
+            );
+        }
+        if p.media {
+            let button = |action: MediaAction, glyph: &str| -> View {
+                Button::new()
+                    .automation_name(action.label())
+                    .on_click(context.message(PanelMsg::Media(action)))
+                    .content(glyph.to_string())
+                    .tooltip(action.label())
+            };
+            let status = self.media_problem.clone().unwrap_or_default();
+            items.push(
+                StackPanel::new()
+                    .orientation(Orientation::Horizontal)
+                    .spacing(8.0)
+                    .children((
+                        button(MediaAction::Previous, "⏮"),
+                        button(MediaAction::PlayPause, "⏯"),
+                        button(MediaAction::Next, "⏭"),
+                        TextBlock::new()
+                            .text(status)
+                            .opacity(0.7)
+                            .vertical_alignment(VerticalAlignment::Center),
+                    )),
             );
         }
         items.push(

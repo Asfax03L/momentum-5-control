@@ -212,6 +212,38 @@ Kirigami.ApplicationWindow {
                     }
                 }
             }
+            RowLayout {
+                // Lecteurs du PC : utilisables même sans casque.
+                visible: headset.panelMedia
+                Layout.fillWidth: true
+                QQC2.ToolButton {
+                    icon.name: "media-skip-backward"
+                    text: headset.tr("Piste précédente")
+                    display: QQC2.AbstractButton.IconOnly
+                    Accessible.name: text
+                    QQC2.ToolTip.text: text
+                    QQC2.ToolTip.visible: hovered
+                    onClicked: headset.mediaAction("precedent")
+                }
+                QQC2.ToolButton {
+                    icon.name: "media-playback-start"
+                    text: headset.tr("Lecture ou pause")
+                    display: QQC2.AbstractButton.IconOnly
+                    Accessible.name: text
+                    QQC2.ToolTip.text: text
+                    QQC2.ToolTip.visible: hovered
+                    onClicked: headset.mediaAction("lecture")
+                }
+                QQC2.ToolButton {
+                    icon.name: "media-skip-forward"
+                    text: headset.tr("Piste suivante")
+                    display: QQC2.AbstractButton.IconOnly
+                    Accessible.name: text
+                    QQC2.ToolTip.text: text
+                    QQC2.ToolTip.visible: hovered
+                    onClicked: headset.mediaAction("suivant")
+                }
+            }
             Flow {
                 visible: headset.panelScenes.length > 0 && headset.connected
                 Layout.fillWidth: true
@@ -1875,6 +1907,15 @@ Kirigami.ApplicationWindow {
                                     root.confirmed(panelProfileBox, () => headset.panelProfile)
                                 }
                             }
+                            QQC2.CheckBox {
+                                id: panelMediaBox
+                                text: headset.tr("Lecteurs du PC (lecture, pistes)")
+                                checked: headset.panelMedia
+                                onToggled: {
+                                    headset.setPanelOption("lecteurs", checked)
+                                    root.confirmed(panelMediaBox, () => headset.panelMedia)
+                                }
+                            }
                         }
                         Flow {
                             Layout.fillWidth: true
@@ -2030,9 +2071,13 @@ Kirigami.ApplicationWindow {
                             }
                             QQC2.TextField {
                                 id: sceneAutoTime
-                                Kirigami.FormData.label: headset.tr("Heure (HH:MM) :")
-                                placeholderText: headset.tr("Heure (HH:MM)")
-                                enabled: sceneAuto.currentIndex === 2
+                                Kirigami.FormData.label: headset.tr("Heure, programme ou réseau :")
+                                Accessible.name: headset.tr("Heure, programme ou réseau")
+                                placeholderText: ["", "",
+                                    headset.tr("Heure (HH:MM)"),
+                                    headset.tr("Programme (ex. : steam.exe, firefox)"),
+                                    headset.tr("Nom du réseau (Wi-Fi)")][sceneAuto.currentIndex] || ""
+                                enabled: sceneAuto.currentIndex >= 2
                                 text: headset.sceneFormAutoTime
                                 onTextEdited: sceneEditor.send()
                             }
@@ -2290,6 +2335,19 @@ Kirigami.ApplicationWindow {
                 }
                 Repeater {
                     model: headset.batteryAutonomy
+                    QQC2.Label {
+                        required property string modelData
+                        Layout.fillWidth: true
+                        text: modelData
+                        wrapMode: Text.Wrap
+                    }
+                }
+                Kirigami.Heading {
+                    text: headset.tr("Utilisation")
+                    level: 2
+                }
+                Repeater {
+                    model: headset.batteryUsage
                     QQC2.Label {
                         required property string modelData
                         Layout.fillWidth: true

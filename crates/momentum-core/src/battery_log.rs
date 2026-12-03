@@ -423,9 +423,107 @@ pub fn autonomy_lines(log: &BatteryLog, journal: &crate::journal::Journal) -> Ve
     lines
 }
 
+/// Temps d'utilisation : durée pendant laquelle le casque était connecté à
+/// ce PC, déduite des mesures de batterie déjà notées (une au moins tous
+/// les quarts d'heure tant qu'il est connecté), et part de chaque mode de
+/// bruit selon le journal. Rien d'autre n'est enregistré : ni application,
+/// ni contenu écouté.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Usage {
+    /// Secondes connectées depuis `since`.
+    pub connected: u64,
+    /// Secondes par mode de bruit (modes connus seulement).
+    pub by_mode: Vec<(crate::journal::NoiseKind, u64)>,
+}
+
+/// Temps d'utilisation depuis `since` : chaque intervalle entre deux
+/// mesures d'un même segment continu compte (un trou de plus de
+/// [`GAP_SECONDS`] ou une interruption n'est pas compté).
+pub fn usage(log: &BatteryLog, journal: &crate::journal::Journal, since: u64) -> Usage {
+    let mut totals: std::collections::BTreeMap<crate::journal::NoiseKind, u64> =
+        std::collections::BTreeMap::new();
+    let mut connected = 0;
+    for segment in log.segments(since) {
+        for pair in segment.windows(2) {
+            let (t0, t1) = (pair[0].0, pair[1].0);
+            let span = t1.saturating_sub(t0);
+            connected += span;
+            if let Some(mode) = journal.noise_at(t0) {
+                *totals.entry(mode).or_default() += span;
+            }
+        }
+    }
+    Usage {
+        connected,
+        by_mode: totals.into_iter().collect(),
+    }
+}
+
+/// Textes du temps d'utilisation, prêts à afficher : connexion sur 24 h,
+/// 7 et 30 jours, puis la part de chaque mode de bruit sur 30 jours.
+pub fn usage_lines(log: &BatteryLog, journal: &crate::journal::Journal, now: u64) -> Vec<String> {
+    use crate::i18n::{tr, trf};
+    let hours = |since: u64| decimal(usage(log, journal, since).connected as f32 / 3600.0);
+    let day = 24 * 3600;
+    let month = usage(log, journal, now.saturating_sub(30 * day));
+    if month.connected == 0 {
+        return vec![tr("Pas encore de mesure : le casque n'a pas été connecté à ce PC ces 30 derniers jours.").to_string()];
+    }
+    let mut lines = vec![trf(
+        "Casque connecté à ce PC : {} h sur 24 h, {} h sur 7 jours, {} h sur 30 jours.",
+        &[
+            &hours(now.saturating_sub(day)),
+            &hours(now.saturating_sub(7 * day)),
+            &decimal(month.connected as f32 / 3600.0),
+        ],
+    )];
+    let known: u64 = month.by_mode.iter().map(|(_, s)| s).sum();
+    for (mode, seconds) in &month.by_mode {
+        let percent = (*seconds as f32 * 100.0 / known as f32).round();
+        lines.push(trf(
+            "{} : {} % du temps ({} h)",
+            &[&mode.label(), &percent, &decimal(*seconds as f32 / 3600.0)],
+        ));
+    }
+    lines
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn usage_counts_connected_time_and_noise_share() {
+        use crate::journal::{Event, Journal, NoiseKind};
+        let day = 24 * 3600;
+        let now = 40 * day;
+        let mut log = BatteryLog::default();
+        // Trois heures connecté (une mesure par quart d'heure), il y a 2 j.
+        let start = now - 2 * day;
+        for i in 0..=12u64 {
+            log.record(start + i * 900, 80);
+        }
+        // Puis un trou de deux heures (veille) et une heure connecté hier.
+        for i in 0..=4u64 {
+            log.record(now - day + 3600 + i * 900, 70);
+        }
+        let mut journal = Journal::default();
+        journal.record(start, Event::Connected);
+        journal.record(start, Event::Noise(NoiseKind::Adaptive));
+        journal.record(start + 2 * 3600, Event::Noise(NoiseKind::Off));
+        let all = usage(&log, &journal, 0);
+        assert_eq!(all.connected, 4 * 3600);
+        assert_eq!(
+            all.by_mode,
+            vec![(NoiseKind::Off, 2 * 3600), (NoiseKind::Adaptive, 2 * 3600)]
+        );
+        assert_eq!(usage(&log, &journal, now - day).connected, 3600);
+        let lines = usage_lines(&log, &journal, now);
+        assert_eq!(lines.len(), 3, "{lines:?}");
+        assert!(lines[0].contains("4,0"), "{lines:?}");
+        assert!(lines[1].contains("50 %"), "{lines:?}");
+        assert_eq!(usage_lines(&BatteryLog::default(), &journal, now).len(), 1);
+    }
 
     #[test]
     fn measured_autonomy_and_consumption_by_mode() {
