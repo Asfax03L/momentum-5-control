@@ -48,6 +48,8 @@ These writes were checked with `ctl` on 8 October. Empty SET replies acknowledge
 | Tones / tones and voice | `0801 [01/02]` | Empty `0901` and `0882 [mode]`. |
 | Prompt volume | `081C [i8]`; 77% = `00`, 57% = `FB` | Empty `091C` and `089D [valeur]`. |
 
+Gestures seen from the PC (4 December 2026, Windows 11, M5AEBT 6.21.5, `essai_gestes` tool): with only the service subscriptions and no read or write, seven announced 8 s windows (rest, tap, double tap, swipes forward, back, up and down) produced no gesture-specific notification. Only the effect of a tap showed: `0880 [01]` and `089A [00 00 BB 80]` (48 kHz) when playback resumed, `0880 [FF]` and `089A [00 00 00 00]` when it stopped. Swipes and double tap left no GAIA trace. Gestures reach the PC as Bluetooth media commands handled by the system, so GAIA offers no way to map a gesture to a PC action.
+
 PC EQ verification used `ctl bande`, `ctl plat`, `ctl basses` and the EQ window. The phone warned that disabling wearing detection also disables Smart Pause, auto-answer and auto-off. The associated write was deliberately omitted from the capture procedure.
 
 ## Reads initially unclassified

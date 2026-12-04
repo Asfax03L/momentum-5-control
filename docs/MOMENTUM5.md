@@ -278,6 +278,26 @@ les gestes du M5 **ne peuvent pas être personnalisés** : seul l'interrupteur
 général existe. Les quatre écritures ont été validées depuis le PC (`ctl`)
 puis exposées dans le menu de l'icône.
 
+**Gestes vus depuis le PC (essai du 04/12/2026, Windows 11, M5AEBT
+6.21.5, outil `essai_gestes`)** : le casque, porté et connecté, était
+écouté avec les seuls abonnements du service, sans lecture de réglage ni
+écriture. Sept fenêtres de 8 s, chacune annoncée à l'écran : repos, un
+appui, deux appuis, glisser vers l'avant, l'arrière, le haut et le bas.
+
+| Fenêtre | Notifications reçues |
+|---|---|
+| Repos, deux appuis, quatre glissements | aucune |
+| Appui (lecture reprise) | `0880 [01]`, `089A [00 00 BB 80]` (48 000 Hz), `089E` |
+| Arrêt de la lecture (pendant une préparation) | `0880 [FF]`, `089A [00 00 00 00]`, `089E` |
+
+Aucune notification propre à un geste. Seul l'**effet** d'un appui se
+voit : le début ou l'arrêt du flux audio (`089A` est la fréquence
+d'échantillonnage, déjà lue par `081A` ; le sens exact de `0880` reste à
+établir). Les glissements (pistes, volume) et le double appui ne laissent
+aucune trace GAIA. Les gestes arrivent au PC comme commandes multimédia
+Bluetooth, déjà traitées par le système. Conclusion : pas de « geste qui
+lance une action sur le PC » par GAIA ; la piste est close.
+
 ### Réglages de l'appareil (capture du 09/10/2026)
 
 | Réglage | Écriture | Réponse | Notification |
