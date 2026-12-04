@@ -2,7 +2,7 @@
 
 *[Version française](GUIDE.md) · [FAQ](FAQ.en.md)*
 
-OpenHeadset Control adjusts the Sennheiser **MOMENTUM 5** headphones from a
+Momentum 5 Control adjusts the Sennheiser **MOMENTUM 5** headphones from a
 Windows 11 or Linux (KDE Plasma) PC, without the mobile app. **Unofficial**
 project, not affiliated with Sennheiser or Sonova. Only settings validated
 on the headphones are changed; everything else is read-only. No firmware

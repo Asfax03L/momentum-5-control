@@ -2,7 +2,7 @@
 
 [French measurement log](MOMENTUM5.md) · [English protocol guide](MOMENTUM5.en.md) · [Public evidence register](preuves/registre-m5.json)
 
-This reference translates the main capture tables and validation history. It preserves observed values, identifiers and historical commands. Dates identify the original experiments. Readbacks establish reported values. Audible effects require separate listening evidence. Commands recorded in the phone app are evidence and do not imply that OpenHeadset Control sends them.
+This reference translates the main capture tables and validation history. It preserves observed values, identifiers and historical commands. Dates identify the original experiments. Readbacks establish reported values. Audible effects require separate listening evidence. Commands recorded in the phone app are evidence and do not imply that Momentum 5 Control sends them.
 
 ## HCI capture and startup, 8 October 2026
 

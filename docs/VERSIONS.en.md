@@ -2,7 +2,7 @@
 
 [Français](VERSIONS.md)
 
-Starting with **1.0.0**, OpenHeadset Control follows [semantic versioning](https://semver.org/): `MAJOR.MINOR.PATCH`.
+Starting with **1.0.0**, Momentum 5 Control follows [semantic versioning](https://semver.org/): `MAJOR.MINOR.PATCH`.
 
 - **PATCH** (1.0.1) contains fixes only, with no new features or changes to public interfaces.
 - **MINOR** (1.1.0) adds features while keeping existing 1.x uses working.

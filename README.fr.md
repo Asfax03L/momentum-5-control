@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="assets/logo/openheadset.svg" alt="Logo d'OpenHeadset Control" width="120">
+<img src="assets/logo/openheadset.svg" alt="Logo de Momentum 5 Control" width="120">
 
-# OpenHeadset Control
+# Momentum 5 Control
 
 **Régler le casque Sennheiser MOMENTUM 5 depuis son PC.**<br>
 Réduction de bruit, égaliseur, scènes et batterie sous Windows 11 et Linux, sans l'application mobile.
@@ -37,7 +37,7 @@ Réduction de bruit, égaliseur, scènes et batterie sous Windows 11 et Linux, s
 <sub>Captures en mode démonstration (`--demo` : casque simulé). Toutes les pages
 des trois interfaces : [docs/INTERFACES.md](docs/INTERFACES.md).</sub>
 
-## Pourquoi OpenHeadset Control
+## Pourquoi Momentum 5 Control
 
 - **Une interface native par bureau.** WinUI 3 sous Windows, Kirigami sous KDE
   Plasma, libadwaita sous GNOME. Derrière elles, un seul cœur en Rust et un seul

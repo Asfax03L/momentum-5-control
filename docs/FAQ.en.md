@@ -4,7 +4,7 @@
 
 ### Is this an official Sennheiser application?
 
-No. OpenHeadset Control is an independent project, not affiliated with
+No. Momentum 5 Control is an independent project, not affiliated with
 Sennheiser or Sonova. The protocol was reconstructed from public
 documentation and captures of the official app
 ([MOMENTUM 5 protocol notes](MOMENTUM5.en.md)).
@@ -38,7 +38,7 @@ device (a confirmation is asked).
 ### And with two PCs?
 
 With Multipoint, the headphones can be connected to two PCs, and
-OpenHeadset Control can run on each.
+Momentum 5 Control can run on each.
 
 ### Windows or Linux does not find the headphones.
 

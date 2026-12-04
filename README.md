@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="assets/logo/openheadset.svg" alt="OpenHeadset Control logo" width="120">
+<img src="assets/logo/openheadset.svg" alt="Momentum 5 Control logo" width="120">
 
-# OpenHeadset Control
+# Momentum 5 Control
 
 **Control your Sennheiser MOMENTUM 5 headphones from your PC.**<br>
 Noise control, equalizer, scenes and battery on Windows 11 and Linux, without the phone app.
@@ -37,7 +37,7 @@ Noise control, equalizer, scenes and battery on Windows 11 and Linux, without th
 <sub>Screenshots taken in demo mode (`--demo`: simulated headphones). Every page of
 WinUI in English: [demonstration gallery](docs/CAPTURES-WINUI.en.md). [Interface guide](docs/INTERFACES.en.md).</sub>
 
-## Why OpenHeadset Control
+## Why Momentum 5 Control
 
 - **A native app on each desktop.** WinUI 3 on Windows, Kirigami on KDE Plasma,
   libadwaita on GNOME. One Rust core and one background service behind all of them.

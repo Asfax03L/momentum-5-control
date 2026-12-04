@@ -1,4 +1,4 @@
-# OpenHeadset Control
+# Momentum 5 Control
 
 Settings for the Sennheiser **MOMENTUM 5** headphones from your PC, on
 **Windows 11** and **Linux** (KDE Plasma, Bazzite), without the mobile app:

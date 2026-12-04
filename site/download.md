@@ -1,4 +1,4 @@
-# Télécharger OpenHeadset Control
+# Télécharger Momentum 5 Control
 
 Choisissez votre système ci-dessous. Les paquets distribués ciblent les PC x86-64. Les écritures sur le casque sont qualifiées pour le **MOMENTUM 5 Wireless, micrologiciel 6.21.5**. Consultez la [liste de compatibilité](https://github.com/Asfax03L/momentum-5-control/blob/main/docs/COMPATIBILITE.md) pour les autres cas.
 

@@ -2,7 +2,7 @@
 
 *[English version](INSTALLATION.en.md)*
 
-Installer OpenHeadset Control sous Windows ou Linux, depuis une publication ou
+Installer Momentum 5 Control sous Windows ou Linux, depuis une publication ou
 depuis les sources. Détails propres à Linux (Flatpak, paquets, service) :
 [LINUX.md](LINUX.md).
 
@@ -10,7 +10,7 @@ depuis les sources. Détails propres à Linux (Flatpak, paquets, service) :
 
 - Un PC x86-64 avec Bluetooth, sous Windows 11 ou Linux.
 - Le casque **appairé et connecté** au PC, dans les paramètres Bluetooth du
-  système. OpenHeadset Control n'appaire rien lui-même.
+  système. Momentum 5 Control n'appaire rien lui-même.
 - Le téléphone peut rester connecté au casque en même temps : le MOMENTUM 5
   accepte le PC en Multipoint.
 
@@ -37,7 +37,7 @@ et la CLI demandent aussi le [redistribuable Microsoft Visual C++ v14 x64](https
 Si ce redistribuable manque, vérifiez la signature Microsoft de son installateur
 comme indiqué ci-dessous, installez-le, puis relancez l'installation.
 Windows 11 x86-64 a été qualifié avec le casque. Le [SDK Microsoft](https://learn.microsoft.com/windows/apps/windows-app-sdk/support)
-couvre aussi certaines versions de Windows 10. Pour OpenHeadset Control,
+couvre aussi certaines versions de Windows 10. Pour Momentum 5 Control,
 Windows 10 et ARM64 restent à qualifier.
 
 Si le runtime x64 manque, téléchargez l'installateur x64 du canal stable
@@ -52,9 +52,9 @@ Get-AuthenticodeSignature -LiteralPath .\WindowsAppRuntimeInstall-x64.exe |
 Adaptez le nom à celui du fichier téléchargé. Le statut doit être `Valid`
 et le signataire doit être Microsoft Corporation. Si l'un des deux diffère,
 interrompez l'installation. Après installation du runtime, relancez
-l'installateur OpenHeadset Control.
+l'installateur Momentum 5 Control.
 
-En cas d'échec après une mise à jour, quittez OpenHeadset Control. Pour
+En cas d'échec après une mise à jour, quittez Momentum 5 Control. Pour
 restaurer une version précédente, utilisez son installateur vérifié et
 gardez une copie de vos réglages. Une version ancienne peut refuser des
 réglages plus récents. Voir la [politique de versions](VERSIONS.md).

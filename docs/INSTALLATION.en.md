@@ -2,14 +2,14 @@
 
 *[Version française](INSTALLATION.md)*
 
-How to install OpenHeadset Control on Windows or Linux, from a release or from
+How to install Momentum 5 Control on Windows or Linux, from a release or from
 source. Linux details (Flatpak, packages, service): [Linux guide](LINUX.en.md).
 
 ## Before you start
 
 - An x86-64 PC with Bluetooth, running Windows 11 or Linux.
 - The headphones **paired and connected** to the PC, in the Bluetooth settings
-  of the system. OpenHeadset Control does not pair anything itself.
+  of the system. Momentum 5 Control does not pair anything itself.
 - Your phone can stay connected to the headphones at the same time: the
   MOMENTUM 5 accepts the PC in Multipoint.
 
@@ -34,7 +34,7 @@ CLI also require the [Microsoft Visual C++ v14 x64 Redistributable](https://lear
 If the redistributable is missing, verify the Microsoft signature as shown
 below, install it, then run Setup again.
 Windows 11 x86-64 has been tested with the headset. The [Microsoft SDK](https://learn.microsoft.com/windows/apps/windows-app-sdk/support)
-also covers some Windows 10 releases. OpenHeadset Control still needs
+also covers some Windows 10 releases. Momentum 5 Control still needs
 qualification on Windows 10 and ARM64.
 
 If the x64 runtime is missing, download the stable x64 installer from
@@ -48,9 +48,9 @@ Get-AuthenticodeSignature -LiteralPath .\WindowsAppRuntimeInstall-x64.exe |
 
 Adjust the filename to match the download. The status must be `Valid` and
 the signer must be Microsoft Corporation. Stop if either differs. Once
-the runtime is installed, run OpenHeadset Control setup again.
+the runtime is installed, run Momentum 5 Control setup again.
 
-If an update fails, quit OpenHeadset Control. To restore an earlier version,
+If an update fails, quit Momentum 5 Control. To restore an earlier version,
 use its verified installer and keep a copy of your settings. Older
 versions may reject newer settings. See the [versioning policy](VERSIONS.en.md).
 
