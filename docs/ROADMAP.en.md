@@ -49,8 +49,8 @@ See the [work log](CHANTIER.md) and [feature parity](PARITE.en.md).
 
 | Topic | Current evidence |
 |---|---|
-| Pause music at full transparency (`1800`/`1801`) | Observed in third-party M5 captures. No read or write tested here. |
-| Low-latency mode (`0817`/`0818`) | `0818` read. Write unverified. |
+| Pause music in transparency (`1800`/`1801`) | Captured from Smart Control Plus 1.6.4 on M5 (4 December 2026): write `1800 [00/01]`, read `1801`. PC validation awaits approval. |
+| Low-latency mode (`0817`/`0818`) | `0818` read. Not offered for the M5 in Smart Control Plus 1.6.4 (4 December 2026), so no write can be captured. |
 | Separate transparency level (`1802`/`1803`) | Seen on in-ear models. A third party observed coupling to `1A03` on M5. Read-only research. |
 | BTD 700 USB status | Third-party HID work suggests read-only investigation. Dongle firmware is out of scope. |
 

@@ -50,6 +50,18 @@ These writes were checked with `ctl` on 8 October. Empty SET replies acknowledge
 
 PC EQ verification used `ctl bande`, `ctl plat`, `ctl basses` and the EQ window. The phone warned that disabling wearing detection also disables Smart Pause, auto-answer and auto-off. The associated write was deliberately omitted from the capture procedure.
 
+## Automatic pause in transparency, 4 December 2026
+
+Smart Control Plus 1.6.4 on an Android 17 phone, full HCI log pulled over ADB, taps made in the app over ADB, GAIA on RFCOMM DLCI 22, M5AEBT 6.21.5. The raw log stays private because it contains device identifiers.
+
+| App action | Captured request | Reply |
+|---|---|---|
+| Read on app start | `1801` | `1901 [01]` (enabled) |
+| “Automatic pause” off | `1800 [00]` | Empty `1900` |
+| “Automatic pause” back on | `1800 [01]` | Empty `1900` |
+
+The switch was restored to its original state. The project does not write `1800` yet. Low-latency mode is not offered for the M5 anywhere in Smart Control Plus 1.6.4, and the app does not read `0818`, so no write can be captured.
+
 ## Reads initially unclassified
 
 | Feature | GET and observed response | Interpretation |
