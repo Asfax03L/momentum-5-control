@@ -1,4 +1,4 @@
-# Étude d'un client Web OpenHeadset Control
+# Étude d'un client Web Momentum 5 Control
 
 Décision à prendre après revue de cette étude. Le client, le prototype RFCOMM et l'adaptateur WASM sont au stade de proposition.
 

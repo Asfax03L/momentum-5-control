@@ -6,7 +6,7 @@ dépôt. Les règles complètes du projet sont dans
 
 ## Le projet
 
-OpenHeadset Control pilote un casque réel, le Sennheiser MOMENTUM 5, par le
+Momentum 5 Control pilote un casque réel, le Sennheiser MOMENTUM 5, par le
 protocole Qualcomm GAIA V3 (Bluetooth RFCOMM). Projet non officiel, en Rust :
 
 - `crates/momentum-core` : protocole, casque, scènes, modèles d'affichage

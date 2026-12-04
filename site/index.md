@@ -1,4 +1,4 @@
-# OpenHeadset Control
+# Momentum 5 Control
 
 Réglages du casque Sennheiser **MOMENTUM 5** depuis le PC, sous **Windows
 11** et **Linux** (KDE Plasma, Bazzite), sans l'application mobile :

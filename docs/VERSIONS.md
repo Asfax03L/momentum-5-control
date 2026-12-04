@@ -2,7 +2,7 @@
 
 [English](VERSIONS.en.md)
 
-À partir de la **1.0.0**, OpenHeadset Control suit le
+À partir de la **1.0.0**, Momentum 5 Control suit le
 [versionnage sémantique](https://semver.org/lang/fr/) : `MAJEUR.MINEUR.CORRECTIF`.
 
 - **CORRECTIF** (1.0.1) : corrections seulement, sans nouvelle fonction ni

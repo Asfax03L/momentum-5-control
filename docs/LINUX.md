@@ -1,4 +1,4 @@
-# OpenHeadset Control sous Linux (KDE Plasma, Bazzite)
+# Momentum 5 Control sous Linux (KDE Plasma, Bazzite)
 
 [English](LINUX.en.md)
 

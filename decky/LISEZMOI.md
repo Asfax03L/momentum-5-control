@@ -1,4 +1,4 @@
-# OpenHeadset Control pour Decky Loader (mode jeu)
+# Momentum 5 Control pour Decky Loader (mode jeu)
 
 Panneau du menu d'accès rapide (bouton « … ») en mode jeu de Bazzite et
 du Steam Deck : batterie, réduction de bruit (ANC maximale, adaptative,
@@ -9,7 +9,7 @@ MOMENTUM 5. Projet non officiel, sans lien avec Sennheiser ni Sonova.
 
 - [Decky Loader](https://decky.xyz) installé (procédure de Bazzite ou
   du site de Decky).
-- OpenHeadset Control installé pour le même utilisateur : archive Linux
+- Momentum 5 Control installé pour le même utilisateur : archive Linux
   (`~/.local/bin/ctl`), paquet (`/usr/bin/ctl`) ou Flatpak
   `io.github.asfax03l.openheadset-control`.
 

@@ -2,7 +2,7 @@
 
 *[English version](GUIDE.en.md) · [Questions fréquentes](FAQ.md)*
 
-OpenHeadset Control règle le casque Sennheiser **MOMENTUM 5** depuis un PC
+Momentum 5 Control règle le casque Sennheiser **MOMENTUM 5** depuis un PC
 Windows 11 ou Linux (KDE Plasma), sans l'application mobile. Projet **non
 officiel**, sans lien avec Sennheiser ni Sonova. Seuls les réglages validés
 sur le casque sont modifiés ; tout le reste est en lecture seule. Ni mise à

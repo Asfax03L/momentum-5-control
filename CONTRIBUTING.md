@@ -1,4 +1,4 @@
-# Contributing to OpenHeadset Control
+# Contributing to Momentum 5 Control
 
 **English** · [Français](CONTRIBUTING.fr.md)
 

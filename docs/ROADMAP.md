@@ -125,7 +125,7 @@ Les étapes de la série 0.x et des versions 1.0 à 1.7, avec leurs décisions :
 | F | Expériences sur le casque : volume des invites, nom, connexions | ✅ validé sur M5 (v0.3.0) |
 | G | Espace de travail Cargo : cœur, service, outils, interfaces séparés | ✅ (v0.7.0) |
 | H | Linux : `ctl` et icône par BlueZ, KDE Plasma sous Wayland | ✅ validé sur M5 (v0.7.0) |
-| I | Interface OpenHeadset Control (thèmes, disposition adaptative, démo) | ✅ validé sur M5 (v0.7.0) |
+| I | Interface Momentum 5 Control (thèmes, disposition adaptative, démo) | ✅ validé sur M5 (v0.7.0) |
 | J | Client natif KDE Qt 6 / Kirigami (Linux), logo, entrées de menu ; client du service, icône de la zone de notification, raccourcis KDE | ✅ essayé sur M5 (v0.8.0) |
 | K | Service `momentum-daemon` et API D-Bus, `ctl` client du service (Linux) | ✅ essayé sur M5, lecture et écriture (v0.8.0) |
 | L | Logo sous Windows : exécutable, menu Démarrer, notifications, icône d'état | ✅ (v0.8.0) |

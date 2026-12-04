@@ -1,4 +1,4 @@
-# OpenHeadset Control architecture
+# Momentum 5 Control architecture
 
 [Français](ARCHITECTURE.md)
 
