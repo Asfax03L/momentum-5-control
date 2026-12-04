@@ -5,7 +5,7 @@
 //! par l'outil, qui refuse seulement de démarrer.
 
 /// Programmes qui peuvent tenir ou utiliser le canal du casque.
-const CONCURRENTS: [&str; 8] = [
+const CONCURRENTS: [&str; 9] = [
     "momentum-daemon",
     "momentum-winui",
     "momentum-kirigami",
@@ -14,6 +14,7 @@ const CONCURRENTS: [&str; 8] = [
     "probe",
     "essai_port",
     "essai_sidetone",
+    "essai_gestes",
 ];
 
 /// Nom de programme sans extension `.exe`, en minuscules.
