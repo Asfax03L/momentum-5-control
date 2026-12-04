@@ -65,9 +65,12 @@ jobs:
       - name: Windows App Runtime 2
         shell: pwsh
         run: |
-          Invoke-WebRequest https://aka.ms/windowsappsdk/2.0/latest/windowsappruntimeinstall-x64.exe -OutFile runtime.exe
+          Invoke-WebRequest https://aka.ms/windowsappsdk/2.7/latest/windowsappruntimeinstall-x64.exe -OutFile runtime.exe
           Start-Process ./runtime.exe -ArgumentList '--quiet' -Wait
           Get-AppxPackage -Name 'Microsoft.WindowsAppRuntime.2*' | Select-Object Name, Version
+          # WinUI exige le paquet framework 2.4.0.0 au moins (sinon boîte d'erreur et aucun service).
+          $framework = Get-AppxPackage -Name 'Microsoft.WindowsAppRuntime.2' | Where-Object { $_.Architecture -eq 'X64' -and [version]$_.Version -ge [version]'2.4.0.0' }
+          if (-not $framework) { throw 'Windows App Runtime 2 x64 en 2.4.0.0 ou plus absent après installation' }
       - name: Démarrage de WinUI (démonstration)
         shell: pwsh
         run: |

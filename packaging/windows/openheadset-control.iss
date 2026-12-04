@@ -66,8 +66,8 @@ fr.ShortcutComment=OpenHeadset Control : réglages du MOMENTUM 5 (non officiel)
 en.ShortcutComment=OpenHeadset Control: MOMENTUM 5 settings (unofficial)
 fr.RunApp=Lancer OpenHeadset Control
 en.RunApp=Start OpenHeadset Control
-fr.RuntimeAbsent=Windows App Runtime 2 x64 est nécessaire. Ouvrir la page officielle de Microsoft ? Choisissez l'installateur x64 du canal stable et vérifiez sa signature Microsoft, puis relancez cet installateur.
-en.RuntimeAbsent=Windows App Runtime 2 x64 is required. Open the official Microsoft download page? Choose the stable x64 installer and verify its Microsoft signature, then run this setup again.
+fr.RuntimeAbsent=Windows App Runtime 2 x64, version 2.4.0.0 ou plus récente, est nécessaire. Ouvrir la page officielle de Microsoft ? Choisissez l'installateur x64 du canal stable et vérifiez sa signature Microsoft, puis relancez cet installateur.
+en.RuntimeAbsent=Windows App Runtime 2 x64, version 2.4.0.0 or newer, is required. Open the official Microsoft download page? Choose the stable x64 installer and verify its Microsoft signature, then run this setup again.
 fr.PageRuntimeIndisponible=La page n'a pas pu s'ouvrir. Adresse : https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads
 en.PageRuntimeIndisponible=The page could not be opened. Address: https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads
 fr.VisualCppAbsent=Le redistribuable Microsoft Visual C++ v14 x64 est nécessaire. Installez le package x64 signé par Microsoft, puis relancez OpenHeadset Control. Page officielle : %1
@@ -117,10 +117,16 @@ begin
   Result := Code;
 end;
 
+{ L'interface WinUI demande le paquet framework Microsoft.WindowsAppRuntime.2 en
+  version 2.4.0.0 au moins (windows-reactor : WINDOWSAPPSDK_RUNTIME_VERSION_UINT64).
+  Un runtime plus ancien (2.0.x) fait afficher une boîte d'erreur à l'interface,
+  qui ne lance alors jamais le service. Nom exact : les paquets
+  Microsoft.WindowsAppRuntime.CBS.2 portent leur propre numéro de version. }
 function RuntimePresent(): Boolean;
 begin
-  Result := PowerShell('if (Get-AppxPackage -Name ''Microsoft.WindowsAppRuntime.2*'' | ' +
-    'Where-Object { $_.Architecture -eq ''X64'' }) { exit 0 } else { exit 1 }') = 0;
+  Result := PowerShell('if (Get-AppxPackage -Name ''Microsoft.WindowsAppRuntime.2'' | ' +
+    'Where-Object { $_.Architecture -eq ''X64'' -and [version]$_.Version -ge [version]''2.4.0.0'' }) ' +
+    '{ exit 0 } else { exit 1 }') = 0;
 end;
 
 function VisualCppPresent(): Boolean;

@@ -60,7 +60,7 @@ provenance ([VERIFIER.md](VERIFIER.md)).
 ### « Windows App Runtime 2 introuvable ».
 
 L'interface WinUI en dépend. L'installer depuis
-<https://aka.ms/windowsappsdk/2.0/latest/windowsappruntimeinstall-x64.exe>
+<https://aka.ms/windowsappsdk/2.7/latest/windowsappruntimeinstall-x64.exe>
 ou avec `winget install Microsoft.WindowsAppRuntime.2`, puis relancer
 l'installateur.
 
