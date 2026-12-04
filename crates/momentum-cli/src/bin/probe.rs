@@ -161,6 +161,7 @@ mod win {
         ("décroché automatique", get::AUTO_ANSWER),
         ("Comfort Call", get::COMFORT_CALL),
         ("faible latence", get::LOW_LATENCY),
+        ("pause automatique en transparence", get::TRANSPARENCY_PAUSE),
         ("priorité du mode audio", get::BT_COMPATIBILITY),
         ("mode sans perte", get::LOSSLESS),
         ("personnalisation du son", get::SOUND_PERSONALIZATION),

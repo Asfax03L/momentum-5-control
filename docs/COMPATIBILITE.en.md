@@ -44,6 +44,7 @@ service (which does not prove that none exists).
 | Touch controls | `1606 [1 = off]`, read `1607` | ✅ |
 | Battery protection | `060A [0/1]`, read `060B` | ✅ |
 | Smart Pause, auto-answer, comfort calls | `080C`, `080A`, `0814` `[0/1]` | ✅ |
+| Pause in transparency | `1800` `[0/1]`, read with `1801` | ✅ |
 | Auto power-off | `0600 [00, seconds u16]` | ✅ never / 15 / 30 / 60 min |
 | Prompts (tones / tones and voice) | `0801 [1/2]` | ✅ |
 | Prompt volume | `081C [i8]` (−20 to +6), read `081D` | ✅ Validated on the M5 (scale recorded, `ctl volume-invites`) |

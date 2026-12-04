@@ -69,8 +69,8 @@ avant toute écriture :
 
 | Piste | Source | État ici |
 |---|---|---|
-| Pause de la musique en transparence totale (`1800`/`1801`) | Captures M5 d'un autre projet | Jamais lue ni écrite ici |
-| Mode faible latence (`0817`/`0818`) | Carte de commandes de l'application | `0818` lu ; écriture non vérifiée ailleurs non plus |
+| Pause de la musique en transparence (`1800`/`1801`) | Capture Smart Control Plus 1.6.4 sur M5, 04/12/2026 | ✅ Écriture `1800 [00/01]` validée depuis le PC le 04/12/2026 (relue par `1801`) ; dans `ctl`, les trois interfaces et `ctl essais` |
+| Mode faible latence (`0817`/`0818`) | Carte de commandes de l'application | `0818` lu ; absent de Smart Control Plus 1.6.4 pour le M5 (04/12/2026), donc aucune écriture capturable |
 | Niveau de transparence séparé (`1802`/`1803`) | Modèles intra-auriculaires ; couplage avec `1A03` observé sur M5 par un autre projet | À lire seulement |
 | État USB du dongle BTD 700 | Projet tiers, par USB HID | Lecture seule envisageable ; le micrologiciel du dongle reste exclu |
 

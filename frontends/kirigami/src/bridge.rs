@@ -74,6 +74,8 @@ pub mod qobject {
         #[qproperty(bool, auto_answer_enabled)]
         #[qproperty(bool, comfort)]
         #[qproperty(bool, comfort_enabled)]
+        #[qproperty(bool, transparency_pause)]
+        #[qproperty(bool, transparency_pause_enabled)]
         #[qproperty(bool, battery_protection)]
         #[qproperty(bool, battery_protection_enabled)]
         #[qproperty(QStringList, auto_off_labels)]
@@ -258,6 +260,8 @@ pub mod qobject {
         fn send_auto_answer(self: Pin<&mut Headset>, on: bool);
         #[qinvokable]
         fn send_comfort(self: Pin<&mut Headset>, on: bool);
+        #[qinvokable]
+        fn send_transparency_pause(self: Pin<&mut Headset>, on: bool);
         #[qinvokable]
         fn send_battery_protection(self: Pin<&mut Headset>, on: bool);
         #[qinvokable]
@@ -611,6 +615,8 @@ pub struct HeadsetRust {
     auto_answer_enabled: bool,
     comfort: bool,
     comfort_enabled: bool,
+    transparency_pause: bool,
+    transparency_pause_enabled: bool,
     battery_protection: bool,
     battery_protection_enabled: bool,
     auto_off_labels: QStringList,
@@ -809,6 +815,8 @@ impl Default for HeadsetRust {
             auto_answer_enabled: false,
             comfort: false,
             comfort_enabled: false,
+            transparency_pause: false,
+            transparency_pause_enabled: false,
             battery_protection: false,
             battery_protection_enabled: false,
             auto_off_labels: string_list(viewmodel::AUTO_OFF_LABELS.map(tr)),
@@ -1643,6 +1651,9 @@ impl qobject::Headset {
         h.as_mut().set_auto_answer_enabled(st.auto_answer.enabled);
         h.as_mut().set_comfort(st.comfort_call.on);
         h.as_mut().set_comfort_enabled(st.comfort_call.enabled);
+        h.as_mut().set_transparency_pause(st.transparency_pause.on);
+        h.as_mut()
+            .set_transparency_pause_enabled(st.transparency_pause.enabled);
         h.as_mut().set_battery_protection(st.battery_protection.on);
         h.as_mut()
             .set_battery_protection_enabled(st.battery_protection.enabled);
@@ -1769,6 +1780,10 @@ impl qobject::Headset {
 
     fn send_comfort(self: Pin<&mut Self>, on: bool) {
         self.send(Command::SetComfortCall(on));
+    }
+
+    fn send_transparency_pause(self: Pin<&mut Self>, on: bool) {
+        self.send(Command::SetTransparencyPause(on));
     }
 
     fn send_battery_protection(self: Pin<&mut Self>, on: bool) {

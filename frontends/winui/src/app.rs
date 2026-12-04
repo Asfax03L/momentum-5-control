@@ -293,6 +293,7 @@ enum Msg {
     SmartPause(bool),
     AutoAnswer(bool),
     Comfort(bool),
+    TransparencyPause(bool),
     BatteryProtection(bool),
     AutoOff(Option<usize>),
     Sidetone(Option<usize>),
@@ -1857,6 +1858,13 @@ impl Component for Root {
                     viewmodel::settings_view(state.as_ref(), self.snapshot.info.as_ref(), true);
                 if st.comfort_call.on != on {
                     self.send(Command::SetComfortCall(on));
+                }
+            }
+            Msg::TransparencyPause(on) => {
+                let st =
+                    viewmodel::settings_view(state.as_ref(), self.snapshot.info.as_ref(), true);
+                if st.transparency_pause.on != on {
+                    self.send(Command::SetTransparencyPause(on));
                 }
             }
             Msg::BatteryProtection(on) => {
@@ -3669,6 +3677,16 @@ impl Root {
                         .automation_name(tr("Retour de voix (sidetone)"))
                         .on_selection_changed(context.callback(Msg::Sidetone)),
                 )),
+            ),
+            card(
+                tr("Transparence"),
+                available_switch(
+                    tr("Pause en transparence"),
+                    tr("Pause automatique quand la transparence s'active"),
+                    st.transparency_pause.on,
+                    availability(v.connected, v.writable, self.snapshot.state.is_some_and(|s| s.transparency_pause.is_some())),
+                    context.callback(Msg::TransparencyPause),
+                ),
             ),
             card(
                 tr("Alimentation"),

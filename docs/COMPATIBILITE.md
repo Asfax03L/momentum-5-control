@@ -46,6 +46,7 @@ service GATT (ce qui ne prouve pas qu'il n'en existe aucun).
 | Commandes tactiles | `1606 [1 = désactivées]`, lecture `1607` | ✅ |
 | Protection de la batterie | `060A [0/1]`, lecture `060B` | ✅ |
 | Smart Pause, réponse automatique, appels confortables | `080C`, `080A`, `0814` `[0/1]` | ✅ |
+| Pause en transparence | `1800` `[0/1]`, lu par `1801` | ✅ |
 | Extinction automatique | `0600 [00, secondes u16]` | ✅ jamais / 15 / 30 / 60 min |
 | Invites (tonalités / tonalités et voix) | `0801 [1/2]` | ✅ |
 | Volume des invites | `081C [i8]` (−20 à +6), lecture `081D` | ✅ validé sur M5 (échelle relevée, `ctl volume-invites`) |

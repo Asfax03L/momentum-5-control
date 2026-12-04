@@ -203,6 +203,7 @@ pub fn build(input: &DiagnosticInput) -> String {
                 ("Smart Pause", s.smart_pause.is_some()),
                 ("réponse auto", s.auto_answer.is_some()),
                 ("appels confortables", s.comfort_call.is_some()),
+                ("pause en transparence", s.transparency_pause.is_some()),
                 ("extinction", s.auto_off_seconds.is_some()),
                 ("sidetone", s.sidetone.is_some()),
                 ("invites", s.prompt_mode.is_some()),

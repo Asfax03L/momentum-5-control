@@ -297,6 +297,45 @@ Non capturés volontairement :
   automatique et l'extinction automatique (confirmation dans l'app).
 - **Priorité du mode audio** : capturée ensuite, voir la section suivante.
 
+### Pause automatique en transparence (capture du 04/12/2026)
+
+Méthode : Smart Control Plus **1.6.4** sur un téléphone Honor (Android 17),
+journal HCI Bluetooth complet du téléphone, récupéré par ADB ; appuis faits
+dans l'app par ADB ; trames GAIA isolées (btsnoop → ACL → L2CAP → RFCOMM
+DLCI 22). M5AEBT, micrologiciel 6.21.5. Le journal brut reste privé : il
+contient des identifiants d'appareil (notification `1494` notamment) qui ne
+sont pas reportés ici.
+
+Dans l'app : page « Contrôle du bruit », interrupteur « Pause automatique »
+(« Mettez la diffusion audio en pause lorsque le mode Transparence est
+activé »), activé au départ.
+
+| Action | Trame de l'app | Réponse |
+|---|---|---|
+| Lecture à l'ouverture de l'app | `1801` | `1901 [01]` (activée) |
+| Pause automatique coupée | `1800 [00]` | `1900` vide |
+| Pause automatique rétablie | `1800 [01]` | `1900` vide |
+
+L'interrupteur est revenu à son état d'origine (activé). Aucune notification
+n'a suivi les deux écritures. L'app lit aussi `1805` → `1905 [00]` à
+l'ouverture ; son sens sur le M5 n'est pas établi (voir le relevé croisé du
+bruit).
+
+Validation depuis le PC le 04/12/2026, avec l'accord du mainteneur : `ctl
+pause-transparence off` envoie `1800 [00]`, la relecture `1801` rend `[00]` ;
+`ctl pause-transparence on` remet `[01]`, relu `[01]`. Les autres réglages
+relus n'ont pas bougé. Le réglage est proposé dans les trois interfaces, dans
+`ctl` et dans la suite `ctl essais`.
+
+Sur la même page, « Appels téléphoniques » (transparence pendant les appels,
+avec un niveau Faible → Élevé) n'a pas été capturé.
+
+**Faible latence** : Smart Control Plus 1.6.4 ne propose ce réglage nulle
+part pour le M5 (onglets « Mon Appareil » et « Réglages de l'appareil »,
+pages « Contrôle du bruit » et « Commandes » parcourues le 04/12/2026), et
+l'app ne lit pas `0818` à l'ouverture. Aucune trame d'écriture n'est donc
+capturable avec l'app ; `0818` reste en lecture seule.
+
 ### Priorité du mode audio (capture du 09/10/2026)
 
 Dans l'app : « Qualité audio avancée » est l'état de base ; « Haute

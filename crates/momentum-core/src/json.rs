@@ -265,6 +265,7 @@ impl Readback {
             "smart_pause": s.and_then(|s| s.smart_pause),
             "reponse_auto": s.and_then(|s| s.auto_answer),
             "appels_confort": s.and_then(|s| s.comfort_call),
+            "pause_transparence": s.and_then(|s| s.transparency_pause),
             "extinction_secondes": s.and_then(|s| s.auto_off_seconds),
             "sidetone": s.and_then(|s| s.sidetone),
             "invites": s.and_then(|s| s.prompt_mode).map(|p| match p {
