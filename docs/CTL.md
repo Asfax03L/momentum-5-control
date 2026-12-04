@@ -31,6 +31,7 @@ Sous-commandes : `etat [--json]`, `scenes`, `scene <nom>`,
 `volume-invites <0-100>`, `voix on|off` (Speech Clarity), `profil on|off` (profil de personnalisation
 du son déjà enregistré), `tactile on|off`, `protection-batterie on|off`,
 `smart-pause on|off`, `reponse-auto on|off`, `appels-confort on|off`,
+`pause-transparence on|off` (pause de la lecture quand la transparence s'active),
 `extinction jamais|15|30|60`, `invites tonalites|voix`. Chaque réglage reproduit à l'octet près les trames de Smart
 Control Plus, puis l'état est relu : `ctl` échoue si le casque ne l'a pas
 appliqué.
@@ -109,7 +110,8 @@ script de complétion ou un manuel, utiliser les commandes sans `--json`.
 
 Avant chaque publication, `ctl essais` rejoue les essais faits à la main :
 pour chaque réglage validé (niveau, anti-vent, bande 1, basses, tactile,
-Smart Pause, réponse automatique, appels confortables, extinction,
+Smart Pause, réponse automatique, appels confortables, pause en
+transparence, extinction,
 invites, volume des invites, Speech Clarity), une autre valeur est écrite
 et relue, puis la valeur d'origine est remise et relue. La première
 anomalie arrête la suite, après une tentative de remise. Jamais : nom,

@@ -59,7 +59,7 @@ des trois interfaces : [docs/INTERFACES.md](docs/INTERFACES.md).</sub>
 | 🎚️ **Son** | Égaliseur 8 bandes, amplification des basses, préréglages, courbes importées et exportées, comparaison A/B, assistant EQ guidé, Speech Clarity, profil personnalisé |
 | 🎬 **Scènes** | Un ensemble de réglages appliqué en un clic, au raccourci clavier, à la connexion du casque ou à heure fixe |
 | 🔋 **Batterie** | Niveau, courbe sur 30 jours, autonomie mesurée, avis « batterie faible » et « 100 % câble branché » |
-| 📞 **Appels et confort** | Smart Pause, réponse automatique, appels confortables, retour de voix (sidetone), invites, extinction automatique, protection de la batterie, nom du casque |
+| 📞 **Appels et confort** | Smart Pause, pause en transparence, réponse automatique, appels confortables, retour de voix (sidetone), invites, extinction automatique, protection de la batterie, nom du casque |
 | 🔗 **Connexions** | Appareils appairés au casque, Multipoint, reconnexion, choix du codec Bluetooth sous Linux |
 | 🖥️ **Bureau** | Icône de la zone de notification et panneau rapide, raccourcis globaux, widget Plasma, recherche KRunner, module Waybar, extension Decky pour le mode jeu, ligne de commande `ctl` |
 | 🌍 **Langues** | Français et anglais, dans chaque interface |

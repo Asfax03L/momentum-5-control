@@ -71,6 +71,7 @@ pub enum WorkerCommand {
     SetSmartPause(bool),
     SetAutoAnswer(bool),
     SetComfortCall(bool),
+    SetTransparencyPause(bool),
     SetSidetone(u8),
     SetAutoOff(u16),
     SetPromptMode(PromptMode),
@@ -875,6 +876,7 @@ fn verify(
         WorkerCommand::SetSmartPause(on) => Some(state.smart_pause == Some(*on)),
         WorkerCommand::SetAutoAnswer(on) => Some(state.auto_answer == Some(*on)),
         WorkerCommand::SetComfortCall(on) => Some(state.comfort_call == Some(*on)),
+        WorkerCommand::SetTransparencyPause(on) => Some(state.transparency_pause == Some(*on)),
         WorkerCommand::SetSidetone(level) => Some(state.sidetone == Some(*level)),
         WorkerCommand::SetAutoOff(seconds) => Some(state.auto_off_seconds == Some(*seconds)),
         WorkerCommand::SetPromptMode(mode) => Some(state.prompt_mode == Some(*mode)),
@@ -1004,6 +1006,7 @@ impl WorkerCommand {
                 | WorkerCommand::SetSmartPause(_)
                 | WorkerCommand::SetAutoAnswer(_)
                 | WorkerCommand::SetComfortCall(_)
+                | WorkerCommand::SetTransparencyPause(_)
                 | WorkerCommand::SetSidetone(_)
                 | WorkerCommand::SetAutoOff(_)
                 | WorkerCommand::SetPromptMode(_)
@@ -1034,6 +1037,7 @@ impl WorkerCommand {
             C::SetSmartPause(on) => C::SetSmartPause(*on),
             C::SetAutoAnswer(on) => C::SetAutoAnswer(*on),
             C::SetComfortCall(on) => C::SetComfortCall(*on),
+            C::SetTransparencyPause(on) => C::SetTransparencyPause(*on),
             C::SetSidetone(level) => C::SetSidetone(*level),
             C::SetAutoOff(s) => C::SetAutoOff(*s),
             C::SetPromptMode(m) => C::SetPromptMode(*m),
@@ -1145,6 +1149,7 @@ fn apply<T: Transport>(
         WorkerCommand::SetSmartPause(on) => headset.set_smart_pause(on),
         WorkerCommand::SetAutoAnswer(on) => headset.set_auto_answer(on),
         WorkerCommand::SetComfortCall(on) => headset.set_comfort_call(on),
+        WorkerCommand::SetTransparencyPause(on) => headset.set_transparency_pause(on),
         WorkerCommand::SetSidetone(level) => headset.set_sidetone(level),
         WorkerCommand::SetAutoOff(seconds) => headset.set_auto_off(seconds),
         WorkerCommand::SetPromptMode(mode) => headset.set_prompt_mode(mode),

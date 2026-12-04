@@ -67,8 +67,8 @@ fictives).
 - **Construites d'après le casque** : nombre de bandes, plage de
   l'égaliseur et réglages disponibles viennent des lectures ; un réglage
   non lu est affiché comme indisponible.
-- **Paramètres** : Smart Pause, réponse automatique, appels confortables,
-  extinction automatique, protection de la batterie, invites et volume des
+- **Paramètres** : Smart Pause, pause en transparence, réponse automatique,
+  appels confortables, extinction automatique, protection de la batterie, invites et volume des
   invites, nom du casque, commandes tactiles ; langue des invites et
   priorité du mode audio en lecture seule ; thème **clair ou sombre**
   (gardé dans `apparence.txt` ; sans choix, celui du système ; sous KDE

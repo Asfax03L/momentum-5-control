@@ -23,7 +23,7 @@ cargo run --release --bin ctl -- bande 8 -2.5
 
 Subcommands include `etat [--json]`, `scenes`, `scene <nom>`, `mode arret|adaptatif|personnalise`, `niveau <0-100>` (0 = maximum ANC, 50 = neutral, 100 = maximum transparency), `anti-vent on|off`, `spatial on|off`, `eq`, `bande <1-8> <dB>`, `plat`, `basses on|off`, `nom [nouveau]`, `connexions`, `connecter <n>`, and `deconnecter <n>`.
 
-Additional settings are `suivi-tete on|off` (requires spatial audio), `multipoint on|off`, `volume-invites <0-100>`, `voix on|off` (Speech Clarity), `profil on|off` (saved sound personalization profile), `tactile on|off`, `protection-batterie on|off`, `smart-pause on|off`, `reponse-auto on|off`, `appels-confort on|off`, `extinction jamais|15|30|60`, and `invites tonalites|voix`. Writes reproduce the Smart Control Plus frames byte for byte. `ctl` reads the setting back and reports failure if the headset did not apply it.
+Additional settings are `suivi-tete on|off` (requires spatial audio), `multipoint on|off`, `volume-invites <0-100>`, `voix on|off` (Speech Clarity), `profil on|off` (saved sound personalization profile), `tactile on|off`, `protection-batterie on|off`, `smart-pause on|off`, `reponse-auto on|off`, `appels-confort on|off`, `pause-transparence on|off` (pause playback when transparency turns on), `extinction jamais|15|30|60`, and `invites tonalites|voix`. Writes reproduce the Smart Control Plus frames byte for byte. `ctl` reads the setting back and reports failure if the headset did not apply it.
 
 `exporter-profil <fichier.json>` saves the sound personalization profile read-only: raw blocks `2003`/`2005`/`2007`, date, model, firmware, raw `2001` state and audio mode, and fingerprint. It omits the serial number and Bluetooth address. The resulting hearing profile is personal data and should remain private. The Linux service under the full [hardened unit](SECURITE.en.md) writes exports only to `~/Documents`. An existing file is never overwritten. There is no restore operation for hearing profiles.
 
@@ -36,7 +36,7 @@ Additional settings are `suivi-tete on|off` (requires spatial audio), `multipoin
 - `scenes` returns valid names in `scenes` and read or parse errors in `avertissements`. It does not need the service or the headset.
 - Settings and `exporter-profil` return `ok`, `etat` for values read back, `resultat` for a service outcome when available, and `details` for a scene report or exported file when available.
 
-Unset values in the `etat` field are `null`. This applies to battery, noise mode, spatial audio, head tracking, audio mode, profile status, battery protection, touch controls, Smart Pause, auto-answer, comfort calls, auto-off in seconds, prompt mode, codec, sample rate, EQ, connections, name, Multipoint, and prompt volume in percent. The exact keys are defined by [`momentum_core::json`](../crates/momentum-core/src/json.rs).
+Unset values in the `etat` field are `null`. This applies to battery, noise mode, spatial audio, head tracking, audio mode, profile status, battery protection, touch controls, Smart Pause, auto-answer, comfort calls, pause in transparency, auto-off in seconds, prompt mode, codec, sample rate, EQ, connections, name, Multipoint, and prompt volume in percent. The exact keys are defined by [`momentum_core::json`](../crates/momentum-core/src/json.rs).
 
 Partial readback remains partial. Direct `niveau` reads the noise state, while battery and EQ remain unread. JSON output adds no headset traffic and never retries a write. An absent read is `null`; a successfully read empty list is `[]`. The service cannot yet distinguish a genuinely empty connection list from an unread one, so it returns `null` for that case. Acknowledgement keeps `resultat: "accepté par le casque"` and leaves unread values `null`. Application remains unconfirmed until readback.
 
@@ -58,7 +58,7 @@ With `--json`, `man`, `completions`, help and version output are wrapped in `ver
 
 ### Headset test suite
 
-Before a release, `ctl essais` repeats qualified checks for level, wind reduction, EQ band 1, bass boost, touch, Smart Pause, auto-answer, comfort calls, auto-off, prompts, prompt volume and Speech Clarity. It writes and reads another value, then restores and reads the original value. The first anomaly stops the run after a restoration attempt. This suite excludes name, Multipoint, connections, personalized audio profile, prompt language, and audio-mode priority. It requires the service.
+Before a release, `ctl essais` repeats qualified checks for level, wind reduction, EQ band 1, bass boost, touch, Smart Pause, auto-answer, comfort calls, pause in transparency, auto-off, prompts, prompt volume and Speech Clarity. It writes and reads another value, then restores and reads the original value. The first anomaly stops the run after a restoration attempt. This suite excludes name, Multipoint, connections, personalized audio profile, prompt language, and audio-mode priority. It requires the service.
 
 ```bash
 ctl essais --simulation

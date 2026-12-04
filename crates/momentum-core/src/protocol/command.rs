@@ -179,6 +179,10 @@ pub mod get {
     pub const TRANSPARENCY_ENABLED: CommandId = CommandId::new(0x1805);
     /// GET Smart Pause → `[0/1]`. Validé sur M5.
     pub const SMART_PAUSE: CommandId = CommandId::new(0x080D);
+    /// GET pause automatique en transparence → `[0|1]` (feature 12).
+    /// Capture Smart Control Plus 1.6.4 du 04/12/2026 : `1801` → `1901 [01]`
+    /// à l'ouverture de l'app (docs/MOMENTUM5.md).
+    pub const TRANSPARENCY_PAUSE: CommandId = CommandId::new(0x1801);
     /// GET détection de port (on-head). À valider sur le matériel M5.
     pub const ON_HEAD_DETECTION: CommandId = CommandId::new(0x0401);
     /// GET état physique du port, distinct de l'activation `0401`.
@@ -330,6 +334,9 @@ pub mod set {
     pub const TOUCH_LOCK: CommandId = CommandId::new(0x1606);
     /// Smart Pause : `[0|1]` (capture du 09/10/2026).
     pub const SMART_PAUSE: CommandId = CommandId::new(0x080C);
+    /// Pause automatique en transparence : `[0|1]`, accusé `1900` vide
+    /// (capture Smart Control Plus 1.6.4 du 04/12/2026, docs/MOMENTUM5.md).
+    pub const TRANSPARENCY_PAUSE: CommandId = CommandId::new(0x1800);
     /// Sidetone : un octet, `00` arrêt, `01` minimum, `02` deuxième palier
     /// (capture du 25/10/2026, records 27904 à 28005). Rejouée depuis le PC
     /// sous Windows et Linux le 01/11/2026.
@@ -415,5 +422,10 @@ mod tests {
             feature::TRANSPARENT_HEARING
         );
         assert_eq!(get::FIRMWARE_VERSION.feature(), feature::VERSIONS);
+        assert_eq!(
+            set::TRANSPARENCY_PAUSE.feature(),
+            feature::TRANSPARENT_HEARING
+        );
+        assert_eq!(get::TRANSPARENCY_PAUSE.response().raw(), 0x1901);
     }
 }

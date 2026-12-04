@@ -56,7 +56,7 @@ WinUI in English: [demonstration gallery](docs/CAPTURES-WINUI.en.md). [Interface
 | 🎚️ **Sound** | 8-band equalizer, bass boost, presets, curve import and export, A/B comparison, guided EQ assistant, Speech Clarity, personal sound profile |
 | 🎬 **Scenes** | A set of settings applied in one click, by a keyboard shortcut, when the headphones connect, or at a fixed time |
 | 🔋 **Battery** | Level, 30-day chart, measured battery life, “low battery” and “100 % while plugged in” notices |
-| 📞 **Calls and comfort** | Smart Pause, auto-answer, comfort calls, sidetone, voice prompts, auto power-off, battery protection, headphones name |
+| 📞 **Calls and comfort** | Smart Pause, pause in transparency, auto-answer, comfort calls, sidetone, voice prompts, auto power-off, battery protection, headphones name |
 | 🔗 **Connections** | Devices paired with the headphones, Multipoint, reconnection, Bluetooth codec choice on Linux |
 | 🖥️ **Desktop** | Tray icon and quick panel, global shortcuts, Plasma widget, KRunner search, Waybar module, Decky plugin for game mode, `ctl` command line |
 | 🌍 **Languages** | English and French, in every app |

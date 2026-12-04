@@ -319,8 +319,13 @@ activé »), activé au départ.
 L'interrupteur est revenu à son état d'origine (activé). Aucune notification
 n'a suivi les deux écritures. L'app lit aussi `1805` → `1905 [00]` à
 l'ouverture ; son sens sur le M5 n'est pas établi (voir le relevé croisé du
-bruit). Le projet **n'écrit pas encore** `1800` : la validation depuis le PC
-demande l'accord du mainteneur.
+bruit).
+
+Validation depuis le PC le 04/12/2026, avec l'accord du mainteneur : `ctl
+pause-transparence off` envoie `1800 [00]`, la relecture `1801` rend `[00]` ;
+`ctl pause-transparence on` remet `[01]`, relu `[01]`. Les autres réglages
+relus n'ont pas bougé. Le réglage est proposé dans les trois interfaces, dans
+`ctl` et dans la suite `ctl essais`.
 
 Sur la même page, « Appels téléphoniques » (transparence pendant les appels,
 avec un niveau Faible → Élevé) n'a pas été capturé.

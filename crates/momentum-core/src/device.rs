@@ -554,6 +554,10 @@ pub struct HeadsetState {
     /// [`SIDETONE_LEVELS`] reste affichable, jamais envoyée. `None` : non lu.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sidetone: Option<u8>,
+    /// Pause automatique de la lecture quand la transparence s'active
+    /// (`1801`, écriture `1800`). `None` : non lu.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub transparency_pause: Option<bool>,
 }
 
 impl HeadsetState {
@@ -964,6 +968,7 @@ impl<T: Transport> Headset<T> {
             on_head_state: self.optional(|h| h.on_head_state())?,
             charge_state: self.optional(|h| h.charge_state())?,
             sidetone: self.optional(|h| h.sidetone())?,
+            transparency_pause: self.optional(|h| switch(h, get::TRANSPARENCY_PAUSE))?,
         })
     }
 
@@ -1120,6 +1125,12 @@ impl<T: Transport> Headset<T> {
     /// Appels confortables. App : `0814 [0|1]`.
     pub fn set_comfort_call(&mut self, on: bool) -> Result<(), DeviceError> {
         self.write(set::COMFORT_CALL, vec![u8::from(on)])
+    }
+
+    /// Pause automatique en transparence. App : `1800 [0|1]`, accusé
+    /// `1900` vide (capture du 04/12/2026).
+    pub fn set_transparency_pause(&mut self, on: bool) -> Result<(), DeviceError> {
+        self.write(set::TRANSPARENCY_PAUSE, vec![u8::from(on)])
     }
 
     /// Extinction automatique, limitée aux durées proposées par l'app.
@@ -1637,6 +1648,11 @@ mod tests {
                 &h("FF 03 00 01 04 95 08 14 00"),
                 &h("FF 03 00 00 04 95 09 14"),
             )
+            // Capture du 04/12/2026 : 1800 [00], accusé 1900 vide.
+            .expect(
+                &h("FF 03 00 01 04 95 18 00 00"),
+                &h("FF 03 00 00 04 95 19 00"),
+            )
             .expect(
                 &h("FF 03 00 03 04 95 06 00 00 07 08"),
                 &h("FF 03 00 00 04 95 07 00"),
@@ -1653,6 +1669,7 @@ mod tests {
         headset.set_smart_pause(false).unwrap();
         headset.set_auto_answer(true).unwrap();
         headset.set_comfort_call(false).unwrap();
+        headset.set_transparency_pause(false).unwrap();
         headset.set_auto_off(1800).unwrap();
         headset.set_auto_off(0).unwrap();
         headset.set_prompt_mode(PromptMode::TonesOnly).unwrap();
@@ -1663,7 +1680,7 @@ mod tests {
             Err(DeviceError::InvalidAutoOff(42))
         ));
         assert!(headset.set_prompt_mode(PromptMode::Unknown).is_err());
-        assert_eq!(headset.client().transport().sent().len(), 6);
+        assert_eq!(headset.client().transport().sent().len(), 7);
     }
 
     #[test]
@@ -1760,6 +1777,10 @@ mod tests {
                 &h("FF 03 00 00 04 95 08 06"),
                 &h("FF 03 00 01 04 95 09 06 01"),
             );
+            mock = mock.expect(
+                &h("FF 03 00 00 04 95 18 01"),
+                &h("FF 03 00 01 04 95 19 01 01"),
+            );
             let mut headset = Headset::validated_for_tests(mock, T);
             let state = headset.read_state().unwrap();
             assert!(headset.client().transport().is_exhausted());
@@ -1774,6 +1795,7 @@ mod tests {
             assert_eq!(state.on_head_state, expected_port);
             assert_eq!(state.charge_state, expected_charge);
             assert_eq!(state.sidetone, Some(1));
+            assert_eq!(state.transparency_pause, Some(true));
         }
     }
 

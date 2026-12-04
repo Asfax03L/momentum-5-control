@@ -18,6 +18,7 @@ WinUI and KDE share the `momentum_client::Command` API. Most controls are availa
 | Guided EQ, three groups and restoration | ✅ (1.4) | ✅ (1.4) | — interactive only | — |
 | Speech Clarity and personalized profile | ✅ | ✅ | ✅ | 🟡 profile only |
 | Smart Pause, auto-answer, comfort calls | ✅ | ✅ | ✅ | — |
+| Pause in transparency | ✅ | ✅ | ✅ | — |
 | Sidetone off, level 1 or level 2 | ✅ | ✅ | ✅ | — |
 | Auto-off and battery protection | ✅ | ✅ | ✅ | — |
 | Prompts, prompt volume and headset name | ✅ | ✅ | ✅ | — |

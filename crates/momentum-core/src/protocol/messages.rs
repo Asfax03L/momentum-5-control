@@ -496,6 +496,8 @@ fn describe_extended(request: CommandId, p: &[u8]) -> Option<Result<String, Prot
 
     Some(if request == get::SMART_PAUSE {
         switch("Smart Pause", true)
+    } else if request == get::TRANSPARENCY_PAUSE {
+        switch("pause automatique en transparence", true)
     } else if request == get::ON_HEAD_DETECTION {
         switch("détection de port", true)
     } else if request == get::ON_HEAD_STATE {
@@ -684,6 +686,11 @@ mod tests {
             (get::ON_HEAD_DETECTION, &[0], "détection de port désactivée"),
             (get::AUTO_ANSWER, &[1], "décroché automatique activé"),
             (get::COMFORT_CALL, &[0], "Comfort Call désactivé"),
+            (
+                get::TRANSPARENCY_PAUSE,
+                &[1],
+                "pause automatique en transparence activée",
+            ),
             (get::LOW_LATENCY, &[1], "faible latence activée"),
             (get::BASS_BOOST, &[1], "Bass Boost activé"),
             (get::SIDETONE, &[3], "sidetone niveau 3"),

@@ -395,6 +395,15 @@ Auto-answer calls
 Appels confortables
 Comfort calls
 
+Transparence
+Transparency
+
+Pause en transparence
+Pause in transparency
+
+Pause automatique quand la transparence s'active
+Auto-pause when transparency turns on
+
 Extinction automatique
 Auto-off
 
@@ -1219,6 +1228,9 @@ Auto-answer:
 
 Appels confortables :
 Comfort calls:
+
+Pause en transparence :
+Pause in transparency:
 
 Alimentation
 Power

@@ -270,6 +270,7 @@ pub struct Extras {
     smart_pause: adw::SwitchRow,
     auto_answer: adw::SwitchRow,
     comfort: adw::SwitchRow,
+    transparency_pause: adw::SwitchRow,
     pub sidetone: adw::ComboRow,
     auto_off: adw::ComboRow,
     protection: adw::SwitchRow,
@@ -523,7 +524,12 @@ impl Extras {
             .build();
         let sidetone = choices(tr("Retour de voix (sidetone)"), &SIDETONE_LABELS);
         let calls = group(tr("Appels et port"));
+        let transparency_pause = adw::SwitchRow::builder()
+            .title(tr("Pause en transparence"))
+            .subtitle(tr("Pause automatique quand la transparence s'active"))
+            .build();
         calls.add(&smart_pause);
+        calls.add(&transparency_pause);
         calls.add(&auto_answer);
         calls.add(&comfort);
         calls.add(&sidetone);
@@ -785,6 +791,7 @@ impl Extras {
             smart_pause,
             auto_answer,
             comfort,
+            transparency_pause,
             sidetone,
             auto_off,
             protection,
@@ -868,6 +875,7 @@ impl Extras {
         switch(&self.smart_pause, Command::SetSmartPause);
         switch(&self.auto_answer, Command::SetAutoAnswer);
         switch(&self.comfort, Command::SetComfortCall);
+        switch(&self.transparency_pause, Command::SetTransparencyPause);
         switch(&self.protection, Command::SetBatteryProtection);
 
         let combo = |row: &adw::ComboRow, make: Rc<dyn Fn(usize) -> Option<Command>>| {
@@ -2252,6 +2260,9 @@ impl Extras {
         self.auto_answer.set_sensitive(st.auto_answer.enabled);
         self.comfort.set_active(st.comfort_call.on);
         self.comfort.set_sensitive(st.comfort_call.enabled);
+        self.transparency_pause.set_active(st.transparency_pause.on);
+        self.transparency_pause
+            .set_sensitive(st.transparency_pause.enabled);
         self.protection.set_active(st.battery_protection.on);
         self.protection.set_sensitive(st.battery_protection.enabled);
         self.sidetone.set_selected(index(st.sidetone));

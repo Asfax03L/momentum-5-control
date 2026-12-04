@@ -24,6 +24,7 @@ pub enum Essai {
     SmartPause,
     ReponseAuto,
     AppelsConfort,
+    PauseTransparence,
     Sidetone,
     Extinction,
     Invites,
@@ -32,7 +33,7 @@ pub enum Essai {
 }
 
 /// Tous les essais, dans l'ordre de la suite.
-pub const TOUS: [Essai; 13] = [
+pub const TOUS: [Essai; 14] = [
     Essai::Niveau,
     Essai::AntiVent,
     Essai::Bande,
@@ -41,6 +42,7 @@ pub const TOUS: [Essai; 13] = [
     Essai::SmartPause,
     Essai::ReponseAuto,
     Essai::AppelsConfort,
+    Essai::PauseTransparence,
     Essai::Sidetone,
     Essai::Extinction,
     Essai::Invites,
@@ -60,6 +62,7 @@ impl Essai {
             Essai::SmartPause => "smart-pause",
             Essai::ReponseAuto => "reponse-auto",
             Essai::AppelsConfort => "appels-confort",
+            Essai::PauseTransparence => "pause-transparence",
             Essai::Sidetone => "sidetone",
             Essai::Extinction => "extinction",
             Essai::Invites => "invites",
@@ -104,6 +107,7 @@ impl Essai {
             Essai::SmartPause => flag(state.smart_pause),
             Essai::ReponseAuto => flag(state.auto_answer),
             Essai::AppelsConfort => flag(state.comfort_call),
+            Essai::PauseTransparence => flag(state.transparency_pause),
             // Un niveau non observé ne pourrait pas être remis : pas d'essai.
             Essai::Sidetone => state
                 .sidetone
@@ -191,6 +195,7 @@ impl Essai {
             Essai::SmartPause => Command::SetSmartPause(on),
             Essai::ReponseAuto => Command::SetAutoAnswer(on),
             Essai::AppelsConfort => Command::SetComfortCall(on),
+            Essai::PauseTransparence => Command::SetTransparencyPause(on),
             Essai::Sidetone => Command::SetSidetone(value.clamp(0, 2) as u8),
             Essai::Extinction => Command::SetAutoOff(value.clamp(0, 3600) as u16),
             Essai::Invites => Command::SetPromptMode(if value == 1 {
@@ -417,6 +422,7 @@ mod tests {
                 smart_pause: Some(true),
                 auto_answer: Some(false),
                 comfort_call: Some(true),
+                transparency_pause: Some(true),
                 sidetone: Some(0),
                 auto_off_seconds: Some(3600),
                 prompt_mode: Some(PromptMode::TonesAndVoice),
@@ -477,6 +483,7 @@ mod tests {
                 Command::SetSmartPause(v) => s.smart_pause = Some(v),
                 Command::SetAutoAnswer(v) => s.auto_answer = Some(v),
                 Command::SetComfortCall(v) => s.comfort_call = Some(v),
+                Command::SetTransparencyPause(v) => s.transparency_pause = Some(v),
                 Command::SetSidetone(v) => s.sidetone = Some(v),
                 Command::SetAutoOff(v) => s.auto_off_seconds = Some(v),
                 Command::SetPromptMode(m) => s.prompt_mode = Some(m),
@@ -518,9 +525,9 @@ mod tests {
         // Bande au maximum (+6 dB) : l'essai descend d'un dB.
         assert_eq!(results[2].essai_valeur, Some(50));
         // Volume des invites au maximum (+6) : l'essai descend.
-        assert_eq!(results[11].essai_valeur, Some(4));
+        assert_eq!(results[12].essai_valeur, Some(4));
         // Sidetone à 0 : l'essai passe à 1, puis revient à 0.
-        assert_eq!(results[8].essai_valeur, Some(1));
+        assert_eq!(results[9].essai_valeur, Some(1));
     }
 
     #[test]

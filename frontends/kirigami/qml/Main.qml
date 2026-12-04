@@ -1640,6 +1640,17 @@ Kirigami.ApplicationWindow {
                             root.confirmed(comfort, () => headset.comfort)
                         }
                     }
+                    QQC2.Switch {
+                        Accessible.name: headset.tr("Pause en transparence")
+                        id: transparencyPause
+                        Kirigami.FormData.label: headset.tr("Pause en transparence :")
+                        checked: headset.transparencyPause
+                        enabled: headset.transparencyPauseEnabled
+                        onToggled: {
+                            headset.sendTransparencyPause(checked)
+                            root.confirmed(transparencyPause, () => headset.transparencyPause)
+                        }
+                    }
                     QQC2.ComboBox {
                         Accessible.name: headset.tr("Retour de voix (sidetone)")
                         objectName: "parametres-sidetone"

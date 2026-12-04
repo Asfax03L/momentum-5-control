@@ -99,6 +99,12 @@ pub fn describe_state(state: &HeadsetState) -> String {
     );
     show(
         &mut lines,
+        tr("Pause en transparence"),
+        state.transparency_pause,
+        on_off_f,
+    );
+    show(
+        &mut lines,
         tr("Retour de voix (sidetone)"),
         state.sidetone,
         |l| match l {

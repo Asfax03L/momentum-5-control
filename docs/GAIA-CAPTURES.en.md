@@ -60,7 +60,7 @@ Smart Control Plus 1.6.4 on an Android 17 phone, full HCI log pulled over ADB, t
 | “Automatic pause” off | `1800 [00]` | Empty `1900` |
 | “Automatic pause” back on | `1800 [01]` | Empty `1900` |
 
-The switch was restored to its original state. The project does not write `1800` yet. Low-latency mode is not offered for the M5 anywhere in Smart Control Plus 1.6.4, and the app does not read `0818`, so no write can be captured.
+The switch was restored to its original state. The PC write was validated on 4 December 2026 with the maintainer's approval: `1800 [00]` read back `[00]` from `1801`, then `1800 [01]` read back `[01]`. Other settings were unchanged. Low-latency mode is not offered for the M5 anywhere in Smart Control Plus 1.6.4, and the app does not read `0818`, so no write can be captured.
 
 ## Reads initially unclassified
 

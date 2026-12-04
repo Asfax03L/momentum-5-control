@@ -477,6 +477,8 @@ pub struct SettingsView {
     pub smart_pause: Toggle,
     pub auto_answer: Toggle,
     pub comfort_call: Toggle,
+    /// Pause automatique de la lecture quand la transparence s'active (1800/1801).
+    pub transparency_pause: Toggle,
     pub battery_protection: Toggle,
     /// Indice dans `AUTO_OFF_LABELS`, -1 si non lu ou durée inconnue.
     pub auto_off: i32,
@@ -533,6 +535,7 @@ pub fn settings_view(
         smart_pause: toggle(s.smart_pause, writable),
         auto_answer: toggle(s.auto_answer, writable),
         comfort_call: toggle(s.comfort_call, writable),
+        transparency_pause: toggle(s.transparency_pause, writable),
         battery_protection: toggle(s.battery_protection, writable),
         auto_off,
         auto_off_enabled: writable && s.auto_off_seconds.is_some(),
