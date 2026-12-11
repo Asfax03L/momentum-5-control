@@ -63,12 +63,14 @@ WinUI in English: [demonstration gallery](docs/CAPTURES-WINUI.en.md). [Interface
 
 ## Install
 
+Release 1.8.0 files use the `openheadset-control` prefix. On Windows, look for **OpenHeadset Control** in the Start menu.
+
 Choose your operating system in the [download center](https://asfax03l.github.io/momentum-5-control/en/download.html), or browse all files on the [latest stable release](https://github.com/Asfax03L/momentum-5-control/releases/latest).
 Each file comes with a SHA-256 checksum and a provenance attestation. See the [verification guide](docs/VERIFIER.en.md).
 
 | System | File |
 |---|---|
-| Windows 11 x86-64 | `…-windows-x86_64-installateur.exe` — per-user installer, no administrator rights; needs Windows App Runtime 2 x64 and the Microsoft Visual C++ v14 x64 Redistributable |
+| Windows 11 x86-64 | `…-windows-x86_64-installateur.exe` — per-user installer, no administrator rights; needs Windows App Runtime 2 x64 (2.4.0.0 or later) and the Microsoft Visual C++ v14 x64 Redistributable |
 | Bazzite and other read-only systems | `…-x86_64.flatpak` — `flatpak install --user …` |
 | Debian, Ubuntu | `openheadset-control_…_amd64.deb` |
 | Fedora | `openheadset-control-….x86_64.rpm` |
@@ -110,6 +112,8 @@ The command names are French words. The full list:
 [CLI reference](docs/CTL.en.md), or `ctl --help`.
 
 ## Documentation
+
+[Documentation index](docs/README.md)
 
 | Topic | English | Français |
 |---|---|---|

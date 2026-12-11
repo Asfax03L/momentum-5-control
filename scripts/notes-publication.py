@@ -113,9 +113,9 @@ def main():
     w("| Votre système | Fichier | Contenu |")
     w("|---|---|---|")
     if exe:
-        w(f"| Windows 10 ou 11 (x64), **recommandé** | `{exe}` | installateur : interface WinUI 3, service, `ctl` ; désinstallation par Paramètres > Applications |")
+        w(f"| Windows 11 x64, **recommandé** | `{exe}` | installateur : interface WinUI 3, service, `ctl` ; désinstallation par Paramètres > Applications |")
     if zip_:
-        w(f"| Windows 10 ou 11 (x64), sans installateur | `{zip_}` | interface WinUI 3, service, `ctl`, `probe`, script `installer.ps1` |")
+        w(f"| Windows 11 x64, sans installateur | `{zip_}` | interface WinUI 3, service, `ctl`, `probe`, script `installer.ps1` |")
     if flatpak:
         w(f"| Bazzite, SteamOS, Linux en lecture seule, ou toute distribution avec Flatpak | `{flatpak}` | client KDE, service, `ctl` |")
     if deb:
@@ -134,6 +134,12 @@ def main():
     for f in others:
         w(f"| (autre) | `{f}` | |")
     w("")
+    if exe or zip_:
+        w("Windows 11 x64 a été qualifié avec le casque. Windows 10 et ARM64 restent à qualifier.")
+        if version >= (1, 8, 0):
+            w("Prérequis de WinUI : Windows App Runtime 2 x64 (2.4.0.0 minimum) "
+              "et redistribuable Microsoft Visual C++ v14 x64.")
+        w("")
     w("Chaque fichier est accompagné de son empreinte `.sha256` "
       "(voir « Vérifier le téléchargement »). **Une seule méthode "
       "d'installation par PC** : le service porte le même nom dans toutes ; "
@@ -151,7 +157,7 @@ def main():
         w("### Windows : installateur (recommandé)")
         w("")
         w("Prérequis : Bluetooth, casque appairé et connecté au PC, "
-          "[Windows App Runtime 2](https://aka.ms/windowsappsdk/2.0/latest/windowsappruntimeinstall-x64.exe) "
+          "[Windows App Runtime 2](https://aka.ms/windowsappsdk/2.7/latest/windowsappruntimeinstall-x64.exe) "
           "(l'installateur prévient s'il manque et n'installe rien).")
         w("")
         w(f"1. Télécharger `{exe}` et l'ouvrir (SmartScreen : « Informations "
@@ -169,7 +175,7 @@ def main():
         w("")
         w("Prérequis : Bluetooth, casque appairé et connecté au PC "
           "(Paramètres > Bluetooth et appareils), "
-          "[Windows App Runtime 2](https://aka.ms/windowsappsdk/2.0/latest/windowsappruntimeinstall-x64.exe) "
+          "[Windows App Runtime 2](https://aka.ms/windowsappsdk/2.7/latest/windowsappruntimeinstall-x64.exe) "
           + ("(l'installateur prévient s'il manque et ne change rien)."
              if v09 else "(l'installateur prévient s'il manque)."))
         w("")

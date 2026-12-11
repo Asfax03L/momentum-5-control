@@ -1,10 +1,8 @@
 # Chantier 1.9 — Parité GNOME et confort
 
-Journal de reprise du chantier en cours. Il suffit à reprendre le travail :
-ce qui est fait, ce qui reste, les décisions et leur raison. Ouvert le
-12/11/2026 ; à déplacer dans `docs/historique/` quand la 1.9 est publiée.
+Journal ouvert le 12/11/2026 sous le nom de chantier 1.9. Les lots logiciels ont été publiés dans la [v1.8.0](https://github.com/Asfax03L/momentum-5-control/releases/tag/v1.8.0) le 29/11/2026. Les décisions et le journal ci-dessous conservent le découpage d'origine. Les [essais restants](#ce-qui-reste) tiennent compte de la qualification du candidat.
 
-## Objectif
+## Objectif initial (12 novembre 2026)
 
 Le client GNOME (`momentum-gtk`) offre ce que le client KDE offre déjà et
 qui lui manque ; les réglages grisés disent pourquoi dans KDE et GNOME ; des
@@ -105,15 +103,14 @@ GNOME n'a pas).
 ## Ce qui reste
 
 Demande le mainteneur :
-1. **Essai de reconnexion sous Windows** (dernier point de la 1.8), puis
-   publication de la 1.8.
+
+1. Reprendre la reconnexion depuis les paramètres Bluetooth de Windows. L’extinction/rallumage et la veille/reprise ont réussi sur le Samsung. La reconnexion depuis les paramètres a échoué ([W03](ESSAI-SAMSUNG-1.8.0.md)).
 2. **Raccourcis du client GNOME sur un vrai bureau** : la page À propos doit
    lister les raccourcis avec leurs touches, et « Modifier dans les réglages du
    bureau… » doit ouvrir les réglages.
 3. **Effacement du journal et de l'historique** depuis le client GNOME, avec le
    service réel.
 4. Écoute au lecteur d'écran ; extension Decky en mode jeu.
-5. Publication de la 1.9 (accord requis).
 
 À décider :
 - avis de nouvelle version dans le client GNOME (demande un client HTTP) ;

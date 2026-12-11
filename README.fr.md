@@ -66,6 +66,8 @@ des trois interfaces : [docs/INTERFACES.md](docs/INTERFACES.md).</sub>
 
 ## Installer
 
+Les fichiers de la version 1.8.0 portent le préfixe `openheadset-control`. Sous Windows, cherchez **OpenHeadset Control** dans le menu Démarrer.
+
 Téléchargez la dernière version sur la page
 [Releases](https://github.com/Asfax03L/momentum-5-control/releases/latest).
 Chaque fichier est publié avec son empreinte SHA-256
@@ -73,7 +75,7 @@ Chaque fichier est publié avec son empreinte SHA-256
 
 | Système | Fichier |
 |---|---|
-| Windows 11 x86-64 | `…-windows-x86_64-installateur.exe` — par utilisateur, sans droits administrateur ; demande Windows App Runtime 2 x64 |
+| Windows 11 x86-64 | `…-windows-x86_64-installateur.exe` — par utilisateur, sans droits administrateur ; demande Windows App Runtime 2 x64 (2.4.0.0 minimum) et Visual C++ v14 x64 |
 | Bazzite et autres systèmes en lecture seule | `…-x86_64.flatpak` — `flatpak install --user …` |
 | Debian, Ubuntu | `openheadset-control_…_amd64.deb` |
 | Fedora | `openheadset-control-….x86_64.rpm` |
@@ -115,20 +117,22 @@ Liste complète : [docs/CTL.md](docs/CTL.md), ou `ctl --help`.
 
 ## Documentation
 
+[Sommaire de la documentation](docs/README.md)
+
 | Sujet | Français | English |
 |---|---|---|
 | Utiliser l'application | [Guide](docs/GUIDE.md) · [FAQ](docs/FAQ.md) | [Guide](docs/GUIDE.en.md) · [FAQ](docs/FAQ.en.md) |
 | Installation | [INSTALLATION.md](docs/INSTALLATION.md) | [INSTALLATION.en.md](docs/INSTALLATION.en.md) |
 | Compatibilité | [COMPATIBILITE.md](docs/COMPATIBILITE.md) | [COMPATIBILITE.en.md](docs/COMPATIBILITE.en.md) |
 | Contribuer | [CONTRIBUTING.fr.md](CONTRIBUTING.fr.md) | [CONTRIBUTING.md](CONTRIBUTING.md) |
-| Sécurité | [SECURITY.fr.md](SECURITY.fr.md) · [SECURITE.md](docs/SECURITE.md) | [SECURITY.md](SECURITY.md) |
-| Les interfaces, page par page | [INTERFACES.md](docs/INTERFACES.md) | — |
-| Linux : Flatpak, paquets, service, Waybar | [LINUX.md](docs/LINUX.md) | — |
-| Ligne de commande | [CTL.md](docs/CTL.md) | — |
-| Fiche du protocole du MOMENTUM 5 | [MOMENTUM5.md](docs/MOMENTUM5.md) | — |
-| Le code | [Architecture](docs/ARCHITECTURE.md) · [Guide développeur](docs/DEVELOPPEMENT.md) · [Parité](docs/PARITE.md) | [Architecture](docs/ARCHITECTURE.en.md) · [Developer guide](docs/DEVELOPPEMENT.en.md) |
-| Vérifier les publications | [Vérification](docs/VERIFIER.md) | [Verification](docs/VERIFIER.en.md) · [Versioning](docs/VERSIONS.en.md) |
-| Versions et suite du projet | [CHANGELOG.md](CHANGELOG.md) · [compatibilité en 1.x](docs/VERSIONS.md) · [ROADMAP.md](docs/ROADMAP.md) | — |
+| Sécurité | [SECURITY.fr.md](SECURITY.fr.md) · [SECURITE.md](docs/SECURITE.md) | [SECURITY.md](SECURITY.md) · [Security design](docs/SECURITE.en.md) |
+| Les interfaces, page par page | [INTERFACES.md](docs/INTERFACES.md) | [Interface guide](docs/INTERFACES.en.md) |
+| Linux : Flatpak, paquets, service, Waybar | [LINUX.md](docs/LINUX.md) | [Linux guide](docs/LINUX.en.md) |
+| Ligne de commande | [CTL.md](docs/CTL.md) | [CLI reference](docs/CTL.en.md) |
+| Fiche du protocole du MOMENTUM 5 | [MOMENTUM5.md](docs/MOMENTUM5.md) | [Protocol notes](docs/MOMENTUM5.en.md) |
+| Le code | [Architecture](docs/ARCHITECTURE.md) · [Guide développeur](docs/DEVELOPPEMENT.md) · [Parité](docs/PARITE.md) | [Architecture](docs/ARCHITECTURE.en.md) · [Developer guide](docs/DEVELOPPEMENT.en.md) · [Feature parity](docs/PARITE.en.md) |
+| Vérifier les publications | [Vérification](docs/VERIFIER.md) | [Verification](docs/VERIFIER.en.md) |
+| Versions et suite du projet | [CHANGELOG.md](CHANGELOG.md) · [compatibilité en 1.x](docs/VERSIONS.md) · [ROADMAP.md](docs/ROADMAP.md) | [Versioning](docs/VERSIONS.en.md) · [Roadmap](docs/ROADMAP.en.md) |
 
 ## Compiler depuis les sources
 
