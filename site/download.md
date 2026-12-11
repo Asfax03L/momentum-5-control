@@ -1,5 +1,7 @@
 # Télécharger Momentum 5 Control
 
+Les fichiers de la version 1.8.0 portent le préfixe `openheadset-control`. Sous Windows, cherchez **OpenHeadset Control** dans le menu Démarrer.
+
 Choisissez votre système ci-dessous. Les paquets distribués ciblent les PC x86-64. Les écritures sur le casque sont qualifiées pour le **MOMENTUM 5 Wireless, micrologiciel 6.21.5**. Consultez la [liste de compatibilité](https://github.com/Asfax03L/momentum-5-control/blob/main/docs/COMPATIBILITE.md) pour les autres cas.
 
 [**Dernière publication stable**](https://github.com/Asfax03L/momentum-5-control/releases/latest)
@@ -21,13 +23,13 @@ Choisissez votre système ci-dessous. Les paquets distribués ciblent les PC x86
 
 **Installateur par utilisateur**
 
-Windows App Runtime 2 x64 et Bluetooth. Lancez l’installateur, puis ouvrez OpenHeadset Control depuis le menu Démarrer.
+Windows App Runtime 2 x64 (2.4.0.0 minimum), redistribuable Visual C++ v14 x64 et Bluetooth. Windows 10 et ARM64 restent à qualifier. Lancez l’installateur, puis ouvrez OpenHeadset Control depuis le menu Démarrer.
 
 <p data-paquet="exe" hidden></p>
 
 **Archive Windows**
 
-Alternative. Décompressez l’archive, puis suivez le guide pour utiliser le script fourni. Windows App Runtime 2 x64 est également nécessaire.
+Alternative. Décompressez l’archive, puis suivez le guide pour utiliser le script fourni. Les mêmes prérequis Windows s’appliquent à l’archive.
 
 <p data-paquet="zip" hidden></p>
 

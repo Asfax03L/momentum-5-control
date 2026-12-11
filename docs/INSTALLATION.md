@@ -32,7 +32,9 @@ SmartScreen peut demander une confirmation.
 | Fedora | paquet `.rpm` | L'installer avec le gestionnaire de paquets |
 | Autres Linux | `openheadset-control-vX.Y.Z-linux-x86_64.tar.gz` | Décompresser, puis lancer `./installer-linux.sh` |
 
-L'interface Windows demande Windows App Runtime 2 x64. L'interface, le daemon
+L'interface Windows demande Windows App Runtime 2 x64, en version 2.4.0.0 ou
+plus récente : avec une version 2.0.x, l'interface affiche une erreur et ne
+lance pas le service. L'interface, le daemon
 et la CLI demandent aussi le [redistribuable Microsoft Visual C++ v14 x64](https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist).
 Si ce redistribuable manque, vérifiez la signature Microsoft de son installateur
 comme indiqué ci-dessous, installez-le, puis relancez l'installation.

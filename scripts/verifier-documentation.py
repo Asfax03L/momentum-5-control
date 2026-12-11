@@ -8,11 +8,12 @@ from urllib.parse import unquote, urlsplit
 
 RACINE = Path(__file__).resolve().parents[1]
 PAIRES = (
+    "COMPATIBILITE", "FAQ", "GUIDE", "INSTALLATION",
     "ARCHITECTURE", "CTL", "DEVELOPPEMENT", "INTERFACES", "LINUX", "MOMENTUM5", "PARITE", "RESSOURCES",
     "ROADMAP", "SECURITE", "SOUMISSIONS", "VERIFIER", "VERSIONS",
 )
-EXISTANTS = ("COMPATIBILITE", "FAQ", "GUIDE", "INSTALLATION")
-ANNEXES = ("docs/GAIA-CAPTURES.en.md",)
+README = ("README.fr.md", "README.md")
+ANNEXES = (*README, "docs/README.md", "docs/GAIA-CAPTURES.en.md")
 LIEN = re.compile(r"\]\(([^)\s]+)\)")
 TITRE = re.compile(r"^#{1,6} +(.+?) *#*$", re.MULTILINE)
 BLOC = re.compile(r"^\s*(`{3,}|~{3,})(\S*)\s*$")
@@ -66,9 +67,33 @@ def verifier_liens(chemin, fichier, liens, erreurs):
                 erreurs.append(f"{fichier} : ancre {lien} absente")
 
 
+def verifier_table_readme(fichier, prose, erreurs):
+    """Chaque guide bilingue cité dans le sommaire doit avoir son pendant sur la même ligne."""
+    section = re.search(r"^## Documentation[ \t]*$(.*?)(?=^## |\Z)", prose, re.M | re.S)
+    if not section or not re.search(r"^\|.*Français.*\|", section[1], re.M):
+        erreurs.append(f"{fichier} : table de documentation bilingue absente")
+        return
+    paires = [fichiers(nom) for nom in PAIRES]
+    paires.extend([("CONTRIBUTING.fr.md", "CONTRIBUTING.md"), ("SECURITY.fr.md", "SECURITY.md")])
+    for ligne in section[1].splitlines():
+        if not ligne.startswith("|"):
+            continue
+        cellules = ligne.strip().strip("|").split("|")
+        if len(cellules) != 3:
+            erreurs.append(f"{fichier} : trois colonnes attendues dans la table de documentation")
+            continue
+        _, gauche, droite = cellules
+        colonne_fr, colonne_en = (gauche, droite) if fichier == "README.fr.md" else (droite, gauche)
+        fr = {urlsplit(lien).path for lien in LIEN.findall(colonne_fr)}
+        en = {urlsplit(lien).path for lien in LIEN.findall(colonne_en)}
+        for francais, anglais in paires:
+            if francais in en or anglais in fr or (francais in fr) != (anglais in en):
+                erreurs.append(f"{fichier} : liens FR/EN à vérifier pour {francais} et {anglais}")
+
+
 def verifier(base):
     erreurs = []
-    for nom in (*PAIRES, *EXISTANTS):
+    for nom in PAIRES:
         for fichier in fichiers(nom):
             if not (RACINE / fichier).is_file():
                 erreurs.append(f"{fichier} : document absent")
@@ -98,12 +123,14 @@ def verifier(base):
         if ouvert:
             erreurs.append(f"{fichier} : bloc de code non fermé")
         verifier_liens(chemin, fichier, LIEN.findall(prose), erreurs)
+        if fichier in README:
+            verifier_table_readme(fichier, prose, erreurs)
 
     if base:
         diff = subprocess.check_output(
             ["git", "diff", "--name-only", base, "HEAD"], cwd=RACINE, text=True
         ).splitlines()
-        for nom in (*PAIRES, *EXISTANTS):
+        for nom in PAIRES:
             francais, anglais = fichiers(nom)
             if francais in diff and anglais not in diff:
                 print(f"::warning file={anglais}::Relire la traduction après modification de {francais}")
