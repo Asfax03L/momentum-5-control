@@ -10,6 +10,8 @@ param(
     [Parameter(Mandatory)][string]$Version,
     # Dossier d'une archive Windows précédente (avec installer.ps1).
     [string]$Precedente,
+    [string]$VersionPrecedente,
+    [string]$BinCandidat,
     # Sans Windows App Runtime 2 (CI sans runtime seulement).
     [switch]$SansRuntime,
     # Hôte de CI sans casque. Lance WinUI en mode normal et attend son daemon.
@@ -35,6 +37,13 @@ function Installer {
     Verifier ($p.ExitCode -eq 0) "installateur terminé (code $($p.ExitCode))"
     $v = & $ctl --version
     Verifier ($v -eq "ctl $Version") "version installée : $v"
+    if ($BinCandidat) {
+        foreach ($nom in 'ctl.exe','momentum-daemon.exe','momentum-winui.exe') {
+            $attendu = (Get-FileHash -LiteralPath (Join-Path $BinCandidat $nom) -Algorithm SHA256).Hash
+            Verifier ((Get-FileHash -LiteralPath (Join-Path $dest $nom) -Algorithm SHA256).Hash -eq $attendu) "binaire candidat $nom"
+        }
+    }
+    Verifier ((Get-FileHash -LiteralPath $temoin).Hash -eq $empreinte) 'données témoins intactes'
     Verifier (Test-Path $raccourci) 'raccourci du menu Démarrer'
     Verifier ((Get-ItemProperty $run -ErrorAction SilentlyContinue).'OpenHeadset Control' -like '*momentum-winui.exe" --cache') 'démarrage avec Windows'
     Verifier ((Get-ItemProperty $desinstallation).DisplayVersion -eq $Version) 'inscrit dans Applications installées'
@@ -75,12 +84,23 @@ if ($Precedente) {
     $arguments = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $script)
     if ($SansRuntime) { $arguments += '-SansRuntime' }
     & powershell @arguments
-    Get-Process momentum-winui, momentum-daemon -ErrorAction SilentlyContinue | Stop-Process -Force
-    "précédente : $(& $ctl --version)"
+    Verifier ($LASTEXITCODE -eq 0) 'installation de la référence'
+    Get-Process momentum-winui, momentum-daemon -ErrorAction SilentlyContinue |
+        Where-Object { $_.Path -and [IO.Path]::GetDirectoryName($_.Path) -eq $dest } |
+        Stop-Process -Force
+    $ancienne = & $ctl --version
+    Verifier ($LASTEXITCODE -eq 0) 'CLI de référence disponible'
+    if ($VersionPrecedente) {
+        Verifier ($ancienne -eq "ctl $VersionPrecedente") "référence $VersionPrecedente"
+        if ($VersionPrecedente -eq $Version) { "Réinstallation de la même version $Version" }
+        else { "Migration $VersionPrecedente vers $Version" }
+    }
 }
 New-Item -ItemType Directory -Force $reglages | Out-Null
 $temoin = Join-Path $reglages 'essai-installateur.txt'
-if (-not (Test-Path $temoin)) { 'témoin' | Set-Content $temoin }
+if (Test-Path -LiteralPath $temoin) { throw 'Témoin existant, utiliser un profil isolé' }
+'témoin' | Set-Content -LiteralPath $temoin
+$empreinte = (Get-FileHash -LiteralPath $temoin).Hash
 
 '== installation ou mise à jour'
 Installer
@@ -104,7 +124,7 @@ Verifier (-not (Test-Path $ctl)) 'programmes retirés'
 Verifier (-not (Test-Path $raccourci)) 'raccourci retiré'
 Verifier ($null -eq (Get-ItemProperty $run -ErrorAction SilentlyContinue).'OpenHeadset Control') 'démarrage retiré'
 Verifier (-not (Test-Path $desinstallation)) 'retiré des Applications installées'
-Verifier (Test-Path $temoin) 'réglages gardés'
+Verifier ((Get-FileHash -LiteralPath $temoin).Hash -eq $empreinte) 'réglages gardés'
 Remove-Item $temoin
 if ($VerifierDemarrage) {
     Verifier $serviceRepond 'WinUI démarre le daemon et la CLI reçoit un état IPC'

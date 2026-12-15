@@ -10,7 +10,8 @@ import {
   staticClasses,
 } from "@decky/ui";
 import { callable, definePlugin, toaster } from "@decky/api";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { lectures } from "./lectures";
 
 interface Etat {
   ok?: boolean;
@@ -60,6 +61,8 @@ const ANGLAIS: Record<string, string> = {
   // Messages du backend (main.py).
   "OpenHeadset Control n'est pas installé (ctl introuvable)": "OpenHeadset Control is not installed (ctl not found)",
   "pas de réponse du service": "no answer from the service",
+  "résultat inconnu, relire l'état": "unknown outcome, check the current state",
+  "lancement de ctl impossible": "could not start ctl",
   "réponse illisible de ctl": "unreadable reply from ctl",
   "action refusée par l'extension": "action refused by the extension",
 };
@@ -86,30 +89,27 @@ function Contenu() {
   const [scenes, setScenes] = useState<string[]>([]);
   const [envoi, setEnvoi] = useState(false);
 
-  const relire = async () => {
-    setEtat(await lireEtat());
-  };
+  const panneau = useMemo(() => lectures<Etat>(
+    lireEtat, setEtat, () => setEtat({ ok: false, erreur: "pas de réponse du service" }), setEnvoi,
+  ), []);
 
   useEffect(() => {
-    relire();
-    lireScenes().then(setScenes);
-    const minuteur = setInterval(relire, RELECTURE_MS);
-    return () => clearInterval(minuteur);
-  }, []);
+    let ouvert = true;
+    panneau.ouvrir();
+    lireScenes().then(liste => { if (ouvert) setScenes(liste); }).catch(() => {});
+    const minuteur = setInterval(panneau.relire, RELECTURE_MS);
+    return () => {
+      ouvert = false;
+      panneau.fermer();
+      clearInterval(minuteur);
+    };
+  }, [panneau]);
 
-  const envoyer = async (action: string, valeur: string | number, libelle: string) => {
-    setEnvoi(true);
-    try {
+  const envoyer = (action: string, valeur: string | number, libelle: string) =>
+    panneau.envoyer(async () => {
       const r = await appliquer(action, valeur);
-      if (!r.ok) {
-        // Refus du service (via ctl) : transmis tel quel.
-        toaster.toast({ title: libelle, body: t(r.erreur ?? r.resultat ?? "refusé") });
-      }
-    } finally {
-      setEnvoi(false);
-      await relire();
-    }
-  };
+      return r.ok ? undefined : r.erreur ?? r.resultat ?? "refusé";
+    }, message => toaster.toast({ title: libelle, body: t(message) }));
 
   if (etat === null) {
     return (

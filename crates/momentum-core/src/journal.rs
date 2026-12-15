@@ -67,6 +67,10 @@ pub enum Event {
     Lost,
     Noise(NoiseKind),
     Refused(String),
+    UnconfirmedScene {
+        name: String,
+        automatic: bool,
+    },
     /// Scène appliquée (nom, automatique, complète).
     Scene {
         name: String,
@@ -99,6 +103,14 @@ impl Entry {
             Event::Lost => ("perdu", String::new()),
             Event::Noise(k) => ("bruit", k.code().to_string()),
             Event::Refused(reason) => ("refus", clean(reason)),
+            Event::UnconfirmedScene { name, automatic } => (
+                "scene",
+                format!(
+                    "{};inconnue;{}",
+                    if *automatic { "auto" } else { "demande" },
+                    clean(name)
+                ),
+            ),
             Event::Scene {
                 name,
                 automatic,
@@ -129,11 +141,16 @@ impl Entry {
             "scene" => {
                 let mut d = detail.splitn(3, ';');
                 let automatic = d.next()? == "auto";
-                let complete = d.next()? == "complete";
-                Event::Scene {
-                    name: d.next()?.to_string(),
-                    automatic,
-                    complete,
+                let status = d.next()?;
+                let name = d.next()?.to_string();
+                match status {
+                    "inconnue" => Event::UnconfirmedScene { name, automatic },
+                    "complete" | "partielle" => Event::Scene {
+                        name,
+                        automatic,
+                        complete: status == "complete",
+                    },
+                    _ => return None,
                 }
             }
             _ => return None,
@@ -148,6 +165,13 @@ impl Entry {
             Event::Lost => tr("Connexion perdue").to_string(),
             Event::Noise(k) => trf("Réduction de bruit : {}", &[&k.label()]),
             Event::Refused(reason) => trf("Réglage refusé : {}", &[reason]),
+            Event::UnconfirmedScene { name, automatic } => {
+                if *automatic {
+                    trf("Scène « {} » non confirmée (automatique)", &[name])
+                } else {
+                    trf("Scène « {} » non confirmée", &[name])
+                }
+            }
             Event::Scene {
                 name,
                 automatic,
@@ -311,6 +335,18 @@ impl Journal {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn unconfirmed_is_distinct_from_partial() {
+        let entry = Entry {
+            time: 12,
+            event: Event::UnconfirmedScene {
+                name: "Test".into(),
+                automatic: true,
+            },
+        };
+        assert_eq!(Entry::from_line(&entry.to_line()), Some(entry));
+    }
 
     #[test]
     fn round_trip_and_privacy() {

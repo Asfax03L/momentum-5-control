@@ -16,13 +16,35 @@ pub fn save_current(
     name: &str,
     state: &HeadsetState,
     eq: Option<&EqState>,
+    identity: Option<&crate::device::DeviceInfo>,
     replace: bool,
 ) -> Result<Scene, CaptureError> {
-    let captured = scenes::from_state(name, state, eq)?;
+    let mut captured = scenes::from_state(name, state, eq)?;
+    bind_capture(&mut captured, eq, identity)?;
     let dir = paths::data_dir()
         .ok_or_else(|| CaptureError::File("dossier des données introuvable".into()))?;
     save_in(&dir, &captured, replace)?;
     Ok(captured.scene)
+}
+
+fn bind_capture(
+    captured: &mut CapturedScene,
+    eq: Option<&EqState>,
+    identity: Option<&crate::device::DeviceInfo>,
+) -> Result<(), CaptureError> {
+    if let (Some(preset), Some(eq), Some(info)) = (&mut captured.preset, eq, identity)
+        && let Some(model) = info.model.as_deref()
+        && crate::device::write_block(model, info.firmware.as_deref()).is_none()
+    {
+        let topology = crate::presets::EqTopology::momentum5(eq).ok_or_else(|| {
+            CaptureError::State(tr("Topologie de l'égaliseur non disponible.").into())
+        })?;
+        topology
+            .check_gains(&preset.gains)
+            .map_err(|reason| CaptureError::State(reason.into()))?;
+        preset.topology = Some(topology);
+    }
+    Ok(())
 }
 
 fn read_optional(path: &Path) -> Result<Option<String>, CaptureError> {
@@ -48,7 +70,11 @@ pub fn update_scene_text(text: &str, scene: &Scene, replace: bool) -> Result<Str
     if existing.is_some() && !replace {
         return Err(CaptureError::Exists(format!("la scène « {} »", scene.name)));
     }
-    let formatted = scenes::format_scenes(std::slice::from_ref(scene));
+    let mut scene = scene.clone();
+    if scene.auto.is_none() {
+        scene.auto = existing.and_then(|s| s.auto.clone());
+    }
+    let formatted = scenes::format_scenes(std::slice::from_ref(&scene));
     let (_, errors) = scenes::parse_scenes(&formatted);
     if !errors.is_empty() {
         return Err(CaptureError::State(errors.join(" ; ")));
@@ -139,18 +165,19 @@ fn update_preset_text(text: &str, preset: &Preset, replace: bool) -> Result<Stri
         ));
     }
     let newline = if text.contains("\r\n") { "\r\n" } else { "\n" };
-    let value = format!(
-        "{} = {}",
-        preset.name,
-        preset
-            .gains
-            .iter()
-            .map(i8::to_string)
-            .collect::<Vec<_>>()
-            .join(";")
-    );
+    let serialized = crate::presets::serialize_user_presets(std::slice::from_ref(preset));
+    let value = serialized.lines().skip(1).collect::<Vec<_>>().join(newline);
     let mut out = String::new();
     for line in text.split_inclusive('\n') {
+        if line
+            .trim()
+            .strip_prefix("# topologie = ")
+            .and_then(|s| serde_json::from_str::<serde_json::Value>(s).ok())
+            .and_then(|v| v.get("name")?.as_str().map(|n| n.to_lowercase()))
+            .is_some_and(|name| name == preset.name.to_lowercase())
+        {
+            continue;
+        }
         if matches(line) {
             out.push_str(&value);
             out.push_str(newline);
@@ -182,6 +209,10 @@ fn save_in(dir: &Path, captured: &CapturedScene, replace: bool) -> Result<(), Ca
         &captured.scene,
         replace,
     )?;
+    let (_, errors) = scenes::parse_scenes(&text);
+    if !errors.is_empty() {
+        return Err(CaptureError::State(errors.join(" ; ")));
+    }
     let preset_before = if captured.preset.is_some() {
         read_optional(&preset_path)?
     } else {
@@ -323,6 +354,100 @@ mod tests {
         assert!(scenes::from_state("Démo", &state(), Some(&curve)).is_err());
         assert!(scenes::from_state("Neutre", &state(), Some(&eq())).is_err());
         assert!(scenes::from_state("[Démo]", &state(), None).is_err());
+    }
+
+    #[test]
+    fn audit_capture_preserves_triggers_and_new_eq_topology() {
+        let dir = Temp::new();
+        let mut captured = scenes::from_state("Démo", &state(), Some(&eq())).unwrap();
+        bind_capture(&mut captured, Some(&eq()), None).unwrap();
+        assert!(captured.preset.as_ref().unwrap().topology.is_none());
+        let info = crate::device::DeviceInfo {
+            model: Some("M5AEBT".into()),
+            firmware: Some("6.21.5".into()),
+            ..Default::default()
+        };
+        bind_capture(&mut captured, Some(&eq()), Some(&info)).unwrap();
+        for rule in ["connexion", "08:15", "application:Test", "reseau:Test"] {
+            let input = format!("[Démo]\r\nbruit=arret\r\nauto = {rule}\r\n");
+            let updated = update_scene_text(&input, &captured.scene, true).unwrap();
+            assert_eq!(
+                scenes::parse_scenes(&updated).0[0].auto,
+                scenes::parse_scenes(&input).0[0].auto
+            );
+        }
+        save_in(&dir.0, &captured, false).unwrap();
+        save_in(&dir.0, &captured, true).unwrap();
+        let text = fs::read_to_string(dir.0.join("prereglages.txt")).unwrap();
+        assert_eq!(text.matches("# topologie = ").count(), 1);
+        let presets = presets::parse_user_presets(&text);
+        let text = fs::read_to_string(dir.0.join("scenes.txt")).unwrap();
+        let list = scenes::parse_scenes(&text).0;
+        assert_eq!(
+            scenes::compare_scene(
+                scenes::find(&list, "Démo").unwrap(),
+                &presets,
+                &state(),
+                Some(&eq())
+            ),
+            Some(true)
+        );
+    }
+
+    #[test]
+    fn audit_saved_curve_applies_on_the_same_topology() {
+        use crate::device::{DeviceInfo, Headset};
+        use crate::protocol::{CommandId, Frame, VENDOR_SENNHEISER};
+        use crate::transport::MockTransport;
+        let frame = |cmd, data: &[u8]| {
+            Frame::new(VENDOR_SENNHEISER, CommandId::new(cmd), data.to_vec())
+                .encode()
+                .unwrap()
+        };
+        let read_flat = |mut mock: MockTransport| {
+            mock = mock.expect(&frame(0x1000, &[]), &frame(0x1100, &[8, 196, 60, 0, 0]));
+            for band in 0..8 {
+                mock = mock.expect(&frame(0x1002, &[band]), &frame(0x1102, &[0]));
+            }
+            mock.expect(&frame(0x1009, &[]), &frame(0x1109, &[0]))
+        };
+        let state = HeadsetState {
+            audio_mode: Some(AudioMode::Equalizer),
+            ..Default::default()
+        };
+        let curve = EqState {
+            gains: vec![5, 0, 0, 0, 0, 0, 0, 0],
+            bass_boost: false,
+            ..eq()
+        };
+        let info = DeviceInfo {
+            model: Some("M5AEBT".into()),
+            firmware: Some("6.21.5".into()),
+            ..Default::default()
+        };
+        let mut capture = scenes::from_state("Essai", &state, Some(&curve)).unwrap();
+        bind_capture(&mut capture, Some(&curve), Some(&info)).unwrap();
+        let dir = Temp::new();
+        save_in(&dir.0, &capture, false).unwrap();
+        let list = scenes::parse_scenes(&fs::read_to_string(dir.0.join("scenes.txt")).unwrap()).0;
+        let presets = presets::parse_user_presets(
+            &fs::read_to_string(dir.0.join("prereglages.txt")).unwrap(),
+        );
+        let scene = scenes::find(&list, "Essai").unwrap();
+        let mock = read_flat(MockTransport::new())
+            .expect(
+                &frame(0x0804, &[]),
+                &frame(0x0904, &[0, AudioMode::Equalizer.raw()]),
+            )
+            .expect(&frame(0x1a04, &[0]), &frame(0x1b04, &[]))
+            .expect(&frame(0x1a00, &[1, 0]), &frame(0x1b00, &[]));
+        let mock = read_flat(mock)
+            .expect(&frame(0x1001, &[0, 5]), &frame(0x1101, &[]))
+            .expect(&frame(0x1008, &[0]), &frame(0x1108, &[]));
+        let mut headset = Headset::validated_for_tests(mock, std::time::Duration::from_millis(20));
+        let report = scenes::apply_scene(&mut headset, scene, &presets);
+        assert!(report.is_complete(), "{report:?}");
+        assert!(headset.client().transport().is_exhausted());
     }
 
     #[test]

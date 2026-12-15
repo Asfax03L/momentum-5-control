@@ -965,6 +965,45 @@ request made for a previous connection
 remplacée par une demande plus récente
 replaced by a more recent request
 
+Plusieurs courbes GraphicEQ
+Multiple GraphicEQ curves
+
+GraphicEQ et filtres actifs incompatibles
+Cannot combine GraphicEQ with active filters
+
+Gain AutoEq non fini
+Non-finite AutoEq gain
+
+Lecteurs occupés
+Media players busy
+
+Pause non confirmée pour tous les lecteurs
+Could not confirm pause on all players
+
+Pause partielle, nombre de lecteurs mis en pause : {}
+Partial pause, players paused: {}
+
+Scène « {} » non confirmée : {}
+Scene “{}” not confirmed: {}
+
+Scène « {} » non confirmée (automatique)
+Scene “{}” not confirmed (automatic)
+
+Scène « {} » non confirmée
+Scene “{}” not confirmed
+
+Scène « {} » appliquée.
+Scene “{}” applied.
+
+Scène « {} » appliquée en partie : {} sur {} réglages, échec sur « {} » ({}).
+Scene “{}” partially applied: {} of {} settings, failure at “{}” ({}).
+
+Relecture finale
+Final readback
+
+Relecture incomplète
+Incomplete readback
+
 connexion perdue avant la relecture
 connection lost before reading back
 
@@ -2849,8 +2888,8 @@ No measurement yet: the headphones have not been connected to this PC in the las
 Casque connecté à ce PC : {} h sur 24 h, {} h sur 7 jours, {} h sur 30 jours.
 Headphones connected to this PC: {} h in 24 h, {} h in 7 days, {} h in 30 days.
 
-{} : {} % du temps ({} h)
-{}: {} % of the time ({} h)
+{} : {} % du temps où le mode est connu ({} h)
+{}: {} % of the time with a known mode ({} h)
 
 Utilisation
 Usage

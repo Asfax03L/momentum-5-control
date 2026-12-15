@@ -119,8 +119,7 @@ courbe appliquée. [Parcours, récupération et limites](historique/LOT3-ASSISTA
   précédente, lecture ou pause, piste suivante).
 - **Clic droit** : menu complet (modes, scènes, égaliseur, lecteurs du PC
   et **minuterie de sommeil**, Quitter). La minuterie (15 min à 2 h) met en
-  pause tous les lecteurs du PC à la fin du délai ; elle ne touche pas au
-  casque. Sous Windows, ce sont les lecteurs que montre le panneau du
+  pause tous les lecteurs du PC à la fin du délai. Vous pouvez l’annuler jusqu’à la prise en charge de la pause. Une pause déjà lancée ne peut plus être annulée. La minuterie ne touche pas au casque. Sous Windows, ce sont les lecteurs que montre le panneau du
   volume ; sous Linux, ceux qui publient MPRIS. En ligne de commande :
   `ctl media lecture|suivant|precedent|pause` et `ctl minuterie 30`.
 - **Raccourcis globaux** : Ctrl+Alt+N mode de bruit suivant, Ctrl+Alt+P
@@ -160,7 +159,7 @@ Une gêne d'accessibilité est un bogue : la signaler (section 8).
 Paramètres > sauvegarde : exporter les scènes, préréglages, raccourcis,
 panneau et apparence dans un fichier JSON, puis l'examiner avant de
 l'importer sur un autre PC. L'historique de batterie n'est inclus que sur
-demande. Aucun profil auditif ni identifiant d'appareil n'est exporté.
+demande. La sauvegarde contient le texte des règles des scènes, y compris les noms des réseaux et des programmes saisis. Vérifiez-les avant de partager le fichier. Aucun profil auditif ni identifiant d'appareil n'est exporté.
 
 ## 8. Signaler un problème
 
@@ -224,7 +223,7 @@ du service.
   le PC se connecte à un réseau (nom du Wi-Fi ou du profil réseau). Hors
   connexion du casque, il doit déjà être connecté au moment du
   déclenchement. Le service relève les programmes et les réseaux toutes
-  les 20 secondes, sans garder ni noter leurs noms ; un programme déjà
+  les 20 secondes. Entre deux relevés, il ne garde en mémoire que les noms des règles et leurs correspondances. Il ne les écrit pas dans le journal. Un programme déjà
   ouvert ou un réseau déjà connecté au démarrage du service ne déclenche
   rien. Dans le Flatpak, seuls les programmes du bac à sable sont
   visibles : le déclenchement par programme n'y fonctionne pas. Une seule

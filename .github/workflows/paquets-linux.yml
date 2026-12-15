@@ -25,8 +25,8 @@ permissions:
   contents: read
 
 env:
-  # Version publiée précédente : mise à jour par-dessus.
-  PRECEDENTE: v0.13.0
+  # Référence historique puis dernière stable (réinstallation à version égale).
+  REFERENCES: "v0.13.0 v1.8.0"
   GH_TOKEN: ${{ github.token }}
 
 jobs:
@@ -44,12 +44,14 @@ jobs:
         run: |
           package=$(find target/paquets/deb -name '*.deb')
           test "$(printf '%s\n' "$package" | wc -l)" -eq 1
-          # Mise à jour par-dessus la version publiée précédente.
-          gh release download "$PRECEDENTE" -p '*_amd64.deb' -D precedente
-          previous=$(find precedente -name '*.deb')
-          for image in debian:13 ubuntu:26.04; do
-            docker run --rm -v "$PWD:/src:ro" -w /src "$image" \
-              sh packaging/linux/verifier-installation.sh deb "/src/$package" "/src/$previous"
+          for tag in $REFERENCES; do
+            gh release download "$tag" -p '*_amd64.deb' -D "precedente/$tag"
+            previous=$(find "precedente/$tag" -name '*.deb')
+            test -f "$previous"
+            for image in debian:13 ubuntu:26.04; do
+              docker run --rm -v "$PWD:/src:ro" -w /src "$image" \
+                sh packaging/linux/verifier-installation.sh deb "/src/$package" "/src/$previous"
+            done
           done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
@@ -71,11 +73,14 @@ jobs:
         run: |
           package=$(find target/paquets/rpm -name '*.rpm')
           test "$(printf '%s\n' "$package" | wc -l)" -eq 1
-          gh release download "$PRECEDENTE" -p '*.x86_64.rpm' -D precedente
-          previous=$(find precedente -name '*.rpm')
-          for version in 43 44; do
-            docker run --rm -v "$PWD:/src:ro" -w /src "registry.fedoraproject.org/fedora:$version" \
-              sh packaging/linux/verifier-installation.sh rpm "/src/$package" "/src/$previous"
+          for tag in $REFERENCES; do
+            gh release download "$tag" -p '*.x86_64.rpm' -D "precedente/$tag"
+            previous=$(find "precedente/$tag" -name '*.rpm')
+            test -f "$previous"
+            for version in 43 44; do
+              docker run --rm -v "$PWD:/src:ro" -w /src "registry.fedoraproject.org/fedora:$version" \
+                sh packaging/linux/verifier-installation.sh rpm "/src/$package" "/src/$previous"
+            done
           done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
