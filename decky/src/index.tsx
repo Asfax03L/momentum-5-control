@@ -10,7 +10,7 @@ import {
   staticClasses,
 } from "@decky/ui";
 import { callable, definePlugin, toaster } from "@decky/api";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 interface Etat {
   ok?: boolean;
@@ -60,6 +60,8 @@ const ANGLAIS: Record<string, string> = {
   // Messages du backend (main.py).
   "OpenHeadset Control n'est pas installé (ctl introuvable)": "OpenHeadset Control is not installed (ctl not found)",
   "pas de réponse du service": "no answer from the service",
+  "résultat inconnu, relire l'état": "unknown outcome, check the current state",
+  "lancement de ctl impossible": "could not start ctl",
   "réponse illisible de ctl": "unreadable reply from ctl",
   "action refusée par l'extension": "action refused by the extension",
 };
@@ -86,28 +88,57 @@ function Contenu() {
   const [scenes, setScenes] = useState<string[]>([]);
   const [envoi, setEnvoi] = useState(false);
 
+  const actif = useRef(false);
+  const lecture = useRef(false);
+  const mutation = useRef(false);
+  const generation = useRef(0);
   const relire = async () => {
-    setEtat(await lireEtat());
+    if (!actif.current || lecture.current || mutation.current) return;
+    lecture.current = true;
+    const numero = generation.current;
+    try {
+      const lu = await lireEtat();
+      if (actif.current && numero === generation.current) setEtat(lu);
+    } catch {
+      if (actif.current && numero === generation.current) setEtat({ ok: false, erreur: "pas de réponse du service" });
+    } finally {
+      lecture.current = false;
+      if (actif.current && numero !== generation.current && !mutation.current) void relire();
+    }
   };
 
   useEffect(() => {
-    relire();
-    lireScenes().then(setScenes);
+    actif.current = true;
+    let ouvert = true;
+    void relire();
+    lireScenes().then(liste => { if (ouvert) setScenes(liste); }).catch(() => {});
     const minuteur = setInterval(relire, RELECTURE_MS);
-    return () => clearInterval(minuteur);
+    return () => {
+      actif.current = false;
+      ouvert = false;
+      generation.current++;
+      clearInterval(minuteur);
+    };
   }, []);
 
   const envoyer = async (action: string, valeur: string | number, libelle: string) => {
+    if (mutation.current || !actif.current) return;
+    mutation.current = true;
+    generation.current++;
     setEnvoi(true);
     try {
       const r = await appliquer(action, valeur);
-      if (!r.ok) {
-        // Refus du service (via ctl) : transmis tel quel.
+      if (actif.current && !r.ok) {
         toaster.toast({ title: libelle, body: t(r.erreur ?? r.resultat ?? "refusé") });
       }
+    } catch {
+      if (actif.current) toaster.toast({ title: libelle, body: t("résultat inconnu, relire l'état") });
     } finally {
-      setEnvoi(false);
-      await relire();
+      mutation.current = false;
+      if (actif.current) {
+        setEnvoi(false);
+        await relire();
+      }
     }
   };
 

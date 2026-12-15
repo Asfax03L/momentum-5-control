@@ -148,7 +148,7 @@ An accessibility problem is a bug: please report it (section 8).
 
 Settings > backup: export scenes, presets, shortcuts, panel and appearance
 to a JSON file, then review it before importing it on another PC. The
-battery history is only included on request. No hearing profile and no
+battery history is only included on request. The backup includes scene rules with the network and program names you entered. Review these before sharing the file. No hearing profile and no
 device identifier is exported.
 
 ## 8. Report a problem

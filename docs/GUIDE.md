@@ -160,7 +160,7 @@ Une gêne d'accessibilité est un bogue : la signaler (section 8).
 Paramètres > sauvegarde : exporter les scènes, préréglages, raccourcis,
 panneau et apparence dans un fichier JSON, puis l'examiner avant de
 l'importer sur un autre PC. L'historique de batterie n'est inclus que sur
-demande. Aucun profil auditif ni identifiant d'appareil n'est exporté.
+demande. La sauvegarde contient le texte des règles des scènes, y compris les noms des réseaux et des programmes saisis. Vérifiez-les avant de partager le fichier. Aucun profil auditif ni identifiant d'appareil n'est exporté.
 
 ## 8. Signaler un problème
 

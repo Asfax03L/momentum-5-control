@@ -13,6 +13,7 @@ import sys
 import tempfile
 import types
 import unittest
+from unittest.mock import AsyncMock, Mock, patch
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 FAUX_CTL = """#!/bin/sh
@@ -28,7 +29,9 @@ esac
 
 class Backend(unittest.TestCase):
     def setUp(self):
-        self.home = tempfile.mkdtemp()
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.home = temp.name
         os.makedirs(os.path.join(self.home, ".local", "bin"))
         ctl = os.path.join(self.home, ".local", "bin", "ctl")
         with open(ctl, "w", encoding="utf-8") as f:
@@ -44,7 +47,25 @@ class Backend(unittest.TestCase):
         importlib.reload(self.main)
         self.plugin = self.main.Plugin()
         self.avertissements = avertissements
-        os.environ["HOME"] = self.home
+        self.enterContext(patch.dict(os.environ, HOME=self.home))
+        if os.name == "nt":
+            # Même contrat JSON que le faux ctl POSIX, sans shell sur Windows.
+            fake = """
+import json, sys, os
+args = " ".join(sys.argv[1:])
+with open(os.path.join(os.environ["HOME"], "arguments.txt"), "a", encoding="utf-8") as f:
+    print(args, file=f)
+result = {"version":1,"ok":True}
+if args.endswith(" etat"):
+    result = {"version":1,"connecte":True,"batterie":80}
+elif args.endswith(" scenes"):
+    result = {"version":1,"scenes":["Transport","Travail"]}
+elif args.endswith("scene Inconnue"):
+    result = {"version":1,"ok":False,"erreur":"scène inconnue : Inconnue"}
+print(json.dumps(result))
+sys.exit(0 if result.get("ok", True) else 1)
+"""
+            self.enterContext(patch.object(self.main, "_ctl", side_effect=lambda: [sys.executable, "-c", fake] if os.path.exists(ctl) else None))
 
     def arguments(self):
         chemin = os.path.join(self.home, "arguments.txt")
@@ -77,6 +98,7 @@ class Backend(unittest.TestCase):
             ("mode", "personnalise"),
             ("niveau", 101),
             ("niveau", "50"),
+            ("niveau", True),
             ("nom", "Casque"),
             ("scene", " "),
             ("reinitialiser", None),
@@ -91,9 +113,31 @@ class Backend(unittest.TestCase):
         self.assertEqual(r["erreur"], "scène inconnue : Inconnue")
         self.assertEqual(len(self.avertissements), 1)
 
+    def test_echecs_et_journaux(self):
+        for out, code in [(b"", 0), (b"{", 0), (b"[]", 0), (b'{"version":1}', 0),
+                          (b'{"version":1,"ok":true}', 1), (b'{"ok":false,"erreur":"Test/Prive"}', 1)]:
+            proc = Mock(returncode=code, communicate=AsyncMock(return_value=(out, None)))
+            with patch.object(asyncio, "create_subprocess_exec", AsyncMock(return_value=proc)):
+                self.assertFalse(self.run_async(self.plugin.appliquer("scene", "Test/Prive"))["ok"])
+        self.assertNotIn("Prive", str(self.avertissements))
+        with patch.object(self.main.decky.logger, "info") as info:
+            self.run_async(self.plugin._main())
+            self.assertNotIn(self.home, str(info.call_args))
+
+    def test_delai_et_lancement(self):
+        proc = Mock(communicate=AsyncMock(side_effect=[asyncio.TimeoutError(), (b"", None)]))
+        with patch.object(asyncio, "create_subprocess_exec", AsyncMock(return_value=proc)) as launch:
+            result = self.run_async(self.plugin.appliquer("scene", "Test"))
+            self.assertIn("inconnu", result["erreur"])
+            launch.assert_awaited_once()
+            proc.kill.assert_called_once()
+            self.assertEqual(proc.communicate.await_count, 2)
+        with patch.object(asyncio, "create_subprocess_exec", AsyncMock(side_effect=OSError())):
+            self.assertFalse(self.run_async(self.plugin.etat())["ok"])
+
     def test_sans_installation(self):
         os.remove(os.path.join(self.home, ".local", "bin", "ctl"))
-        self.main.shutil.which = lambda _name: None
+        self.enterContext(patch.object(self.main.shutil, "which", return_value=None))
         if os.access("/usr/bin/ctl", os.X_OK):
             self.skipTest("ctl installé sur ce système")
         r = self.run_async(self.plugin.etat())
