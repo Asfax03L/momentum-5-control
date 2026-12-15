@@ -813,7 +813,7 @@ mod app {
         };
         // Codes de sortie : 0 confirmé, 1 refusé ou annulé, 2 non appliqué,
         // 3 résultat inconnu (voir `tracker::exit_code`).
-        let result = if is_scene && args.json {
+        let result = if is_scene {
             wait_scene(
                 &rx,
                 id,
@@ -954,18 +954,22 @@ mod app {
                     eq = Some(value);
                     state = None;
                 }
-                Event::State(value) if eq.is_some() || result.is_some() => state = Some(value),
+                Event::State(value) if eq.is_some() => state = Some(value),
+                Event::State(_) if result.is_some() => return None,
                 Event::Done {
                     id: done,
                     outcome,
                     details,
                 } if done == id => {
+                    if outcome.is_success() && outcome != Outcome::Applied {
+                        return None;
+                    }
                     if !matches!(outcome, Outcome::Applied | Outcome::NotApplied(_)) {
                         return Some((outcome, details));
                     }
                     // Seul le service historique peut encore produire une
                     // relecture. Ne jamais repartir sur un délai de scène.
-                    deadline = deadline.min(std::time::Instant::now() + DAEMON_REPLY);
+                    deadline = deadline.min(std::time::Instant::now() + Duration::from_secs(2));
                     result = Some((outcome, details));
                 }
                 Event::Done { .. } => {
@@ -994,6 +998,51 @@ mod app {
                 output.readback.equalizer = eq;
                 return result;
             }
+        }
+    }
+
+    #[test]
+    fn scene_requires_its_own_complete_readback() {
+        use momentum_client::{Event, Outcome};
+        let done = |id, outcome| Event::Done {
+            id,
+            outcome,
+            details: None,
+        };
+        let eq = Event::Equalizer(EqState::default());
+        let state = Event::State(HeadsetState::default());
+        for events in [
+            vec![done(7, Outcome::Applied), state.clone()],
+            vec![eq.clone(), state.clone(), done(7, Outcome::Acknowledged)],
+            vec![
+                eq.clone(),
+                state.clone(),
+                done(8, Outcome::Applied),
+                done(7, Outcome::Applied),
+            ],
+            vec![
+                done(7, Outcome::Applied),
+                done(8, Outcome::Applied),
+                eq,
+                state,
+            ],
+        ] {
+            let (tx, rx) = std::sync::mpsc::channel();
+            for e in events {
+                tx.send(e).unwrap();
+            }
+            drop(tx);
+            let mut out = Output::new(true);
+            let result = wait_scene(
+                &rx,
+                7,
+                Duration::from_secs(1),
+                1,
+                || panic!("preuve insuffisante"),
+                &mut out,
+            );
+            assert!(result.is_none());
+            assert!(out.readback.state.is_none());
         }
     }
 
@@ -1380,6 +1429,33 @@ mod app {
         run_direct(args, output, &mut headset)
     }
 
+    pub(super) fn finish_direct_scene(
+        output: &mut Output,
+        scene: &scenes::Scene,
+        presets: &[momentum_core::presets::Preset],
+        report: &scenes::SceneReport,
+        read: Option<(HeadsetState, Option<EqState>)>,
+    ) -> anyhow::Result<()> {
+        let outcome = report.conclude(
+            scene,
+            presets,
+            read.as_ref().map(|(s, eq)| (s, eq.as_ref())),
+        );
+        if let Some((state, eq)) = read {
+            print_state(output, &state);
+            output.readback.equalizer = eq;
+        }
+        let details = report.for_display(&outcome).details();
+        output.message(format_args!("{details}"));
+        output.details = Some(details);
+        output.outcome = Some(outcome.describe());
+        output.exit_code = momentum_client::tracker::exit_code(Some(&outcome)) as u8;
+        if !outcome.is_success() {
+            bail!("{}", outcome.describe());
+        }
+        Ok(())
+    }
+
     /// Même séquence d'échanges en mode texte et JSON, testable sur transport simulé.
     pub(super) fn run_direct<T: Transport>(
         args: &Args,
@@ -1410,7 +1486,7 @@ mod app {
                     bail!("scène « {nom} » introuvable (voir ctl scenes)");
                 };
                 let presets = paths::scene_presets();
-                let mut report = scenes::apply_scene(headset, scene, &presets);
+                let report = scenes::apply_scene(headset, scene, &presets);
                 let read = (|| -> anyhow::Result<_> {
                     if headset.client().is_desynchronized() {
                         bail!("échange interrompu pendant la scène");
@@ -1420,22 +1496,7 @@ mod app {
                         .transpose()?;
                     Ok((headset.read_state()?, eq))
                 })();
-                let outcome = report.conclude(
-                    scene,
-                    &presets,
-                    read.as_ref().ok().map(|(state, eq)| (state, eq.as_ref())),
-                );
-                if let Ok((state, eq)) = read {
-                    print_state(output, &state);
-                    output.readback.equalizer = eq;
-                }
-                output.details = Some(report.details());
-                output.outcome = Some(outcome.describe());
-                output.exit_code = momentum_client::tracker::exit_code(Some(&outcome)) as u8;
-                output.message(format_args!("{}", report.details()));
-                if !outcome.is_success() {
-                    bail!("{}", outcome.describe());
-                }
+                finish_direct_scene(output, scene, &presets, &report, read.ok())?;
             }
             Command::ExporterProfil { ref fichier } => {
                 use std::io::Write;

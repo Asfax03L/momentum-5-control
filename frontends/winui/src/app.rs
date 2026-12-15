@@ -233,7 +233,11 @@ impl Requests {
         match incoming {
             Incoming::Submitted(id) => self.0.submitted(*id),
             Incoming::Rejected(reason) => Some(self.0.rejected(reason)),
-            Incoming::Event(Event::Done { id, outcome, .. }) => self.0.done(*id, outcome),
+            Incoming::Event(Event::Done {
+                id,
+                outcome,
+                details,
+            }) => self.0.done_with_details(*id, outcome, details.as_deref()),
             Incoming::Error(_) => {
                 self.0.reset();
                 None
@@ -993,7 +997,6 @@ impl Root {
                             momentum_client::menu::command_for(&MenuAction::Scene(name.clone()), &s)
                         })
                 {
-                    self.scene_result = Some((trf("Scène « {} » en cours…", &[&name]), true));
                     self.send(command);
                 }
             }
@@ -1101,7 +1104,12 @@ impl Root {
         let session = if reconnect { 0 } else { self.snapshot.session };
         if self.commands.send((command.clone(), session)).is_ok() {
             self.slider_edits.submitted(&command);
-            self.requests.sent();
+            if let Command::ApplyScene(name) = &command {
+                self.requests.0.sent_scene();
+                self.scene_result = Some((trf("Scène « {} » en cours…", &[name]), false));
+            } else {
+                self.requests.sent();
+            }
             self.busy = true;
             self.snapshot.problem = None;
             return true;
@@ -1366,6 +1374,9 @@ impl Component for Root {
                     self.note_incident(failure.clone());
                     self.snapshot.problem = Some(failure);
                 }
+                if let Some(result) = self.requests.0.take_scene_result() {
+                    self.scene_result = Some(result);
+                }
                 if let Some(notice) = self.requests.0.take_notice() {
                     self.reconnect_notice = Some(notice);
                 }
@@ -1385,9 +1396,7 @@ impl Component for Root {
                             Event::Refused(r) => {
                                 self.note_incident(trf("réglage refusé : {}", &[&r]))
                             }
-                            Event::SceneApplied(report) => {
-                                self.scene_result = Some((report.details(), report.is_complete()));
-                            }
+
                             Event::Exported(result) => {
                                 self.eq_notice = Some(match result {
                                     Ok(path) => trf(
@@ -1431,7 +1440,6 @@ impl Component for Root {
             }
             Msg::ApplyScene(i) => {
                 if let Some(name) = self.scenes.get(i).map(|s| s.name.clone()) {
-                    self.scene_result = Some((trf("Scène « {} » en cours…", &[&name]), true));
                     self.send(Command::ApplyScene(name));
                 }
             }
@@ -3822,7 +3830,9 @@ impl Root {
             InfoBar::new()
                 .is_open(!result.is_empty())
                 .is_closable(false)
-                .severity(if ok {
+                .severity(if self.requests.0.scene_pending() {
+                    InfoBarSeverity::Informational
+                } else if ok {
                     InfoBarSeverity::Success
                 } else {
                     InfoBarSeverity::Warning

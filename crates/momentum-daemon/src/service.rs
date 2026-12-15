@@ -267,7 +267,9 @@ fn to_api(event: WorkerEvent, shared: &mut Shared) -> Event {
         WorkerEvent::Exported(r) => Event::Exported(r),
         WorkerEvent::Lost(reason) => Event::Lost(reason),
         WorkerEvent::Refused(reason) => Event::Refused(reason),
-        WorkerEvent::SceneApplied(_, report) => Event::SceneApplied(report),
+        WorkerEvent::SceneApplied(_, report, outcome) => {
+            Event::SceneApplied(report.for_display(&outcome))
+        }
         WorkerEvent::Done {
             id,
             outcome,
@@ -522,23 +524,29 @@ pub fn pump(
                     note(&mut sh, journal::Event::Refused(reason.clone()));
                 }
             }
-            WorkerEvent::SceneApplied(id, report) => {
+            WorkerEvent::SceneApplied(id, report, outcome) => {
                 if let Ok(mut sh) = shared.lock() {
                     let automatic = sh.auto_scenes.contains(id);
-                    note(
-                        &mut sh,
+                    let name = report.scene.clone();
+                    let confirmed = matches!(outcome, Outcome::Applied);
+                    let entry = if matches!(outcome, Outcome::Unknown(_))
+                        || (!confirmed && report.is_complete())
+                    {
+                        journal::Event::UnconfirmedScene { name, automatic }
+                    } else {
                         journal::Event::Scene {
-                            name: report.scene.clone(),
+                            name,
                             automatic,
-                            complete: report.is_complete(),
-                        },
-                    );
-                    if automatic && !report.is_complete() {
+                            complete: confirmed,
+                        }
+                    };
+                    note(&mut sh, entry);
+                    if automatic && !confirmed {
                         drop(sh);
                         toast(
                             Some(Alert {
                                 title: tr("Scène automatique incomplète").to_string(),
-                                body: report.summary(),
+                                body: report.for_display(outcome).summary(),
                             }),
                             |_| true,
                         );
@@ -611,6 +619,7 @@ mod tests {
                         failed: None,
                         skipped: vec![],
                     },
+                    Outcome::Applied,
                 ))
                 .unwrap();
                 Outcome::Applied

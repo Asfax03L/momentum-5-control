@@ -165,7 +165,7 @@ pub enum WorkerEvent {
     /// Réglage refusé par le casque ; la connexion reste ouverte.
     Refused(String),
     /// Scène appliquée, en tout ou en partie.
-    SceneApplied(u64, SceneReport),
+    SceneApplied(u64, SceneReport, Outcome),
     /// Résultat de la demande `id` (un seul par demande suivie) ;
     /// `details` : compte rendu d'une scène, fichier d'un export.
     Done {
@@ -370,6 +370,49 @@ fn connect() -> Result<Found, String> {
     ))
 }
 
+/// La relecture d'une scène doit précéder toute demande suivante.
+fn next_batch(
+    commands: &Receiver<Job>,
+    generation: u64,
+    state: &HeadsetState,
+    notify: &impl Fn(WorkerEvent),
+) -> Option<Vec<Job>> {
+    let mut pending = Vec::new();
+    loop {
+        match commands.try_recv() {
+            Ok(Job {
+                command: WorkerCommand::Quit,
+                ..
+            })
+            | Err(TryRecvError::Disconnected) => {
+                return None;
+            }
+            Ok(Job {
+                command: WorkerCommand::Query(reply),
+                ..
+            }) => {
+                let _ = reply.send(*state);
+            }
+            Ok(job) if for_other_session(&job, generation) => finish(
+                notify,
+                job.id,
+                Outcome::Cancelled(tr("demande faite pour une connexion précédente").to_string()),
+                None,
+            ),
+            Ok(job) => {
+                // Aucune commande ultérieure ne doit masquer le résultat de la scène.
+                let end = matches!(job.command, WorkerCommand::ApplyScene { .. });
+                pending.push(job);
+                if end {
+                    break;
+                }
+            }
+            Err(TryRecvError::Empty) => break,
+        }
+    }
+    Some(pending)
+}
+
 fn session<T: Transport>(
     mut headset: Headset<T>,
     generation: u64,
@@ -410,41 +453,9 @@ fn session<T: Transport>(
         // Toutes les commandes en attente d'un coup : si l'utilisateur en a
         // empilé plusieurs (curseur au clavier, clics rapides), seule la
         // dernière valeur de chaque réglage part vers le casque.
-        let mut pending = Vec::new();
-        loop {
-            match commands.try_recv() {
-                Ok(Job {
-                    command: WorkerCommand::Quit,
-                    ..
-                })
-                | Err(TryRecvError::Disconnected) => {
-                    return SessionEnd::Quit;
-                }
-                Ok(Job {
-                    command: WorkerCommand::Query(reply),
-                    ..
-                }) => {
-                    let _ = reply.send(state);
-                }
-                Ok(job) if for_other_session(&job, generation) => finish(
-                    notify,
-                    job.id,
-                    Outcome::Cancelled(
-                        tr("demande faite pour une connexion précédente").to_string(),
-                    ),
-                    None,
-                ),
-                Ok(job) => {
-                    // Aucune commande ultérieure ne doit masquer le résultat de la scène.
-                    let end = matches!(job.command, WorkerCommand::ApplyScene { .. });
-                    pending.push(job);
-                    if end {
-                        break;
-                    }
-                }
-                Err(TryRecvError::Empty) => break,
-            }
-        }
+        let Some(pending) = next_batch(commands, generation, &state, notify) else {
+            return SessionEnd::Quit;
+        };
         if !pending.is_empty() {
             let (batch, superseded) = coalesce(pending);
             for job in superseded {
@@ -668,16 +679,17 @@ fn finish_all(
         id,
         scene,
         presets,
-        mut report,
+        report,
         reply,
     } in done
     {
         let outcome = report.conclude(&scene, &presets, read.map(|(state, eq)| (state, Some(eq))));
+        let display = report.for_display(&outcome);
         if let Some(reply) = reply {
-            let _ = reply.send(report.clone());
+            let _ = reply.send(display.clone());
         }
-        let details = report.details();
-        notify(WorkerEvent::SceneApplied(id, report));
+        let details = display.details();
+        notify(WorkerEvent::SceneApplied(id, report, outcome.clone()));
         finish(notify, id, outcome, Some(details));
     }
 }
@@ -1415,6 +1427,88 @@ mod tests {
     }
 
     #[test]
+    fn scenes_are_read_separately_and_a_loss_cancels_the_next_request() {
+        let (tx, rx) = std::sync::mpsc::channel();
+        let state = HeadsetState::default();
+        for id in 1..=3 {
+            tx.send(Job {
+                id,
+                session: 7,
+                command: WorkerCommand::ApplyScene {
+                    scene: Scene {
+                        anti_wind: Some(id == 1),
+                        ..Scene::default()
+                    },
+                    presets: vec![],
+                    reply: None,
+                },
+            })
+            .unwrap();
+        }
+        let events = std::cell::RefCell::new(Vec::new());
+        let notify = |e| events.borrow_mut().push(e);
+        let first = next_batch(&rx, 7, &state, &notify).unwrap();
+        assert_eq!(first.len(), 1);
+        assert_eq!(first[0].id, 1);
+        let mock = MockTransport::new().expect(&frame(0x1A00, &[1, 1]), &frame(0x1B00, &[]));
+        let mut headset = Headset::validated_for_tests(mock, Duration::from_millis(20));
+        let mut reports = Vec::new();
+        assert!(
+            run_batch(
+                &mut headset,
+                first,
+                &state,
+                &mut eq([0; 8]),
+                &[],
+                &notify,
+                &mut reports
+            )
+            .is_ok()
+        );
+        assert!(events.borrow().is_empty());
+        let mut read = state;
+        read.noise.anti_wind = true;
+        finish_all(&notify, reports, Some((&read, &eq([0; 8]))));
+        let second = next_batch(&rx, 7, &read, &notify).unwrap();
+        assert_eq!(second.len(), 1);
+        assert_eq!(second[0].id, 2);
+        let result = run_batch(
+            &mut headset,
+            second,
+            &read,
+            &mut eq([0; 8]),
+            &[],
+            &notify,
+            &mut Vec::new(),
+        );
+        assert!(matches!(result, Err(SessionEnd::Lost(_))));
+        assert_eq!(headset.client().transport().sent().len(), 2);
+        cancel_pending(&rx, &notify, "perte simulée");
+        assert!(matches!(
+            events.borrow().as_slice(),
+            [
+                WorkerEvent::SceneApplied(1, _, Outcome::Applied),
+                WorkerEvent::Done {
+                    id: 1,
+                    outcome: Outcome::Applied,
+                    ..
+                },
+                WorkerEvent::SceneApplied(2, _, Outcome::Unknown(_)),
+                WorkerEvent::Done {
+                    id: 2,
+                    outcome: Outcome::Unknown(_),
+                    ..
+                },
+                WorkerEvent::Done {
+                    id: 3,
+                    outcome: Outcome::Cancelled(_),
+                    ..
+                }
+            ]
+        ));
+    }
+
+    #[test]
     fn a_scene_result_waits_for_the_read_back() {
         // Le `Done` d'une scène part après la relecture de fin de lot, comme
         // celui des autres réglages : run_batch le met de côté.
@@ -1473,7 +1567,7 @@ mod tests {
             );
             let events = events.borrow();
             let [
-                WorkerEvent::SceneApplied(id, report),
+                WorkerEvent::SceneApplied(id, report, verdict),
                 WorkerEvent::Done {
                     id: done, outcome, ..
                 },
@@ -1482,7 +1576,9 @@ mod tests {
                 panic!("résultat manquant ou double")
             };
             assert_eq!(id, done);
-            assert_eq!(report.is_complete(), expected == 0);
+            assert!(report.is_complete());
+            assert_eq!(outcome, verdict);
+            assert_eq!(report.for_display(outcome).is_complete(), expected == 0);
             assert!(matches!(
                 (expected, outcome),
                 (0, Outcome::Applied) | (2, Outcome::NotApplied(_)) | (3, Outcome::Unknown(_))

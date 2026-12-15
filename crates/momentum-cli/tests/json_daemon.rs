@@ -408,6 +408,21 @@ fn scene_attend_la_relecture_et_acquittement_ne_fabrique_pas_un_etat() {
     assert!(output.status.success(), "{output:?}");
     assert_eq!(value["etat"]["batterie"], 71);
     assert_eq!(value["etat"]["bruit"]["niveau"], 42);
+    assert_eq!(
+        value["etat"]["egaliseur"]["gains_dixiemes_db"],
+        json!(vec![0; 8])
+    );
+    for (outcome, code) in [
+        (Outcome::NotApplied("divergence".into()), 2),
+        (Outcome::Unknown("perte".into()), 3),
+        (Outcome::Acknowledged, 3),
+    ] {
+        bus.data.lock().unwrap().outcome = outcome;
+        let output = bus.ctl(&["--json", "scene", "Travail"]);
+        assert_eq!(output.status.code(), Some(code));
+        assert_eq!(one_object(&output)["ok"], false);
+    }
+    assert_eq!(bus.data.lock().unwrap().commands.len(), 4);
     bus.data.lock().unwrap().outcome = Outcome::Acknowledged;
     let output = bus.ctl(&["--json", "connecter", "1"]);
     let value = one_object(&output);

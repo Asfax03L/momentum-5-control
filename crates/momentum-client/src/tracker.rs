@@ -19,7 +19,12 @@ pub struct Tracker {
     notice: Option<String>,
     /// Résultats arrivés avant leur numéro (le casque peut répondre avant
     /// que le fil d'envoi ne transmette le numéro).
-    early: Vec<(u64, Outcome)>,
+    early: Vec<(u64, Outcome, Option<String>)>,
+    // Les soumissions d'une fenêtre passent par une seule file FIFO.
+    // Seule la dernière scène demandée peut modifier son bandeau.
+    scene_position: Option<usize>,
+    scene_id: Option<u64>,
+    scene_result: Option<(String, bool)>,
     overflow: bool,
 }
 
@@ -37,6 +42,37 @@ impl Tracker {
         self.in_flight += 1;
     }
 
+    pub fn sent_scene(&mut self) {
+        self.sent();
+        self.scene_position = Some(self.in_flight);
+        self.scene_id = None;
+        self.scene_result = None;
+    }
+
+    pub fn scene_pending(&self) -> bool {
+        self.scene_position.is_some() || self.scene_id.is_some()
+    }
+
+    pub fn take_scene_result(&mut self) -> Option<(String, bool)> {
+        self.scene_result.take()
+    }
+
+    fn advance(&mut self, id: Option<u64>) -> bool {
+        self.in_flight = self.in_flight.saturating_sub(1);
+        match self.scene_position {
+            Some(1) => {
+                self.scene_position = None;
+                self.scene_id = id;
+                true
+            }
+            Some(n) => {
+                self.scene_position = Some(n - 1);
+                false
+            }
+            None => false,
+        }
+    }
+
     /// Une demande attend encore son numéro ou son résultat.
     pub fn busy(&self) -> bool {
         self.in_flight > 0 || !self.pending.is_empty()
@@ -45,15 +81,19 @@ impl Tracker {
     /// Numéro rendu par le service ; `Some` : message d'échec si le
     /// résultat était déjà arrivé et n'est pas un succès.
     pub fn submitted(&mut self, id: u64) -> Option<String> {
-        self.in_flight = self.in_flight.saturating_sub(1);
-        if let Some(i) = self.early.iter().position(|(e, _)| *e == id) {
-            let (_, outcome) = self.early.remove(i);
-            return self.result(&outcome);
+        let scene = self.advance(Some(id));
+        if let Some(i) = self.early.iter().position(|(e, _, _)| *e == id) {
+            let (_, outcome, details) = self.early.remove(i);
+            return self.result(id, &outcome, details.as_deref());
         }
         if self.overflow {
-            return Some(
-                Outcome::Unknown("résultat précoce perdu, relire l'état".into()).describe(),
-            );
+            let message =
+                Outcome::Unknown("résultat précoce perdu, relire l'état".into()).describe();
+            if scene {
+                self.scene_id = None;
+                self.scene_result = Some((message.clone(), false));
+            }
+            return Some(message);
         }
         self.pending.push(id);
         None
@@ -61,19 +101,31 @@ impl Tracker {
 
     /// Demande refusée tout de suite par le service : message à montrer.
     pub fn rejected(&mut self, reason: &str) -> String {
-        self.in_flight = self.in_flight.saturating_sub(1);
+        if self.advance(None) {
+            self.scene_result = Some((reason.to_owned(), false));
+        }
         format!("refusé : {reason}")
     }
 
     /// Résultat publié par le service ; `Some` : message d'échec quand la
     /// demande est à cette interface et n'a pas abouti.
     pub fn done(&mut self, id: u64, outcome: &Outcome) -> Option<String> {
+        self.done_with_details(id, outcome, None)
+    }
+
+    pub fn done_with_details(
+        &mut self,
+        id: u64,
+        outcome: &Outcome,
+        details: Option<&str>,
+    ) -> Option<String> {
         if let Some(i) = self.pending.iter().position(|p| *p == id) {
             self.pending.remove(i);
-            return self.result(outcome);
+            return self.result(id, outcome, details);
         }
         if self.in_flight > 0 {
-            self.early.push((id, outcome.clone()));
+            self.early
+                .push((id, outcome.clone(), details.map(str::to_owned)));
             let excess = self.early.len().saturating_sub(EARLY_MAX);
             self.overflow |= excess > 0;
             self.early.drain(..excess);
@@ -81,7 +133,24 @@ impl Tracker {
         None
     }
 
-    fn result(&mut self, outcome: &Outcome) -> Option<String> {
+    fn result(&mut self, id: u64, outcome: &Outcome, details: Option<&str>) -> Option<String> {
+        if self.scene_id == Some(id) {
+            self.scene_id = None;
+            let confirmed = matches!(outcome, Outcome::Applied);
+            let text = if !confirmed && outcome.is_success() {
+                Outcome::Unknown(momentum_core::i18n::tr("Relecture incomplète").into()).describe()
+            } else if confirmed {
+                details
+                    .map(str::to_owned)
+                    .unwrap_or_else(|| outcome.describe())
+            } else if let Some(detail) = details {
+                format!("{}\n{detail}", outcome.describe())
+            } else {
+                outcome.describe()
+            };
+            self.scene_result = Some((text.clone(), confirmed));
+            return (!confirmed).then_some(text);
+        }
         if let Outcome::SystemRequested(message) = outcome {
             self.notice = Some(message.clone());
         }
@@ -95,7 +164,17 @@ impl Tracker {
 
     /// Service perdu : les résultats attendus n'arriveront pas.
     pub fn reset(&mut self) {
+        let interrupted = self.scene_pending();
         *self = Self::default();
+        if interrupted {
+            self.scene_result = Some((
+                Outcome::Unknown(
+                    momentum_core::i18n::tr("connexion perdue avant la relecture").into(),
+                )
+                .describe(),
+                false,
+            ));
+        }
     }
 }
 
@@ -146,6 +225,42 @@ fn failure(outcome: &Outcome) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_the_last_local_scene_controls_the_banner() {
+        for early in [true, false] {
+            let mut t = Tracker::default();
+            t.sent();
+            t.sent_scene();
+            t.submitted(1);
+            let lost = Outcome::Unknown("perte simulée".into());
+            if early {
+                t.done_with_details(7, &lost, Some("Test"));
+            }
+            t.submitted(7);
+            if !early {
+                t.done_with_details(7, &lost, Some("Test"));
+            }
+            t.done_with_details(99, &Outcome::Applied, Some("Autre fenêtre"));
+            let (message, ok) = t.take_scene_result().unwrap();
+            assert!(!ok && message.contains("Test"));
+            assert!(!t.scene_pending());
+            t.sent_scene();
+            t.sent_scene();
+            t.submitted(8);
+            t.submitted(9);
+            t.done(8, &Outcome::Applied);
+            assert!(t.scene_pending() && t.take_scene_result().is_none());
+            t.done(9, &Outcome::Acknowledged);
+            assert!(!t.take_scene_result().unwrap().1);
+            t.sent_scene();
+            t.rejected("refus");
+            assert!(!t.take_scene_result().unwrap().1);
+            t.sent_scene();
+            t.reset();
+            assert!(!t.take_scene_result().unwrap().1);
+        }
+    }
 
     #[test]
     fn system_notice_is_matched_even_when_done_precedes_the_number() {

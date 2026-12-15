@@ -983,6 +983,18 @@ Could not confirm pause on all players
 Scène « {} » non confirmée : {}
 Scene “{}” not confirmed: {}
 
+Scène « {} » non confirmée (automatique)
+Scene “{}” not confirmed (automatic)
+
+Scène « {} » non confirmée
+Scene “{}” not confirmed
+
+Scène « {} » appliquée.
+Scene “{}” applied.
+
+Scène « {} » appliquée en partie : {} sur {} réglages, échec sur « {} » ({}).
+Scene “{}” partially applied: {} of {} settings, failure at “{}” ({}).
+
 Relecture finale
 Final readback
 

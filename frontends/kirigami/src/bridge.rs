@@ -153,6 +153,7 @@ pub mod qobject {
         #[qproperty(QStringList, scene_auto_choices)]
         #[qproperty(QString, scene_result)]
         #[qproperty(bool, scene_result_ok)]
+        #[qproperty(bool, scene_pending)]
         #[qproperty(QString, scenes_url)]
         // Historique de la batterie (fichier tenu par le service).
         #[qproperty(QStringList, battery_spans)]
@@ -686,6 +687,7 @@ pub struct HeadsetRust {
     scene_form: viewmodel::SceneForm,
     scene_result: QString,
     scene_result_ok: bool,
+    scene_pending: bool,
     scenes_url: QString,
     battery_spans: QStringList,
     battery_span: i32,
@@ -895,7 +897,8 @@ impl Default for HeadsetRust {
             scene_editor: SceneEditor::default(),
             scene_form: viewmodel::SceneForm::default(),
             scene_result: QString::default(),
-            scene_result_ok: true,
+            scene_result_ok: false,
+            scene_pending: false,
             scenes_url: paths::scenes_file()
                 .map(|p| QString::from(format!("file://{}", p.display()).as_str()))
                 .unwrap_or_default(),
@@ -1209,7 +1212,16 @@ impl qobject::Headset {
             self.as_mut().rust_mut().slider_edits.discard_bands();
         }
         self.as_mut().rust_mut().slider_edits.submitted(&command);
-        self.as_mut().rust_mut().requests.sent();
+        if let Command::ApplyScene(name) = &command {
+            self.as_mut().rust_mut().requests.sent_scene();
+            self.as_mut().set_scene_pending(true);
+            self.as_mut().set_scene_result_ok(false);
+            self.as_mut().set_scene_result(QString::from(
+                trf("Scène « {} » en cours…", &[name]).as_str(),
+            ));
+        } else {
+            self.as_mut().rust_mut().requests.sent();
+        }
         self.as_mut().rust_mut().snapshot.problem = None;
         self.as_mut().set_busy(true);
         self.refresh();
@@ -1232,6 +1244,11 @@ impl qobject::Headset {
 
     /// Montre l'échec d'une demande et met à jour l'attente.
     fn finish_request(mut self: Pin<&mut Self>, failure: Option<String>) {
+        if let Some((text, ok)) = self.as_mut().rust_mut().requests.take_scene_result() {
+            self.as_mut().set_scene_result(QString::from(text.as_str()));
+            self.as_mut().set_scene_result_ok(ok);
+            self.as_mut().set_scene_pending(false);
+        }
         if let Some(notice) = self.as_mut().rust_mut().requests.take_notice() {
             self.as_mut()
                 .set_reconnect_notice(QString::from(notice.as_str()));
@@ -1269,9 +1286,18 @@ impl qobject::Headset {
             self.as_mut().rust_mut().pipewire_audio = None;
             self.as_mut().rust_mut().pipewire_at = None;
         }
-        if let Event::Done { id, outcome, .. } = &event {
+        if let Event::Done {
+            id,
+            outcome,
+            details,
+        } = &event
+        {
             self.as_mut().rust_mut().guided_eq.done(*id, outcome);
-            let failure = self.as_mut().rust_mut().requests.done(*id, outcome);
+            let failure = self.as_mut().rust_mut().requests.done_with_details(
+                *id,
+                outcome,
+                details.as_deref(),
+            );
             self.as_mut().finish_request(failure);
         }
         self.as_mut().rust_mut().note_reading_times(&event);
@@ -1288,11 +1314,7 @@ impl qobject::Headset {
                     .rust_mut()
                     .note_incident(trf("réglage refusé : {}", &[&reason]));
             }
-            Event::SceneApplied(report) => {
-                self.as_mut()
-                    .set_scene_result(QString::from(report.details().as_str()));
-                self.as_mut().set_scene_result_ok(report.is_complete());
-            }
+
             Event::Exported(result) => {
                 let text = match result {
                     Ok(path) => trf(
@@ -1449,7 +1471,7 @@ impl qobject::Headset {
         self.as_mut().rust_mut().pipewire_at = None;
         self.as_mut().rust_mut().service_error = Some(reason);
         self.as_mut().rust_mut().requests.reset();
-        self.as_mut().set_busy(false);
+        self.as_mut().finish_request(None);
         self.refresh();
     }
 
@@ -2176,10 +2198,6 @@ impl qobject::Headset {
         else {
             return;
         };
-        self.as_mut().set_scene_result(QString::from(
-            trf("Scène « {} » en cours…", &[&name]).as_str(),
-        ));
-        self.as_mut().set_scene_result_ok(true);
         self.send(Command::ApplyScene(name));
     }
 

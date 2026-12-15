@@ -747,13 +747,13 @@ pub fn compare_scene(
 impl SceneReport {
     /// À appeler une seule fois après la dernière étape, avant toute annonce.
     pub fn conclude(
-        &mut self,
+        &self,
         scene: &Scene,
         presets: &[Preset],
         read: Option<(&HeadsetState, Option<&EqState>)>,
     ) -> crate::request::Outcome {
         use crate::request::Outcome;
-        let outcome = if read.is_none() {
+        if read.is_none() {
             Outcome::Unknown(tr("connexion perdue avant la relecture").into())
         } else if !self.is_complete() {
             Outcome::NotApplied(tr("scène appliquée en partie").into())
@@ -765,12 +765,19 @@ impl SceneReport {
                 ),
                 None => Outcome::Unknown(tr("Relecture incomplète").into()),
             }
-        };
-        if let Outcome::NotApplied(reason) | Outcome::Unknown(reason) = &outcome {
-            self.failed
+        }
+    }
+
+    /// Copie destinée aux anciens clients. Le rapport d'acquittement reste intact.
+    pub fn for_display(&self, outcome: &crate::request::Outcome) -> Self {
+        use crate::request::Outcome;
+        let mut display = self.clone();
+        if let Outcome::NotApplied(reason) | Outcome::Unknown(reason) = outcome {
+            display
+                .failed
                 .get_or_insert_with(|| (tr("Relecture finale").into(), reason.clone()));
         }
-        outcome
+        display
     }
 
     /// Toutes les étapes ont été acquittées par le casque. Ce n'est pas une
@@ -782,15 +789,19 @@ impl SceneReport {
     /// Phrase courte pour une notification ou un bandeau.
     pub fn summary(&self) -> String {
         match &self.failed {
-            None => format!("Scène « {} » appliquée.", self.scene),
+            None => trf("Scène « {} » appliquée.", &[&self.scene]),
             Some((step, reason)) if step == tr("Relecture finale") => {
                 trf("Scène « {} » non confirmée : {}", &[&self.scene, reason])
             }
-            Some((step, reason)) => format!(
-                "Scène « {} » appliquée en partie : {} sur {} réglages, échec sur « {step} » ({reason}).",
-                self.scene,
-                self.applied.len(),
-                self.applied.len() + 1 + self.skipped.len(),
+            Some((step, reason)) => trf(
+                "Scène « {} » appliquée en partie : {} sur {} réglages, échec sur « {} » ({}).",
+                &[
+                    &self.scene,
+                    &self.applied.len(),
+                    &(self.applied.len() + 1 + self.skipped.len()),
+                    step,
+                    reason,
+                ],
             ),
         }
     }
