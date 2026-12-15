@@ -965,6 +965,30 @@ request made for a previous connection
 remplacée par une demande plus récente
 replaced by a more recent request
 
+Plusieurs courbes GraphicEQ
+Multiple GraphicEQ curves
+
+GraphicEQ et filtres actifs incompatibles
+Cannot combine GraphicEQ with active filters
+
+Gain AutoEq non fini
+Non-finite AutoEq gain
+
+Lecteurs occupés
+Media players busy
+
+Pause non confirmée pour tous les lecteurs
+Could not confirm pause on all players
+
+Scène « {} » non confirmée : {}
+Scene “{}” not confirmed: {}
+
+Relecture finale
+Final readback
+
+Relecture incomplète
+Incomplete readback
+
 connexion perdue avant la relecture
 connection lost before reading back
 

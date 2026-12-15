@@ -5,7 +5,7 @@
 //! Liste fermée : seuls les réglages ci-dessous, déjà validés sur le M5.
 //! Jamais : nom, multipoint, connexions, profil personnalisé, langue,
 //! priorité du mode audio, ni aucune autre commande. La première anomalie
-//! arrête la suite après une tentative de remise à la valeur d'origine.
+//! arrête la suite sans répéter d'écriture.
 
 use momentum_core::device::{AUTO_OFF_CHOICES, AudioMode, PromptMode, SIDETONE_LEVELS};
 use momentum_core::request::Outcome;
@@ -260,23 +260,54 @@ pub fn plan(essais: &[Essai], s: &Snapshot) -> Vec<Resultat> {
         .collect()
 }
 
-/// Écrit `value` puis vérifie la relecture.
-fn write_and_check(service: &mut impl Service, e: Essai, value: i32) -> Result<(), String> {
-    let session = service.snapshot()?.session;
-    let outcome = service.submit(&e.command(value), session)?;
-    if !outcome.is_success() {
-        return Err(outcome.describe());
+fn check_target(initial: &Snapshot, now: &Snapshot) -> Result<(), String> {
+    if initial.session == 0
+        || initial.session != now.session
+        || initial.headset_id != now.headset_id
+        || initial.device_name != now.device_name
+        || now.read_only.is_some()
+        || now.state.is_none()
+    {
+        return Err("connexion changée ou indisponible : essais interrompus".into());
     }
-    match e.read(&service.snapshot()?) {
-        Ok(read) if read == value => Ok(()),
-        Ok(read) => Err(format!("relu {read} au lieu de {value}")),
-        Err(reason) => Err(format!("relecture impossible : {reason}")),
-    }
+    Ok(())
 }
 
-/// Lance la suite ; s'arrête à la première anomalie, après une tentative
-/// de remise à la valeur d'origine.
+/// Un seul envoi, jamais de nouvelle tentative après une issue incertaine.
+fn write_and_check(
+    service: &mut impl Service,
+    initial: &Snapshot,
+    e: Essai,
+    expected: i32,
+    value: i32,
+) -> Result<i32, String> {
+    let before = service.snapshot()?;
+    check_target(initial, &before)?;
+    let current = e.read(&before)?;
+    if current != expected {
+        return Err("valeur modifiée entre deux lectures".into());
+    }
+    let outcome = service.submit(&e.command(value), initial.session)?;
+    if !matches!(outcome, Outcome::Applied | Outcome::AlreadySatisfied) {
+        return Err(outcome.describe());
+    }
+    let after = service.snapshot()?;
+    check_target(initial, &after)?;
+    e.read(&after)
+        .map_err(|reason| format!("relecture impossible : {reason}"))
+}
+
+/// Lance les essais sur la première connexion observée.
 pub fn run(service: &mut impl Service, essais: &[Essai]) -> Vec<Resultat> {
+    run_from(service, essais, None)
+}
+
+/// Conserve la connexion contrôlée par l'appelant, y compris avant le premier essai.
+pub fn run_from(
+    service: &mut impl Service,
+    essais: &[Essai],
+    mut target: Option<Snapshot>,
+) -> Vec<Resultat> {
     let mut out = Vec::new();
     let mut stopped = false;
     for &e in essais {
@@ -300,6 +331,13 @@ pub fn run(service: &mut impl Service, essais: &[Essai]) -> Vec<Resultat> {
                 continue;
             }
         };
+        let initial = target.get_or_insert_with(|| snapshot.clone());
+        if let Err(reason) = check_target(initial, &snapshot) {
+            r.statut = Statut::Echec(reason);
+            stopped = true;
+            out.push(r);
+            continue;
+        }
         let origin = match e.read(&snapshot) {
             Ok(v) => v,
             Err(reason) => {
@@ -311,22 +349,28 @@ pub fn run(service: &mut impl Service, essais: &[Essai]) -> Vec<Resultat> {
         let other = e.other(origin, &snapshot);
         r.origine = Some(origin);
         r.essai_valeur = Some(other);
-        let result = write_and_check(service, e, other)
-            .map_err(|why| format!("écriture de {other} : {why}"))
-            .and_then(|()| {
-                write_and_check(service, e, origin)
-                    .map_err(|why| format!("remise à {origin} : {why}"))
-            });
-        match result {
+        let attempt = (|| {
+            let read = write_and_check(service, initial, e, origin, other)
+                .map_err(|why| format!("écriture de {other} : {why}"))?;
+            if read != other {
+                r.remis = Some(read == origin);
+                return Err(format!("relu {read} au lieu de {other}"));
+            }
+            let read = write_and_check(service, initial, e, other, origin)
+                .map_err(|why| format!("remise à {origin} : {why}"))?;
+            if read != origin {
+                return Err(format!("relu {read} au lieu de {origin}"));
+            }
+            Ok(())
+        })();
+        match attempt {
             Ok(()) => {
                 r.statut = Statut::Reussi;
                 r.remis = Some(true);
             }
             Err(reason) => {
-                // Tentative de remise, quel que soit l'état relu.
-                let restored = write_and_check(service, e, origin).is_ok();
                 r.statut = Statut::Echec(reason);
-                r.remis = Some(restored);
+                r.remis.get_or_insert(false);
                 stopped = true;
             }
         }
@@ -452,6 +496,7 @@ mod tests {
         sent: Vec<Command>,
         ignore: Option<Essai>,
         refuse: Option<Essai>,
+        lost: Option<(usize, u64)>,
     }
 
     impl Service for Fake {
@@ -461,6 +506,12 @@ mod tests {
         fn submit(&mut self, command: &Command, session: u64) -> Result<Outcome, String> {
             assert_eq!(session, 3);
             self.sent.push(command.clone());
+            if let Some((at, next)) = self.lost
+                && self.sent.len() == at
+            {
+                self.snapshot.session = next;
+                return Ok(Outcome::Unknown("réponse perdue".into()));
+            }
             let essai = TOUS
                 .into_iter()
                 .find(|e| std::mem::discriminant(&e.command(0)) == std::mem::discriminant(command))
@@ -507,6 +558,7 @@ mod tests {
             sent: Vec::new(),
             ignore: None,
             refuse: None,
+            lost: None,
         }
     }
 
@@ -531,6 +583,37 @@ mod tests {
     }
 
     #[test]
+    fn audit_session_and_identity_are_checked_before_writing() {
+        for field in 0..3 {
+            let mut f = fake();
+            let original = f.snapshot.clone();
+            match field {
+                0 => f.snapshot.session += 1,
+                1 => f.snapshot.headset_id = Some("autre".into()),
+                _ => f.snapshot.device_name = Some("autre".into()),
+            }
+            let r = run_from(&mut f, &[Essai::AntiVent], Some(original));
+            assert!(matches!(r[0].statut, Statut::Echec(_)));
+            assert!(f.sent.is_empty());
+        }
+    }
+
+    #[test]
+    fn audit_no_replay_after_unknown() {
+        for at in [1, 2] {
+            for next in [3, 4] {
+                let mut f = fake();
+                f.lost = Some((at, next));
+                let r = run(&mut f, &[Essai::AntiVent, Essai::Tactile]);
+                assert_eq!(f.sent.len(), at);
+                assert_eq!(r[0].remis, Some(false));
+                assert!(matches!(r[0].statut, Statut::Echec(_)));
+                assert_eq!(r[1].statut, Statut::NonLance);
+            }
+        }
+    }
+
+    #[test]
     fn only_listed_commands_are_ever_sent() {
         let mut f = fake();
         run(&mut f, &TOUS);
@@ -549,7 +632,7 @@ mod tests {
     }
 
     #[test]
-    fn an_anomaly_stops_the_suite_after_a_restore_attempt() {
+    fn an_anomaly_stops_the_suite_without_rewriting_the_original_value() {
         let mut f = fake();
         f.ignore = Some(Essai::Basses);
         let results = run(&mut f, &TOUS);
@@ -557,6 +640,7 @@ mod tests {
             matches!(results[3].statut, Statut::Echec(ref r) if r.contains("relu 0 au lieu de 1"))
         );
         assert_eq!(results[3].remis, Some(true));
+        assert_eq!(f.sent.len(), 7);
         assert!(results[4..].iter().all(|r| r.statut == Statut::NonLance));
         let mut f = fake();
         f.refuse = Some(Essai::AntiVent);

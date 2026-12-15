@@ -46,7 +46,7 @@ pub struct Shared {
     /// Entrée du worker, pour les scènes automatiques.
     pub commands: Option<Sender<Job>>,
     /// Scènes lancées automatiquement, en attente de leur compte rendu.
-    pub auto_scenes: Vec<String>,
+    pub auto_scenes: Vec<u64>,
     /// Scène « à la connexion » à lancer dès le premier état lu.
     pub connection_scene_pending: bool,
 }
@@ -78,7 +78,8 @@ pub fn submit(
         Some(command) => commands
             .send(Job {
                 id,
-                session,
+                // Le zéro public désigne la connexion courante à l'admission.
+                session: shared.snapshot.session,
                 command,
             })
             .map_err(|_| tr("le worker s'est arrêté").to_string())?,
@@ -246,7 +247,7 @@ fn to_api(event: WorkerEvent, shared: &mut Shared) -> Event {
             read_only,
             session,
         },
-        WorkerEvent::State(s) => Event::State(s),
+        WorkerEvent::State(s) | WorkerEvent::Unchanged(s) => Event::State(s),
         WorkerEvent::Equalizer(eq) => Event::Equalizer(eq),
         WorkerEvent::Connections(devices) => {
             let list = devices
@@ -266,7 +267,7 @@ fn to_api(event: WorkerEvent, shared: &mut Shared) -> Event {
         WorkerEvent::Exported(r) => Event::Exported(r),
         WorkerEvent::Lost(reason) => Event::Lost(reason),
         WorkerEvent::Refused(reason) => Event::Refused(reason),
-        WorkerEvent::SceneApplied(report) => Event::SceneApplied(report),
+        WorkerEvent::SceneApplied(_, report) => Event::SceneApplied(report),
         WorkerEvent::Done {
             id,
             outcome,
@@ -347,9 +348,9 @@ fn apply_automatic(shared: &mut Shared, name: &str) {
         return;
     };
     match submit(Command::ApplyScene(name.to_string()), 0, shared, &commands) {
-        Ok(_) => {
+        Ok(id) => {
             tracing::info!("scène automatique lancée");
-            shared.auto_scenes.push(name.to_lowercase());
+            shared.auto_scenes.push(id);
         }
         Err(reason) => {
             tracing::warn!(%reason, "scène automatique refusée");
@@ -364,13 +365,13 @@ fn apply_automatic(shared: &mut Shared, name: &str) {
 fn observe(
     wanted: bool,
     previous: &mut Option<Vec<String>>,
-    read: impl FnOnce() -> Vec<String>,
+    read: impl FnOnce() -> momentum_service::presence::Observation,
 ) -> Option<(Vec<String>, Vec<String>)> {
     if !wanted {
         *previous = None;
         return None;
     }
-    let now = read();
+    let now = read().ok()?;
     let before = previous.replace(now.clone())?;
     Some((before, now))
 }
@@ -487,7 +488,7 @@ pub fn pump(
                     sh.connection_scene_pending = true;
                 }
             }
-            WorkerEvent::State(s) => {
+            WorkerEvent::State(s) | WorkerEvent::Unchanged(s) => {
                 toast(alerts.on_battery(s.battery), |p| p.low_battery);
                 let charging = s.charge_state.map(|c| c.primary_status)
                     == Some(momentum_core::device::ChargerStatus::Charging);
@@ -521,11 +522,9 @@ pub fn pump(
                     note(&mut sh, journal::Event::Refused(reason.clone()));
                 }
             }
-            WorkerEvent::SceneApplied(report) => {
+            WorkerEvent::SceneApplied(id, report) => {
                 if let Ok(mut sh) = shared.lock() {
-                    let key = report.scene.to_lowercase();
-                    let automatic = sh.auto_scenes.contains(&key);
-                    sh.auto_scenes.retain(|n| n != &key);
+                    let automatic = sh.auto_scenes.contains(id);
                     note(
                         &mut sh,
                         journal::Event::Scene {
@@ -548,6 +547,7 @@ pub fn pump(
             }
             WorkerEvent::Done { id, outcome, .. } => {
                 let from_runner = shared.lock().is_ok_and(|mut sh| {
+                    sh.auto_scenes.retain(|other| other != id);
                     let found = sh.runner_requests.contains(id);
                     sh.runner_requests.retain(|r| r != id);
                     found
@@ -560,6 +560,9 @@ pub fn pump(
                 }
             }
             _ => {}
+        }
+        if matches!(event, WorkerEvent::Unchanged(_)) {
+            continue;
         }
         let api_event = {
             let Ok(mut s) = shared.lock() else { break };
@@ -590,14 +593,98 @@ mod tests {
     use momentum_core::device::{HeadsetState, NoiseModeRequest};
 
     #[test]
+    fn audit_automatic_scene_matches_id_and_clears_cancelled() {
+        let (tx, rx) = mpsc::channel();
+        let shared = Mutex::new(Shared {
+            auto_scenes: vec![7, 9],
+            ..Default::default()
+        });
+        for id in [8, 7, 9] {
+            let outcome = if id == 9 {
+                Outcome::Cancelled("test".into())
+            } else {
+                tx.send(WorkerEvent::SceneApplied(
+                    id,
+                    momentum_core::scenes::SceneReport {
+                        scene: "Test".into(),
+                        applied: vec![],
+                        failed: None,
+                        skipped: vec![],
+                    },
+                ))
+                .unwrap();
+                Outcome::Applied
+            };
+            tx.send(WorkerEvent::Done {
+                id,
+                outcome,
+                details: None,
+            })
+            .unwrap();
+        }
+        drop(tx);
+        pump(rx, &shared, |_| {});
+        let sh = shared.lock().unwrap();
+        assert!(sh.auto_scenes.is_empty());
+        let origins: Vec<_> = sh
+            .journal
+            .entries()
+            .iter()
+            .filter_map(|entry| match entry.event {
+                journal::Event::Scene { automatic, .. } => Some(automatic),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(origins, [false, true]);
+    }
+
+    #[test]
+    fn audit_stable_refresh_samples_and_idle() {
+        let mut idle = IdleTracker::default();
+        let mut log = BatteryLog::default();
+        let mut alerts = Vec::new();
+        for minute in 0..=31 {
+            log.record(minute * 60, 80);
+            if idle.on_codec(minute * 60, Some(0xff)).is_some() {
+                alerts.push(minute);
+            }
+        }
+        assert_eq!(alerts, [30]);
+        assert_eq!(log.segments(0)[0], [(0, 80), (900, 80), (1800, 80)]);
+        let (tx, rx) = mpsc::channel();
+        tx.send(WorkerEvent::Unchanged(HeadsetState {
+            battery: 80,
+            ..Default::default()
+        }))
+        .unwrap();
+        drop(tx);
+        let shared = Mutex::new(Shared::default());
+        pump(rx, &shared, |_| panic!("signal public redondant"));
+        assert_eq!(shared.lock().unwrap().battery_log.segments(0)[0].len(), 1);
+    }
+
+    #[test]
     fn first_observation_is_only_a_reference() {
         let mut previous = None;
         let read = |names: &[&str]| names.iter().map(|n| n.to_string()).collect::<Vec<_>>();
         // Premier relevé : référence, rien à comparer.
-        assert_eq!(observe(true, &mut previous, || read(&["a"])), None);
+        assert_eq!(observe(true, &mut previous, || Ok(read(&["a"]))), None);
         assert_eq!(
-            observe(true, &mut previous, || read(&["a", "b"])),
+            observe(true, &mut previous, || Ok(read(&["a", "b"]))),
             Some((read(&["a"]), read(&["a", "b"])))
+        );
+        use momentum_service::presence::ObservationError;
+        for error in [ObservationError::Unavailable, ObservationError::Partial] {
+            assert_eq!(observe(true, &mut previous, || Err(error)), None);
+            assert_eq!(
+                observe(true, &mut previous, || Ok(read(&["a", "b"]))),
+                Some((read(&["a", "b"]), read(&["a", "b"])))
+            );
+        }
+        assert!(observe(true, &mut previous, || Ok(vec![])).is_some());
+        assert_eq!(
+            observe(true, &mut previous, || Ok(read(&["a"]))),
+            Some((vec![], read(&["a"])))
         );
         // Plus aucune scène concernée : relevé oublié, rien n'est lu.
         assert_eq!(observe(false, &mut previous, || unreachable!()), None);
@@ -763,7 +850,8 @@ mod tests {
         assert_eq!((job.id, job.session), (first, 2));
         // Demande faite pour la connexion 1 : refusée sans numéro ni envoi.
         assert!(submit(Command::SetAntiWind(true), 1, &mut shared, &commands).is_err());
-        assert!(received.try_recv().is_ok());
+        let job = received.try_recv().unwrap();
+        assert_eq!((job.id, job.session), (second, 2));
         assert!(received.try_recv().is_err());
     }
 

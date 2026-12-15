@@ -59,6 +59,15 @@ impl Fake {
             }),
         )
         .await?;
+        if scene {
+            let eq = {
+                let mut data = self.0.lock().unwrap();
+                data.snapshot.state = Some(scene_state);
+                data.snapshot.equalizer.clone().unwrap()
+            };
+            Self::event(&emitter, &emit(Event::Equalizer(eq))).await?;
+            Self::event(&emitter, &emit(Event::State(scene_state))).await?;
+        }
         Self::event(
             &emitter,
             &emit(Event::Done {
@@ -68,11 +77,7 @@ impl Fake {
             }),
         )
         .await?;
-        if scene {
-            // Le snapshot reste volontairement ancien : seul cet événement
-            // porte la relecture publiée après Done, comme dans le worker.
-            Self::event(&emitter, &emit(Event::State(scene_state))).await?;
-        }
+
         Ok(7)
     }
 
@@ -92,6 +97,7 @@ impl Bus {
         let data = Arc::new(Mutex::new(Data {
             snapshot: Snapshot {
                 session: 1,
+                device_name: Some("Test A".into()),
                 state: Some(HeadsetState {
                     battery: 70,
                     ..HeadsetState::default()
@@ -401,6 +407,20 @@ fn scene_attend_la_relecture_et_acquittement_ne_fabrique_pas_un_etat() {
     assert!(output.status.success());
     assert_eq!(value["resultat"], "accepté par le casque");
     assert!(value["etat"]["connexions"].is_null());
+}
+
+#[test]
+fn wrong_device_never_submits() {
+    let bus = Bus::new();
+    for args in [
+        vec!["--device", "B", "niveau", "42", "--json"],
+        vec!["--device", "B", "essais", "--json"],
+    ] {
+        let output = bus.ctl(&args);
+        assert!(!output.status.success());
+        assert_eq!(one_object(&output)["ok"], false);
+        assert!(bus.data.lock().unwrap().commands.is_empty());
+    }
 }
 
 #[test]

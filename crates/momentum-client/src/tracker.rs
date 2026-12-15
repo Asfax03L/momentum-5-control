@@ -20,6 +20,7 @@ pub struct Tracker {
     /// Résultats arrivés avant leur numéro (le casque peut répondre avant
     /// que le fil d'envoi ne transmette le numéro).
     early: Vec<(u64, Outcome)>,
+    overflow: bool,
 }
 
 /// Résultats d'avance gardés au plus (ceux des autres interfaces passent
@@ -29,6 +30,10 @@ const EARLY_MAX: usize = 32;
 impl Tracker {
     /// Une demande vient de partir.
     pub fn sent(&mut self) {
+        if self.in_flight == 0 {
+            self.overflow = false;
+            self.early.clear();
+        }
         self.in_flight += 1;
     }
 
@@ -44,6 +49,11 @@ impl Tracker {
         if let Some(i) = self.early.iter().position(|(e, _)| *e == id) {
             let (_, outcome) = self.early.remove(i);
             return self.result(&outcome);
+        }
+        if self.overflow {
+            return Some(
+                Outcome::Unknown("résultat précoce perdu, relire l'état".into()).describe(),
+            );
         }
         self.pending.push(id);
         None
@@ -65,6 +75,7 @@ impl Tracker {
         if self.in_flight > 0 {
             self.early.push((id, outcome.clone()));
             let excess = self.early.len().saturating_sub(EARLY_MAX);
+            self.overflow |= excess > 0;
             self.early.drain(..excess);
         }
         None
@@ -155,6 +166,27 @@ mod tests {
             assert_eq!(tracker.take_notice(), None);
             assert!(!tracker.busy());
             assert_eq!(exit_code(Some(&outcome)), 0);
+        }
+    }
+
+    #[test]
+    fn audit_early_results_are_bounded_without_staying_busy() {
+        for n in [32, 33, 100] {
+            let mut t = Tracker::default();
+            t.sent();
+            t.sent();
+            for id in 1..=n {
+                t.done(id, &Outcome::Applied);
+            }
+            assert_eq!(t.submitted(1).is_some(), n > 32);
+            assert!(t.busy());
+            assert_eq!(t.submitted(n), None);
+            assert!(!t.busy());
+            t.sent();
+            assert_eq!(t.submitted(101), None);
+            assert!(t.busy());
+            t.reset();
+            assert!(!t.busy());
         }
     }
 

@@ -1234,6 +1234,10 @@ impl Extras {
                         &name,
                         state,
                         snapshot.equalizer.as_ref(),
+                        snapshot
+                            .info
+                            .as_ref()
+                            .filter(|_| snapshot.read_only.is_none()),
                         false,
                     )
                     .map_err(|e| e.to_string())

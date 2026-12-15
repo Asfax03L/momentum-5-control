@@ -600,6 +600,9 @@ fn parse_autoeq_filter(line: &str) -> Result<Option<AutoEqFilter>, String> {
     let hz = value("Fc").filter(|&f| f > 0.0 && f < AUTOEQ_SAMPLE_RATE / 2.0);
     let gain = value("Gain");
     let q = value("Q").filter(|&q| q > 0.0);
+    if q.is_none() && words.iter().any(|w| w.eq_ignore_ascii_case("Q")) {
+        return Err(bad());
+    }
     let (Some(hz), Some(gain)) = (hz, gain) else {
         return Err(bad());
     };
@@ -649,10 +652,16 @@ fn autoeq_gains(text: &str, bands: usize, min: i8, max: i8) -> Result<Vec<i8>, S
     for line in text.lines().map(str::trim) {
         let lower = line.to_ascii_lowercase();
         if lower.starts_with("graphiceq:") {
+            if graphic.is_some() {
+                return Err(tr("Plusieurs courbes GraphicEQ").into());
+            }
             graphic = Some(parse_graphic_eq(&line["graphiceq:".len()..])?);
         } else if lower.starts_with("filter") && line.contains(':') {
             filters.extend(parse_autoeq_filter(line)?);
         }
+    }
+    if graphic.is_some() && !filters.is_empty() {
+        return Err(tr("GraphicEQ et filtres actifs incompatibles").into());
     }
     let db: Vec<f64> = match graphic {
         Some(points) => freqs
@@ -669,8 +678,14 @@ fn autoeq_gains(text: &str, bands: usize, min: i8, max: i8) -> Result<Vec<i8>, S
             })
             .collect(),
     };
+    if db.iter().any(|g| !(g * 10.0).is_finite()) {
+        return Err(tr("Gain AutoEq non fini").into());
+    }
     let top = db.iter().copied().fold(f64::MIN, f64::max) * 10.0;
     let shift = (top - f64::from(max)).max(0.0);
+    if db.iter().any(|g| !(g * 10.0 - shift).is_finite()) {
+        return Err(tr("Gain AutoEq non fini").into());
+    }
     Ok(db
         .iter()
         // Borné par [min, max] : la conversion est exacte.
@@ -887,6 +902,18 @@ mod tests {
         assert!(gains[7].abs() <= 1, "{gains:?}");
         assert!(parse_curve("Filter 1: ON XX Fc 90 Hz Gain 1 dB", None, 8, -60, 60).is_err());
         assert!(parse_curve("Filter 1: ON PK Fc 90 Hz Gain 1 dB", None, 8, -60, 60).is_err());
+    }
+
+    #[test]
+    fn audit_autoeq_rejects_bad_q_and_mixed_profiles() {
+        for text in [
+            "Filter 1: ON LSC Fc 100 Hz Gain 3 dB Q -1",
+            "GraphicEQ: 90 2; 8000 2\nFilter 1: ON PK Fc 90 Hz Gain -2 dB Q 1",
+            "GraphicEQ: 90 1; 8000 2\nGraphicEQ: 90 2; 8000 2",
+        ] {
+            assert!(parse_curve(text, None, 8, -60, 60).is_err());
+        }
+        assert!(parse_curve("Filter 1: ON LSC Fc 100 Hz Gain 3 dB", None, 8, -60, 60).is_ok());
     }
 
     #[test]

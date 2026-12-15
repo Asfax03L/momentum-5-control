@@ -151,6 +151,8 @@ pub enum WorkerEvent {
         session: u64,
     },
     State(HeadsetState),
+    /// Relecture périodique inchangée, interne au service.
+    Unchanged(HeadsetState),
     Equalizer(EqState),
     /// Appareils appairés au casque et leur état de connexion.
     Connections(Vec<Connection>),
@@ -163,7 +165,7 @@ pub enum WorkerEvent {
     /// Réglage refusé par le casque ; la connexion reste ouverte.
     Refused(String),
     /// Scène appliquée, en tout ou en partie.
-    SceneApplied(SceneReport),
+    SceneApplied(u64, SceneReport),
     /// Résultat de la demande `id` (un seul par demande suivie) ;
     /// `details` : compte rendu d'une scène, fichier d'un export.
     Done {
@@ -432,7 +434,14 @@ fn session<T: Transport>(
                     ),
                     None,
                 ),
-                Ok(job) => pending.push(job),
+                Ok(job) => {
+                    // Aucune commande ultérieure ne doit masquer le résultat de la scène.
+                    let end = matches!(job.command, WorkerCommand::ApplyScene { .. });
+                    pending.push(job);
+                    if end {
+                        break;
+                    }
+                }
                 Err(TryRecvError::Empty) => break,
             }
         }
@@ -480,18 +489,18 @@ fn session<T: Transport>(
             ) {
                 Ok(sent) => sent,
                 Err(end) => {
-                    finish_all(notify, scenes_done);
+                    finish_all(notify, scenes_done, None);
                     return end;
                 }
             };
             // Relecture : l'interface reflète toujours l'état réel du casque,
             // et chaque demande acquittée est confirmée sur cette relecture.
-            // Une scène garde son résultat (chaque étape a été relue).
-            let unverified = |reason: &str, scenes_done: Vec<Finished>| {
+            // Sans relecture, une scène acquittée reste d'issue inconnue.
+            let unverified = |reason: &str, scenes_done: Vec<PendingScene>| {
                 for job in &sent {
                     finish(notify, job.id, Outcome::Unknown(reason.to_string()), None);
                 }
-                finish_all(notify, scenes_done);
+                finish_all(notify, scenes_done, None);
             };
             if touches_eq {
                 match headset.read_eq() {
@@ -532,6 +541,9 @@ fn session<T: Transport>(
                     }
                 }
             }
+            // Garder le résultat de la scène accolé à sa relecture, même
+            // si une autre demande du lot attend également son résultat.
+            finish_all(notify, scenes_done, Some((&state, &eq)));
             for (i, job) in sent.iter().enumerate() {
                 // Une demande suivie d'une autre qui touche au même réglage
                 // (ou à un réglage lié) ne peut pas être jugée sur la relecture.
@@ -545,7 +557,6 @@ fn session<T: Transport>(
                 };
                 finish(notify, job.id, outcome, None);
             }
-            finish_all(notify, scenes_done);
             continue;
         }
 
@@ -603,6 +614,8 @@ fn session<T: Transport>(
                     if s != state {
                         state = s;
                         notify(WorkerEvent::State(state));
+                    } else {
+                        notify(WorkerEvent::Unchanged(state));
                     }
                     last_refresh = Instant::now();
                 }
@@ -636,6 +649,39 @@ fn session<T: Transport>(
     }
 }
 
+/// Scène en attente de sa relecture finale.
+#[derive(Clone)]
+struct PendingScene {
+    id: u64,
+    scene: Scene,
+    presets: Vec<Preset>,
+    report: SceneReport,
+    reply: Option<Sender<SceneReport>>,
+}
+
+fn finish_all(
+    notify: &impl Fn(WorkerEvent),
+    done: Vec<PendingScene>,
+    read: Option<(&HeadsetState, &EqState)>,
+) {
+    for PendingScene {
+        id,
+        scene,
+        presets,
+        mut report,
+        reply,
+    } in done
+    {
+        let outcome = report.conclude(&scene, &presets, read.map(|(state, eq)| (state, Some(eq))));
+        if let Some(reply) = reply {
+            let _ = reply.send(report.clone());
+        }
+        let details = report.details();
+        notify(WorkerEvent::SceneApplied(id, report));
+        finish(notify, id, outcome, Some(details));
+    }
+}
+
 /// Exécute un lot de demandes dans l'ordre. `eq` reste fidèle au casque
 /// entre deux commandes : les écritures d'égaliseur le tiennent à jour, et
 /// il est relu avant la commande d'égaliseur qui suit une scène (la scène
@@ -644,15 +690,6 @@ fn session<T: Transport>(
 /// désynchronise la session l'arrête sans rien renvoyer : la demande en
 /// cours et celles déjà acquittées ont un résultat inconnu, les suivantes
 /// sont annulées sans envoi.
-/// Résultat différé d'une demande : numéro, issue, compte rendu.
-type Finished = (u64, Outcome, Option<String>);
-
-fn finish_all(notify: &impl Fn(WorkerEvent), done: Vec<Finished>) {
-    for (id, outcome, details) in done {
-        finish(notify, id, outcome, details);
-    }
-}
-
 fn run_batch<T: Transport>(
     headset: &mut Headset<T>,
     batch: Vec<Job>,
@@ -660,7 +697,7 @@ fn run_batch<T: Transport>(
     eq: &mut EqState,
     paired: &[Connection],
     notify: &impl Fn(WorkerEvent),
-    scenes_done: &mut Vec<Finished>,
+    scenes_done: &mut Vec<PendingScene>,
 ) -> Result<Vec<Job>, SessionEnd> {
     let mut sent: Vec<Job> = Vec::new();
     let mut eq_stale = false;
@@ -701,19 +738,15 @@ fn run_batch<T: Transport>(
                 reply,
             } => {
                 let report = apply_scene(headset, &scene, &presets);
-                info!(complete = report.is_complete(), "scène appliquée");
-                if let Some(reply) = reply {
-                    let _ = reply.send(report.clone());
-                }
-                let details = Some(report.details());
-                notify(WorkerEvent::SceneApplied(report.clone()));
+                let pending = PendingScene {
+                    id,
+                    scene,
+                    presets,
+                    report,
+                    reply,
+                };
                 if headset.client().is_desynchronized() {
-                    finish(
-                        notify,
-                        id,
-                        Outcome::Unknown(tr("échange interrompu pendant la scène").to_string()),
-                        details,
-                    );
+                    finish_all(notify, vec![pending], None);
                     return Err(abort(
                         0,
                         "échange interrompu pendant une scène".to_string(),
@@ -721,12 +754,7 @@ fn run_batch<T: Transport>(
                         &mut jobs,
                     ));
                 }
-                let outcome = if report.is_complete() {
-                    Outcome::Applied
-                } else {
-                    Outcome::NotApplied(tr("scène appliquée en partie").to_string())
-                };
-                scenes_done.push((id, outcome, details));
+                scenes_done.push(pending);
                 eq_stale = true;
                 noise_stale = true;
             }
@@ -1408,12 +1436,15 @@ mod tests {
         let mut scenes_done = Vec::new();
         let result = run_batch(
             &mut headset,
-            coalesce(jobs(vec![WorkerCommand::ApplyScene {
-                scene,
-                presets,
-                reply: None,
-            }]))
-            .0,
+            vec![Job {
+                id: 7,
+                session: 3,
+                command: WorkerCommand::ApplyScene {
+                    scene,
+                    presets,
+                    reply: None,
+                },
+            }],
             &HeadsetState::default(),
             &mut eq([0; 8]),
             &[],
@@ -1427,10 +1458,36 @@ mod tests {
                 .iter()
                 .any(|e| matches!(e, WorkerEvent::Done { .. }))
         );
-        assert!(matches!(
-            scenes_done.as_slice(),
-            [(_, Outcome::Applied, Some(_))]
-        ));
+        assert!(events.borrow().is_empty());
+        for (read, expected) in [
+            (Some(eq([5, 5, 0, 0, 0, 0, 0, 0])), 0),
+            (Some(eq([5, 4, 0, 0, 0, 0, 0, 0])), 2),
+            (None, 3),
+        ] {
+            events.borrow_mut().clear();
+            let state = HeadsetState::default();
+            finish_all(
+                &|e| events.borrow_mut().push(e),
+                scenes_done.clone(),
+                read.as_ref().map(|eq| (&state, eq)),
+            );
+            let events = events.borrow();
+            let [
+                WorkerEvent::SceneApplied(id, report),
+                WorkerEvent::Done {
+                    id: done, outcome, ..
+                },
+            ] = events.as_slice()
+            else {
+                panic!("résultat manquant ou double")
+            };
+            assert_eq!(id, done);
+            assert_eq!(report.is_complete(), expected == 0);
+            assert!(matches!(
+                (expected, outcome),
+                (0, Outcome::Applied) | (2, Outcome::NotApplied(_)) | (3, Outcome::Unknown(_))
+            ));
+        }
     }
 
     #[test]

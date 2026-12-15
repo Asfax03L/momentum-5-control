@@ -1384,12 +1384,7 @@ impl qobject::Headset {
                 self.as_mut().reload_scenes();
                 self.refresh();
             }
-            MenuAction::Media(media) => {
-                if let Err(reason) = momentum_client::media::send(media) {
-                    self.as_mut()
-                        .notice(trf("{} : {}", &[&media.label(), &reason]));
-                }
-            }
+            MenuAction::Media(media) => self.as_mut().start_media(media),
             MenuAction::SleepTimer(Some(minutes)) => {
                 self.rust().sleep_timer.start(minutes, |result| {
                     if let Err(reason) = result {
@@ -2024,6 +2019,10 @@ impl qobject::Headset {
                     &name.to_string(),
                     state,
                     snapshot.equalizer.as_ref(),
+                    snapshot
+                        .info
+                        .as_ref()
+                        .filter(|_| snapshot.read_only.is_none()),
                     replace,
                 )
                 .map_err(|e| e.to_string())
@@ -2122,7 +2121,18 @@ impl qobject::Headset {
         let Some(media) = momentum_client::media::MediaAction::parse(&action.to_string()) else {
             return;
         };
-        if let Err(reason) = momentum_client::media::send(media) {
+        self.as_mut().start_media(media);
+    }
+
+    fn start_media(mut self: Pin<&mut Self>, media: momentum_client::media::MediaAction) {
+        let qt_thread = self.qt_thread();
+        if let Err(reason) = momentum_client::media::dispatch(media, move |result| {
+            if let Err(reason) = result {
+                let _ = qt_thread.queue(move |headset| {
+                    headset.notice(trf("{} : {}", &[&media.label(), &reason]))
+                });
+            }
+        }) {
             self.as_mut()
                 .notice(trf("{} : {}", &[&media.label(), &reason]));
         }

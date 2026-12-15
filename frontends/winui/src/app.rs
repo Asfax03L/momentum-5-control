@@ -90,6 +90,7 @@ struct BatteryPage {
 /// l'interface.
 #[derive(Debug)]
 enum Desk {
+    MediaError(&'static str, String),
     Menu(MenuId),
     Hotkey(HotkeyAction),
     /// Clic gauche sur l'icône : panneau rapide (ou sa fermeture).
@@ -958,7 +959,11 @@ impl Root {
             }
             MenuAction::ReloadScenes => self.reload_scenes(),
             MenuAction::Media(media) => {
-                if let Err(reason) = momentum_client::media::send(media) {
+                if let Err(reason) = momentum_client::media::dispatch(media, move |result| {
+                    if let Err(reason) = result {
+                        let _ = desk().0.send(Desk::MediaError(media.label(), reason));
+                    }
+                }) {
                     momentum_service::desktop::show_toast(media.label(), &reason);
                 }
             }
@@ -1009,6 +1014,9 @@ impl Root {
     fn on_desk(&mut self, request: Desk, context: &ComponentContext<Self>) {
         let state = self.snapshot.state.filter(|_| self.writable());
         match request {
+            Desk::MediaError(label, reason) => {
+                momentum_service::desktop::show_toast(label, &reason)
+            }
             Desk::Layout(wide) => {
                 self.wide_home = wide;
                 self.nav_open = wide;
@@ -1441,6 +1449,10 @@ impl Component for Root {
                             &self.capture_scene_name,
                             state,
                             self.snapshot.equalizer.as_ref(),
+                            self.snapshot
+                                .info
+                                .as_ref()
+                                .filter(|_| self.snapshot.read_only.is_none()),
                             self.capture_scene_replace,
                         )
                         .map_err(|e| e.to_string())

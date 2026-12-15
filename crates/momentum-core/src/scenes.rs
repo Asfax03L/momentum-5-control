@@ -694,7 +694,85 @@ pub struct SceneReport {
     pub skipped: Vec<String>,
 }
 
+/// Compare les seuls champs demandés. Une divergence connue suffit à
+/// invalider la scène, même quand un autre champ n'est pas disponible.
+pub fn compare_scene(
+    scene: &Scene,
+    presets: &[Preset],
+    state: &HeadsetState,
+    eq: Option<&EqState>,
+) -> Option<bool> {
+    let n = &state.noise;
+    let mut complete = true;
+    for step in scene.steps() {
+        let matches = match step {
+            Step::Sound(mode) => state.audio_mode.and_then(|m| match m {
+                AudioMode::Unknown(_) => None,
+                _ => Some(
+                    m == match mode {
+                        SceneSound::Equalizer => AudioMode::Equalizer,
+                        SceneSound::SpeechClarity => AudioMode::SpeechClarity,
+                        SceneSound::Profile => AudioMode::Personalization,
+                    },
+                ),
+            }),
+            Step::Spatial(on) => state.spatial_audio.map(|v| v == on),
+            Step::Noise(mode) => Some(match mode {
+                NoiseModeRequest::Off => !n.anc_enabled,
+                NoiseModeRequest::Adaptive => n.anc_enabled && n.adaptive,
+                NoiseModeRequest::Custom => n.anc_enabled && !n.adaptive,
+            }),
+            Step::Level(level) => Some(n.level == level),
+            Step::AntiWind(on) => Some(n.anti_wind == on),
+            Step::Touch(on) => state.touch_controls.map(|v| v == on),
+            Step::BassBoost(on) => eq.map(|v| v.bass_boost == on),
+            Step::Equalizer(name) => eq.and_then(|v| {
+                let p = presets
+                    .iter()
+                    .find(|p| p.name.eq_ignore_ascii_case(&name))?;
+                let topology = crate::presets::EqTopology::momentum5(v)?;
+                p.check_topology(&topology).ok()?;
+                Some(p.gains == v.gains)
+            }),
+        };
+        match matches {
+            Some(false) => return Some(false),
+            None => complete = false,
+            Some(true) => {}
+        }
+    }
+    complete.then_some(true)
+}
+
 impl SceneReport {
+    /// À appeler une seule fois après la dernière étape, avant toute annonce.
+    pub fn conclude(
+        &mut self,
+        scene: &Scene,
+        presets: &[Preset],
+        read: Option<(&HeadsetState, Option<&EqState>)>,
+    ) -> crate::request::Outcome {
+        use crate::request::Outcome;
+        let outcome = if read.is_none() {
+            Outcome::Unknown(tr("connexion perdue avant la relecture").into())
+        } else if !self.is_complete() {
+            Outcome::NotApplied(tr("scène appliquée en partie").into())
+        } else {
+            match read.and_then(|(state, eq)| compare_scene(scene, presets, state, eq)) {
+                Some(true) => Outcome::Applied,
+                Some(false) => Outcome::NotApplied(
+                    tr("la relecture ne montre pas la valeur demandée (changée ailleurs ?)").into(),
+                ),
+                None => Outcome::Unknown(tr("Relecture incomplète").into()),
+            }
+        };
+        if let Outcome::NotApplied(reason) | Outcome::Unknown(reason) = &outcome {
+            self.failed
+                .get_or_insert_with(|| (tr("Relecture finale").into(), reason.clone()));
+        }
+        outcome
+    }
+
     /// Toutes les étapes ont été acquittées par le casque. Ce n'est pas une
     /// comparaison avec une relecture : l'appelant relit l'état ensuite.
     pub fn is_complete(&self) -> bool {
@@ -705,6 +783,9 @@ impl SceneReport {
     pub fn summary(&self) -> String {
         match &self.failed {
             None => format!("Scène « {} » appliquée.", self.scene),
+            Some((step, reason)) if step == tr("Relecture finale") => {
+                trf("Scène « {} » non confirmée : {}", &[&self.scene, reason])
+            }
             Some((step, reason)) => format!(
                 "Scène « {} » appliquée en partie : {} sur {} réglages, échec sur « {step} » ({reason}).",
                 self.scene,
@@ -850,6 +931,42 @@ pub fn apply_scene<T: Transport>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn audit_compare_only_requested_fields() {
+        let mut scene = Scene {
+            anti_wind: Some(false),
+            ..Default::default()
+        };
+        let mut state = HeadsetState::default();
+        assert_eq!(compare_scene(&scene, &[], &state, None), Some(true));
+        scene.touch = Some(true);
+        assert_eq!(compare_scene(&scene, &[], &state, None), None);
+        state.noise.anti_wind = true;
+        assert_eq!(compare_scene(&scene, &[], &state, None), Some(false));
+        let scene = Scene {
+            equalizer: Some("Neutre".into()),
+            ..Default::default()
+        };
+        let mut presets = crate::presets::builtin_presets(8);
+        let mut eq = EqState {
+            min_gain: -60,
+            max_gain: 60,
+            gains: vec![0; 8],
+            bass_boost: true,
+        };
+        assert_eq!(
+            compare_scene(&scene, &presets, &state, Some(&eq)),
+            Some(true)
+        );
+        eq.gains[7] = 1;
+        assert_eq!(
+            compare_scene(&scene, &presets, &state, Some(&eq)),
+            Some(false)
+        );
+        presets[0].topology = None;
+        assert_eq!(compare_scene(&scene, &presets, &state, Some(&eq)), None);
+    }
 
     #[test]
     fn automatic_scenes() {

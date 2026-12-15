@@ -92,10 +92,19 @@ impl Panel {
             button.update_property(&[gtk::accessible::Property::Label(action.label())]);
             let status = media_status.clone();
             button.connect_clicked(move |_| {
-                status.set_text(&match media::send(action) {
-                    Ok(_) => String::new(),
-                    Err(reason) => trf("{} : {}", &[&action.label(), &reason]),
-                });
+                let weak = gtk::glib::SendWeakRef::from(status.downgrade());
+                if let Err(reason) = media::dispatch(action, move |result| {
+                    gtk::glib::idle_add_once(move || {
+                        if let Some(label) = weak.upgrade() {
+                            label.set_text(&match result {
+                                Ok(_) => String::new(),
+                                Err(reason) => trf("{} : {}", &[&action.label(), &reason]),
+                            });
+                        }
+                    });
+                }) {
+                    status.set_text(&reason);
+                }
             });
             media_row.append(&button);
         }

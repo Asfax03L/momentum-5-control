@@ -493,6 +493,7 @@ mod app {
     /// `ctl essais` : suite rejouable avant une publication.
     #[cfg(any(windows, target_os = "linux"))]
     fn essais(
+        filter: Option<&str>,
         liste: &[String],
         simulation: bool,
         rapport: Option<&std::path::Path>,
@@ -525,6 +526,7 @@ mod app {
         });
         let mut service = EssaisService { client, events: rx };
         let before = essais::Service::snapshot(&mut service).map_err(anyhow::Error::msg)?;
+        check_device(filter, &before)?;
         if before.state.is_none() {
             bail!("casque non connecté au service : aucun essai possible");
         }
@@ -535,7 +537,7 @@ mod app {
         let results = if simulation {
             essais::plan(&choisis, &before)
         } else {
-            essais::run(&mut service, &choisis)
+            essais::run_from(&mut service, &choisis, Some(before.clone()))
         };
         let date = momentum_core::profile::iso_utc(
             std::time::SystemTime::now()
@@ -626,6 +628,10 @@ mod app {
             }
             not_found = rx.recv_timeout(DAEMON_FIRST_STATE).ok().flatten();
             snapshot = client.snapshot()?;
+        }
+        check_device(args.device.as_deref(), &snapshot)?;
+        if args.device.is_some() && matches!(command, Command::Reconnecter) {
+            bail!("--device ne peut pas cibler une reconnexion système");
         }
         let state = || {
             snapshot.state.ok_or_else(|| {
@@ -807,29 +813,34 @@ mod app {
         };
         // Codes de sortie : 0 confirmé, 1 refusé ou annulé, 2 non appliqué,
         // 3 résultat inconnu (voir `tracker::exit_code`).
-        let Some((outcome, details)) = tracker::wait_for(&rx, id, timeout) else {
+        let result = if is_scene && args.json {
+            wait_scene(
+                &rx,
+                id,
+                timeout,
+                snapshot.session,
+                || client.snapshot().ok(),
+                output,
+            )
+        } else {
+            tracker::wait_for(&rx, id, timeout)
+        };
+        let Some((outcome, details)) = result else {
             output.exit_code = tracker::exit_code(None) as u8;
-            bail!("pas de résultat dans le délai : résultat inconnu (relire avec `ctl etat`)");
+            bail!("résultat inconnu ou relecture indisponible (relire avec `ctl etat`)");
         };
         if args.json {
             output.details = details;
             output.outcome = Some(outcome.describe());
             output.exit_code = tracker::exit_code(Some(&outcome)) as u8;
-            // Le worker relit déjà ces valeurs. Une scène annonce Done
-            // avant sa relecture : attendre les événements qui la suivent.
-            if is_scene
+            if !is_scene
                 && matches!(
                     outcome,
-                    momentum_client::Outcome::Applied | momentum_client::Outcome::NotApplied(_)
+                    momentum_client::Outcome::Applied
+                        | momentum_client::Outcome::AlreadySatisfied
+                        | momentum_client::Outcome::NotApplied(_)
                 )
-            {
-                scene_readback(&rx, output)?;
-            } else if matches!(
-                outcome,
-                momentum_client::Outcome::Applied
-                    | momentum_client::Outcome::AlreadySatisfied
-                    | momentum_client::Outcome::NotApplied(_)
-            ) && !matches!(api, Api::ExportProfile(_))
+                && !matches!(api, Api::ExportProfile(_))
             {
                 daemon_readback(command, &client.snapshot()?, output);
             }
@@ -921,36 +932,190 @@ mod app {
         }
     }
 
-    fn scene_readback(
+    /// Le service publie EQ et état avant Done. Un ancien service peut
+    /// les publier après. Une autre demande ne confirme jamais la nôtre.
+    fn wait_scene(
         events: &std::sync::mpsc::Receiver<momentum_client::Event>,
+        id: u64,
+        timeout: Duration,
+        session: u64,
+        snapshot: impl Fn() -> Option<momentum_client::Snapshot>,
         output: &mut Output,
-    ) -> anyhow::Result<()> {
-        use momentum_client::Event;
-        let deadline = std::time::Instant::now() + DAEMON_REPLY;
+    ) -> Option<(momentum_client::Outcome, Option<String>)> {
+        use momentum_client::{Event, Outcome};
+        let mut deadline = std::time::Instant::now() + timeout;
+        let mut eq = None;
+        let mut state = None;
+        let mut result = None;
         loop {
-            let event =
-                events.recv_timeout(deadline.saturating_duration_since(std::time::Instant::now()));
-            match event {
-                Ok(Event::Equalizer(eq)) => output.readback.equalizer = Some(eq),
-                Ok(Event::State(state)) => {
-                    output.readback.state = Some(state);
-                    return Ok(());
+            let left = deadline.checked_duration_since(std::time::Instant::now())?;
+            match events.recv_timeout(left).ok()? {
+                Event::Equalizer(value) => {
+                    eq = Some(value);
+                    state = None;
                 }
-                Ok(
-                    Event::Lost(_)
-                    | Event::NotFound(_)
-                    | Event::Searching
-                    | Event::Connected { .. },
-                )
-                | Err(_) => {
-                    output.exit_code = 3;
-                    bail!(
-                        "résultat de la scène reçu, mais relecture indisponible (relire avec `ctl etat`)"
-                    );
+                Event::State(value) if eq.is_some() || result.is_some() => state = Some(value),
+                Event::Done {
+                    id: done,
+                    outcome,
+                    details,
+                } if done == id => {
+                    if !matches!(outcome, Outcome::Applied | Outcome::NotApplied(_)) {
+                        return Some((outcome, details));
+                    }
+                    // Seul le service historique peut encore produire une
+                    // relecture. Ne jamais repartir sur un délai de scène.
+                    deadline = deadline.min(std::time::Instant::now() + DAEMON_REPLY);
+                    result = Some((outcome, details));
                 }
-                _ => {}
+                Event::Done { .. } => {
+                    if result.is_some() {
+                        return None;
+                    }
+                    eq = None;
+                    state = None;
+                }
+                Event::Lost(_)
+                | Event::NotFound(_)
+                | Event::Searching
+                | Event::Connected { .. } => return None,
+                _ => continue,
+            }
+            if result.is_some() && state.is_some() {
+                let current = snapshot()?;
+                if session == 0
+                    || current.session != session
+                    || current.state != state
+                    || (eq.is_some() && current.equalizer != eq)
+                {
+                    return None;
+                }
+                output.readback.state = state;
+                output.readback.equalizer = eq;
+                return result;
             }
         }
+    }
+
+    #[test]
+    fn audit_scene_both_orders_without_second_wait() {
+        use momentum_client::{Event, Outcome, Snapshot};
+        for late in [false, true] {
+            for session in [1, 2] {
+                let (tx, rx) = std::sync::mpsc::channel();
+                let done = |id| Event::Done {
+                    id,
+                    outcome: Outcome::Applied,
+                    details: None,
+                };
+                let mut state = HeadsetState {
+                    battery: 71,
+                    ..Default::default()
+                };
+                state.noise.level = 42;
+                let eq = EqState::default();
+                tx.send(done(99)).unwrap();
+                if late {
+                    tx.send(done(7)).unwrap();
+                }
+                tx.send(Event::Equalizer(eq.clone())).unwrap();
+                tx.send(Event::State(state)).unwrap();
+                if !late {
+                    tx.send(done(7)).unwrap();
+                }
+                let mut output = Output::new(true);
+                let result = wait_scene(
+                    &rx,
+                    7,
+                    Duration::from_secs(1),
+                    1,
+                    || {
+                        Some(Snapshot {
+                            session,
+                            state: Some(state),
+                            equalizer: Some(eq.clone()),
+                            ..Default::default()
+                        })
+                    },
+                    &mut output,
+                );
+                assert_eq!(result.is_some(), session == 1);
+                if session == 1 {
+                    assert_eq!(output.readback.state, Some(state));
+                    assert_eq!(output.readback.equalizer, Some(eq));
+                }
+            }
+        }
+    }
+
+    fn device_filter(name: &str) -> anyhow::Result<String> {
+        let filter = name.trim().to_lowercase();
+        if filter.is_empty() {
+            bail!("--device exige un nom non vide");
+        }
+        Ok(filter)
+    }
+
+    fn check_device(
+        filter: Option<&str>,
+        snapshot: &momentum_client::Snapshot,
+    ) -> anyhow::Result<()> {
+        if let Some(name) = filter {
+            let wanted = device_filter(name)?;
+            if snapshot.session == 0
+                || !snapshot
+                    .device_name
+                    .as_ref()
+                    .is_some_and(|s| s.to_lowercase().contains(&wanted))
+            {
+                bail!(
+                    "le casque du service ne correspond pas à --device ou sa session est inconnue"
+                );
+            }
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn audit_service_device() {
+        let mut s = momentum_client::Snapshot {
+            session: 3,
+            device_name: Some("Test A".into()),
+            ..Default::default()
+        };
+        assert!(check_device(Some(" test A "), &s).is_ok());
+        assert!(check_device(Some("B"), &s).is_err());
+        assert!(check_device(Some(" "), &s).is_err());
+        s.device_name = None;
+        assert!(check_device(Some("A"), &s).is_err());
+        assert!(check_device(None, &s).is_ok());
+    }
+
+    #[test]
+    fn audit_unique_device() {
+        use clap::Parser;
+        let a = Candidate {
+            key: "a",
+            name: "Test A",
+        };
+        let b = Candidate {
+            key: "b",
+            name: "Test B",
+        };
+        for list in [[a, b], [b, a]] {
+            let select = |name| {
+                pick(
+                    &Args::try_parse_from(["ctl", "--device", name, "etat"]).unwrap(),
+                    &list,
+                )
+            };
+            for name in ["Test", "", "   ", "absent"] {
+                assert!(select(name).is_err(), "{name}");
+            }
+            assert_eq!(list[select(" test a ").unwrap()].key, "a");
+        }
+        let args = Args::try_parse_from(["ctl", "--device", "Test", "etat"]).unwrap();
+        assert_eq!(pick(&args, &[a, a]).unwrap(), 0);
     }
 
     /// Casque parmi les appareils GAIA connectés : celui de `--device`
@@ -958,13 +1123,20 @@ mod app {
     /// candidat, seul nom distinctif ; jamais au hasard).
     fn pick(args: &Args, candidates: &[Candidate]) -> anyhow::Result<usize> {
         if let Some(filter) = &args.device {
-            let filter = filter.to_lowercase();
-            return candidates
+            let filter = device_filter(filter)?;
+            let mut found = candidates
                 .iter()
-                .position(|c| c.name.to_lowercase().contains(&filter))
-                .with_context(|| {
-                    format!("aucun casque connecté dont le nom contient « {filter} »")
-                });
+                .enumerate()
+                .filter(|(_, c)| c.name.to_lowercase().contains(&filter));
+            let (index, first) = found
+                .next()
+                .context("aucun casque ne correspond à --device")?;
+            if found.any(|(_, c)| {
+                first.key.trim().is_empty() || !c.key.trim().eq_ignore_ascii_case(first.key.trim())
+            }) {
+                bail!("plusieurs casques correspondent à --device");
+            }
+            return Ok(index);
         }
         match choose(
             candidates,
@@ -1084,6 +1256,9 @@ mod app {
 
     pub fn run(args: &Args, output: &mut Output) -> anyhow::Result<()> {
         if let Command::Codec { choix } = &args.command {
+            if args.device.is_some() {
+                bail!("--device indisponible pour le codec système");
+            }
             return codec(choix.as_deref(), args.json, output);
         }
         // Lecteurs du PC : ni service, ni casque.
@@ -1137,7 +1312,13 @@ mod app {
             rapport,
         } = &args.command
         {
-            return essais(liste, *simulation, rapport.as_deref(), output);
+            return essais(
+                args.device.as_deref(),
+                liste,
+                *simulation,
+                rapport.as_deref(),
+                output,
+            );
         }
         // Cette opération ne doit jamais tomber dans le chemin RFCOMM direct,
         // attendre une nouvelle lecture ou soumettre une commande au service.
@@ -1145,6 +1326,7 @@ mod app {
             let client = momentum_client::Client::connect()
                 .context("service requis pour enregistrer son dernier état connu")?;
             let snapshot = client.snapshot()?;
+            check_device(args.device.as_deref(), &snapshot)?;
             let state = snapshot
                 .state
                 .as_ref()
@@ -1153,6 +1335,10 @@ mod app {
                 nom,
                 state,
                 snapshot.equalizer.as_ref(),
+                snapshot
+                    .info
+                    .as_ref()
+                    .filter(|_| snapshot.read_only.is_none()),
                 *remplacer,
             )?;
             let message = format!(
@@ -1223,12 +1409,32 @@ mod app {
                 let Some(scene) = scenes::find(&list, nom) else {
                     bail!("scène « {nom} » introuvable (voir ctl scenes)");
                 };
-                let report = scenes::apply_scene(headset, scene, &paths::scene_presets());
+                let presets = paths::scene_presets();
+                let mut report = scenes::apply_scene(headset, scene, &presets);
+                let read = (|| -> anyhow::Result<_> {
+                    if headset.client().is_desynchronized() {
+                        bail!("échange interrompu pendant la scène");
+                    }
+                    let eq = (scene.equalizer.is_some() || scene.bass_boost.is_some())
+                        .then(|| headset.read_eq())
+                        .transpose()?;
+                    Ok((headset.read_state()?, eq))
+                })();
+                let outcome = report.conclude(
+                    scene,
+                    &presets,
+                    read.as_ref().ok().map(|(state, eq)| (state, eq.as_ref())),
+                );
+                if let Ok((state, eq)) = read {
+                    print_state(output, &state);
+                    output.readback.equalizer = eq;
+                }
                 output.details = Some(report.details());
+                output.outcome = Some(outcome.describe());
+                output.exit_code = momentum_client::tracker::exit_code(Some(&outcome)) as u8;
                 output.message(format_args!("{}", report.details()));
-                print_state(output, &headset.read_state()?);
-                if !report.is_complete() {
-                    bail!("scène appliquée en partie (voir ci-dessus)");
+                if !outcome.is_success() {
+                    bail!("{}", outcome.describe());
                 }
             }
             Command::ExporterProfil { ref fichier } => {
