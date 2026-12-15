@@ -59,6 +59,26 @@ def _arguments(action, value):
     return None
 
 
+def _valid_state(value):
+    """Contrat des champs de l'état v1 affichés dans le panneau."""
+    if value.get("connecte") is False:
+        return True
+    if value.get("connecte") is not True:
+        return False
+    battery, noise = value.get("batterie"), value.get("bruit")
+    if type(battery) is not int or not 0 <= battery <= 100 or not isinstance(noise, dict):
+        return False
+    mode, level = noise.get("mode"), noise.get("niveau")
+    if mode not in ("arret", "adaptatif", "personnalise") or type(noise.get("anti_vent")) is not bool:
+        return False
+    if mode == "personnalise":
+        if type(level) is not int or not 0 <= level <= 100:
+            return False
+    elif level is not None:
+        return False
+    return value.get("audio_spatial") is None or type(value["audio_spatial"]) is bool
+
+
 async def _run(arguments):
     ctl = _ctl()
     if ctl is None:
@@ -95,10 +115,12 @@ async def _run(arguments):
     if process.returncode != 0 or value.get("ok", True) is not True:
         reason = value.get("erreur")
         return {"ok": False, "erreur": reason} if isinstance(reason, str) and reason else invalid
-    if value.get("version") != 1 or isinstance(value.get("version"), bool):
+    if type(value.get("version")) is not int or value["version"] != 1:
+        return invalid
+    if value.get("erreur") is not None or not isinstance(value.get("resultat"), (str, type(None))):
         return invalid
     if arguments[0] == "etat":
-        if not isinstance(value.get("connecte"), bool):
+        if not _valid_state(value):
             return invalid
     elif arguments[0] == "scenes":
         names = value.get("scenes")

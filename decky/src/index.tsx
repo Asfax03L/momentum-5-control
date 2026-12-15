@@ -10,7 +10,8 @@ import {
   staticClasses,
 } from "@decky/ui";
 import { callable, definePlugin, toaster } from "@decky/api";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { lectures } from "./lectures";
 
 interface Etat {
   ok?: boolean;
@@ -88,59 +89,27 @@ function Contenu() {
   const [scenes, setScenes] = useState<string[]>([]);
   const [envoi, setEnvoi] = useState(false);
 
-  const actif = useRef(false);
-  const lecture = useRef(false);
-  const mutation = useRef(false);
-  const generation = useRef(0);
-  const relire = async () => {
-    if (!actif.current || lecture.current || mutation.current) return;
-    lecture.current = true;
-    const numero = generation.current;
-    try {
-      const lu = await lireEtat();
-      if (actif.current && numero === generation.current) setEtat(lu);
-    } catch {
-      if (actif.current && numero === generation.current) setEtat({ ok: false, erreur: "pas de réponse du service" });
-    } finally {
-      lecture.current = false;
-      if (actif.current && numero !== generation.current && !mutation.current) void relire();
-    }
-  };
+  const panneau = useMemo(() => lectures<Etat>(
+    lireEtat, setEtat, () => setEtat({ ok: false, erreur: "pas de réponse du service" }), setEnvoi,
+  ), []);
 
   useEffect(() => {
-    actif.current = true;
     let ouvert = true;
-    void relire();
+    panneau.ouvrir();
     lireScenes().then(liste => { if (ouvert) setScenes(liste); }).catch(() => {});
-    const minuteur = setInterval(relire, RELECTURE_MS);
+    const minuteur = setInterval(panneau.relire, RELECTURE_MS);
     return () => {
-      actif.current = false;
       ouvert = false;
-      generation.current++;
+      panneau.fermer();
       clearInterval(minuteur);
     };
-  }, []);
+  }, [panneau]);
 
-  const envoyer = async (action: string, valeur: string | number, libelle: string) => {
-    if (mutation.current || !actif.current) return;
-    mutation.current = true;
-    generation.current++;
-    setEnvoi(true);
-    try {
+  const envoyer = (action: string, valeur: string | number, libelle: string) =>
+    panneau.envoyer(async () => {
       const r = await appliquer(action, valeur);
-      if (actif.current && !r.ok) {
-        toaster.toast({ title: libelle, body: t(r.erreur ?? r.resultat ?? "refusé") });
-      }
-    } catch {
-      if (actif.current) toaster.toast({ title: libelle, body: t("résultat inconnu, relire l'état") });
-    } finally {
-      mutation.current = false;
-      if (actif.current) {
-        setEnvoi(false);
-        await relire();
-      }
-    }
-  };
+      return r.ok ? undefined : r.erreur ?? r.resultat ?? "refusé";
+    }, message => toaster.toast({ title: libelle, body: t(message) }));
 
   if (etat === null) {
     return (

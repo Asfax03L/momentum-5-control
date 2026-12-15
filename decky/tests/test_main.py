@@ -57,7 +57,7 @@ with open(os.path.join(os.environ["HOME"], "arguments.txt"), "a", encoding="utf-
     print(args, file=f)
 result = {"version":1,"ok":True}
 if args.endswith(" etat"):
-    result = {"version":1,"connecte":True,"batterie":80}
+    result = {"version":1,"connecte":True,"batterie":80,"bruit":{"mode":"adaptatif","niveau":None,"anti_vent":True}}
 elif args.endswith(" scenes"):
     result = {"version":1,"scenes":["Transport","Travail"]}
 elif args.endswith("scene Inconnue"):
@@ -123,6 +123,40 @@ sys.exit(0 if result.get("ok", True) else 1)
         with patch.object(self.main.decky.logger, "info") as info:
             self.run_async(self.plugin._main())
             self.assertNotIn(self.home, str(info.call_args))
+
+    def test_contradictions_et_types(self):
+        normal = {"version": 1, "connecte": True, "batterie": 80,
+                  "bruit": {"mode": "adaptatif", "niveau": None, "anti_vent": True}}
+        for args, reply in [
+            (["scene", "Test"], {"version": 1, "ok": True, "erreur": "refus"}),
+            (["etat"], dict(normal, batterie="invalide", bruit=[])),
+            (["etat"], dict(normal, batterie=True)),
+            (["etat"], dict(normal, bruit=dict(normal["bruit"], niveau=False))),
+            (["etat"], dict(normal, audio_spatial="oui")),
+            (["etat"], dict(normal, version=1.0)),
+        ]:
+            proc = Mock(returncode=0, communicate=AsyncMock(return_value=(json.dumps(reply).encode(), None)))
+            with self.subTest(reply=reply), patch.object(asyncio, "create_subprocess_exec", AsyncMock(return_value=proc)):
+                self.assertFalse(self.run_async(self.main._run(args))["ok"])
+
+    def test_le_processus_lent_est_termine_sans_relance(self):
+        lancer, attendre = asyncio.create_subprocess_exec, asyncio.wait_for
+        enfants = []
+
+        async def lent(*args, **kwargs):
+            enfant = await lancer(sys.executable, "-c", "import time; time.sleep(20)", **kwargs)
+            enfants.append(enfant)
+            return enfant
+
+        async def court(coro, timeout):
+            self.assertEqual(timeout, 120)
+            return await attendre(coro, 0.1)
+
+        with patch.object(asyncio, "create_subprocess_exec", lent), patch.object(asyncio, "wait_for", court):
+            result = self.run_async(self.plugin.appliquer("scene", "Test"))
+        self.assertIn("inconnu", result["erreur"])
+        self.assertEqual(len(enfants), 1)
+        self.assertIsNotNone(enfants[0].returncode)
 
     def test_delai_et_lancement(self):
         proc = Mock(communicate=AsyncMock(side_effect=[asyncio.TimeoutError(), (b"", None)]))

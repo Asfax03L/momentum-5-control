@@ -9,6 +9,8 @@ version=$1
 cd "$(dirname "$0")"
 npx --yes pnpm@10.34.8 install --frozen-lockfile
 npx --yes pnpm@10.34.8 run typecheck
+npx --yes pnpm@10.34.8 exec tsc --outDir dist/tests
+node --test tests/lectures.test.mjs
 npx --yes pnpm@10.34.8 run build
 python3 -m unittest discover -s tests
 test -s dist/index.js
