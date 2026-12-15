@@ -224,7 +224,7 @@ du service.
   le PC se connecte à un réseau (nom du Wi-Fi ou du profil réseau). Hors
   connexion du casque, il doit déjà être connecté au moment du
   déclenchement. Le service relève les programmes et les réseaux toutes
-  les 20 secondes, sans garder ni noter leurs noms ; un programme déjà
+  les 20 secondes. Entre deux relevés, il ne garde en mémoire que les noms des règles et leurs correspondances. Il ne les écrit pas dans le journal. Un programme déjà
   ouvert ou un réseau déjà connecté au démarrage du service ne déclenche
   rien. Dans le Flatpak, seuls les programmes du bac à sable sont
   visibles : le déclenchement par programme n'y fonctionne pas. Une seule

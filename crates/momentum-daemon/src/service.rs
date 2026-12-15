@@ -361,27 +361,42 @@ fn apply_automatic(shared: &mut Shared, name: &str) {
     }
 }
 
-/// Relevé précédent d'un déclenchement par programme ou par réseau :
-/// `None` tant qu'aucune scène ne l'utilise (le premier relevé sert de
-/// référence, sans rien lancer).
-fn observe(
-    wanted: bool,
-    previous: &mut Option<Vec<String>>,
-    read: impl FnOnce() -> momentum_service::presence::Observation,
-) -> Option<(Vec<String>, Vec<String>)> {
-    if !wanted {
-        *previous = None;
-        return None;
+/// Seules les règles configurées et leurs correspondances survivent au relevé.
+#[derive(Default)]
+struct Presence {
+    rules: Vec<String>,
+    previous: Option<Vec<String>>,
+}
+
+impl Presence {
+    fn observe(
+        &mut self,
+        rules: Vec<String>,
+        key: fn(&str) -> String,
+        read: impl FnOnce() -> momentum_service::presence::Observation,
+    ) -> Option<(Vec<String>, Vec<String>)> {
+        if self.rules != rules {
+            self.rules = rules;
+            self.previous = None;
+        }
+        if self.rules.is_empty() {
+            return None;
+        }
+        let observed = read().ok()?;
+        let now: Vec<_> = observed
+            .iter()
+            .map(|name| key(name))
+            .filter(|name| self.rules.contains(name))
+            .collect();
+        let before = self.previous.replace(now.clone())?;
+        Some((before, now))
     }
-    let now = read().ok()?;
-    let before = previous.replace(now.clone())?;
-    Some((before, now))
 }
 
 /// Scènes automatiques, vérifiées toutes les 20 s : à heure fixe (une fois
 /// par jour), au lancement d'un programme et à la connexion du PC à un
 /// réseau ; seulement si le casque est connecté et inscriptible. Les noms
-/// des programmes et des réseaux ne sont ni gardés ni journalisés.
+/// observés ne sont jamais journalisés.
 pub fn spawn_scheduler(shared: Arc<Mutex<Shared>>) -> anyhow::Result<()> {
     use momentum_core::scenes::Trigger;
     use momentum_service::presence;
@@ -389,8 +404,8 @@ pub fn spawn_scheduler(shared: Arc<Mutex<Shared>>) -> anyhow::Result<()> {
         .name("scenes-automatiques".into())
         .spawn(move || {
             let mut last: Option<(u32, u8, u8)> = None;
-            let mut programs: Option<Vec<String>> = None;
-            let mut networks: Option<Vec<String>> = None;
+            let mut programs = Presence::default();
+            let mut networks = Presence::default();
             loop {
                 std::thread::sleep(std::time::Duration::from_secs(20));
                 let (scene_list, _) = paths::load_scenes();
@@ -401,25 +416,32 @@ pub fn spawn_scheduler(shared: Arc<Mutex<Shared>>) -> anyhow::Result<()> {
                     last = Some(now);
                     due.extend(scenes::scene_at(&scene_list, now.1, now.2).map(|s| s.name.clone()));
                 }
-                let uses = |f: fn(&Trigger) -> bool| {
-                    scene_list.iter().any(|s| s.auto.as_ref().is_some_and(f))
-                };
-                if let Some((before, now)) = observe(
-                    uses(|t| matches!(t, Trigger::App(_))),
-                    &mut programs,
-                    presence::running_programs,
-                ) {
+                let apps = scene_list
+                    .iter()
+                    .filter_map(|s| match &s.auto {
+                        Some(Trigger::App(name)) => Some(scenes::program_key(name)),
+                        _ => None,
+                    })
+                    .collect();
+                if let Some((before, now)) =
+                    programs.observe(apps, scenes::program_key, presence::running_programs)
+                {
                     due.extend(
                         scenes::scenes_for_new_programs(&scene_list, &before, &now)
                             .into_iter()
                             .map(|s| s.name.clone()),
                     );
                 }
-                if let Some((before, now)) = observe(
-                    uses(|t| matches!(t, Trigger::Network(_))),
-                    &mut networks,
-                    presence::network_names,
-                ) {
+                let rules = scene_list
+                    .iter()
+                    .filter_map(|s| match &s.auto {
+                        Some(Trigger::Network(name)) => Some(name.clone()),
+                        _ => None,
+                    })
+                    .collect();
+                if let Some((before, now)) =
+                    networks.observe(rules, str::to_owned, presence::network_names)
+                {
                     due.extend(
                         scenes::scenes_for_new_networks(&scene_list, &before, &now)
                             .into_iter()
@@ -468,10 +490,16 @@ pub fn spawn_worker(
 /// Boucle des événements du worker : historique de la batterie,
 /// notifications, état partagé, puis `publish` pour le transport. Revient
 /// quand le worker s'arrête.
-pub fn pump(
+pub fn pump(events: Receiver<WorkerEvent>, shared: &Mutex<Shared>, publish: impl FnMut(&Event)) {
+    pump_with(events, shared, publish, unix_now, toast);
+}
+
+fn pump_with(
     events: Receiver<WorkerEvent>,
     shared: &Mutex<Shared>,
     mut publish: impl FnMut(&Event),
+    mut clock: impl FnMut() -> u64,
+    mut notify: impl FnMut(Option<Alert>, fn(&NotificationPrefs) -> bool),
 ) {
     if let Ok(mut s) = shared.lock() {
         s.battery_log = load_battery_log(s.battery_file.as_deref());
@@ -480,24 +508,25 @@ pub fn pump(
     let mut alerts = AlertTracker::new();
     let mut idle = IdleTracker::default();
     for event in events {
+        let now = clock();
         match &event {
             WorkerEvent::Connected { name, .. } => {
                 // Le nom du casque peut être personnel : pas dans le journal.
                 tracing::info!("casque connecté");
-                toast(alerts.on_connected(name), |p| p.connection);
+                notify(alerts.on_connected(name), |p| p.connection);
                 if let Ok(mut sh) = shared.lock() {
                     note(&mut sh, journal::Event::Connected);
                     sh.connection_scene_pending = true;
                 }
             }
             WorkerEvent::State(s) | WorkerEvent::Unchanged(s) => {
-                toast(alerts.on_battery(s.battery), |p| p.low_battery);
+                notify(alerts.on_battery(s.battery), |p| p.low_battery);
                 let charging = s.charge_state.map(|c| c.primary_status)
                     == Some(momentum_core::device::ChargerStatus::Charging);
-                toast(alerts.on_charge(s.battery, charging), |p| p.full);
-                toast(idle.on_codec(unix_now(), s.codec), |p| p.idle);
+                notify(alerts.on_charge(s.battery, charging), |p| p.full);
+                notify(idle.on_codec(now, s.codec), |p| p.idle);
                 if let Ok(mut sh) = shared.lock() {
-                    if sh.battery_log.record(unix_now(), s.battery) {
+                    if sh.battery_log.record(now, s.battery) {
                         record_battery_log(&sh);
                     }
                     note(
@@ -508,10 +537,10 @@ pub fn pump(
             }
             WorkerEvent::Lost(reason) => {
                 tracing::warn!(%reason, "connexion perdue");
-                toast(alerts.on_lost(), |p| p.connection);
+                notify(alerts.on_lost(), |p| p.connection);
                 idle.reset();
                 if let Ok(mut sh) = shared.lock() {
-                    if sh.battery_log.interrupt(unix_now()) {
+                    if sh.battery_log.interrupt(now) {
                         record_battery_log(&sh);
                     }
                     note(&mut sh, journal::Event::Lost);
@@ -527,6 +556,7 @@ pub fn pump(
             WorkerEvent::SceneApplied(id, report, outcome) => {
                 if let Ok(mut sh) = shared.lock() {
                     let automatic = sh.auto_scenes.contains(id);
+                    sh.auto_scenes.retain(|other| other != id);
                     let name = report.scene.clone();
                     let confirmed = matches!(outcome, Outcome::Applied);
                     let entry = if matches!(outcome, Outcome::Unknown(_))
@@ -543,7 +573,7 @@ pub fn pump(
                     note(&mut sh, entry);
                     if automatic && !confirmed {
                         drop(sh);
-                        toast(
+                        notify(
                             Some(Alert {
                                 title: tr("Scène automatique incomplète").to_string(),
                                 body: report.for_display(outcome).summary(),
@@ -674,30 +704,115 @@ mod tests {
 
     #[test]
     fn first_observation_is_only_a_reference() {
-        let mut previous = None;
-        let read = |names: &[&str]| names.iter().map(|n| n.to_string()).collect::<Vec<_>>();
-        // Premier relevé : référence, rien à comparer.
-        assert_eq!(observe(true, &mut previous, || Ok(read(&["a"]))), None);
-        assert_eq!(
-            observe(true, &mut previous, || Ok(read(&["a", "b"]))),
-            Some((read(&["a"]), read(&["a", "b"])))
-        );
         use momentum_service::presence::ObservationError;
-        for error in [ObservationError::Unavailable, ObservationError::Partial] {
-            assert_eq!(observe(true, &mut previous, || Err(error)), None);
+        for (key, name) in [
+            (scenes::program_key as fn(&str) -> String, "Test.EXE"),
+            (str::to_owned, "Test"),
+        ] {
+            let rule = key(name);
+            let mut source = Presence::default();
+            let rules = || vec![rule.clone()];
+            let read = || Ok(vec!["Hors règle".into(), name.into()]);
+            assert_eq!(source.observe(rules(), key, read), None);
+            assert_eq!(source.previous, Some(rules()));
+            for error in [ObservationError::Unavailable, ObservationError::Partial] {
+                assert_eq!(source.observe(rules(), key, || Err(error)), None);
+                assert_eq!(source.observe(rules(), key, read), Some((rules(), rules())));
+            }
             assert_eq!(
-                observe(true, &mut previous, || Ok(read(&["a", "b"]))),
-                Some((read(&["a", "b"]), read(&["a", "b"])))
+                source.observe(rules(), key, || Ok(vec![])),
+                Some((rules(), vec![]))
             );
+            assert_eq!(source.observe(rules(), key, read), Some((vec![], rules())));
+            assert_eq!(source.observe(vec!["Autre".into()], key, read), None);
+            assert_eq!(source.observe(vec![], key, || unreachable!()), None);
+            assert_eq!(source.previous, None);
         }
-        assert!(observe(true, &mut previous, || Ok(vec![])).is_some());
-        assert_eq!(
-            observe(true, &mut previous, || Ok(read(&["a"]))),
-            Some((vec![], read(&["a"])))
+    }
+
+    #[test]
+    fn automatic_failure_warns_once_and_clears_the_request() {
+        let shared = Mutex::new(Shared {
+            auto_scenes: vec![7],
+            ..Default::default()
+        });
+        let (tx, rx) = mpsc::channel();
+        let report = momentum_core::scenes::SceneReport {
+            scene: "Test".into(),
+            applied: vec![],
+            failed: None,
+            skipped: vec![],
+        };
+        for id in [8, 7] {
+            let outcome = Outcome::Unknown("perte simulée".into());
+            tx.send(WorkerEvent::SceneApplied(
+                id,
+                report.clone(),
+                outcome.clone(),
+            ))
+            .unwrap();
+            tx.send(WorkerEvent::Done {
+                id,
+                outcome,
+                details: None,
+            })
+            .unwrap();
+        }
+        drop(tx);
+        let mut count = 0;
+        pump_with(
+            rx,
+            &shared,
+            |_| {},
+            || 1,
+            |a, _| count += usize::from(a.is_some()),
         );
-        // Plus aucune scène concernée : relevé oublié, rien n'est lu.
-        assert_eq!(observe(false, &mut previous, || unreachable!()), None);
-        assert_eq!(previous, None);
+        assert_eq!(count, 1);
+        assert!(shared.lock().unwrap().auto_scenes.is_empty());
+    }
+
+    #[test]
+    fn idle_notification_respects_preferences_and_starts_over_after_loss() {
+        for enabled in [false, true] {
+            let prefs = NotificationPrefs {
+                idle: enabled,
+                connection: false,
+                low_battery: false,
+                full: false,
+            };
+            let (tx, rx) = mpsc::channel();
+            let shared = Mutex::new(Shared::default());
+            let state = HeadsetState {
+                battery: 80,
+                codec: Some(0xff),
+                ..Default::default()
+            };
+            for minute in 0..=60 {
+                let event = if minute == 20 {
+                    WorkerEvent::Lost("lecture impossible".into())
+                } else {
+                    WorkerEvent::Unchanged(state)
+                };
+                tx.send(event).unwrap();
+            }
+            drop(tx);
+            let mut minute = 0;
+            let mut count = 0;
+            pump_with(
+                rx,
+                &shared,
+                |_| {},
+                || {
+                    minute += 1;
+                    minute * 60
+                },
+                |alert, accept| count += usize::from(alert.is_some() && accept(&prefs)),
+            );
+            assert_eq!(count, usize::from(enabled));
+            let segments = shared.lock().unwrap().battery_log.segments(0);
+            assert_eq!(segments.len(), 2);
+            assert_eq!(segments[1][0].0, 22 * 60);
+        }
     }
 
     fn connected() -> Shared {
@@ -851,16 +966,17 @@ mod tests {
     fn requests_get_a_number_and_stale_sessions_are_refused() {
         let (commands, received) = mpsc::channel();
         let mut shared = connected();
-        shared.snapshot.session = 2;
-        let first = submit(Command::SetAntiWind(true), 2, &mut shared, &commands).unwrap();
+        shared.snapshot.session = 7;
+        let first = submit(Command::SetAntiWind(true), 7, &mut shared, &commands).unwrap();
         let second = submit(Command::SetAntiWind(false), 0, &mut shared, &commands).unwrap();
+        shared.snapshot.session = 8;
         assert!(second > first);
         let job = received.try_recv().unwrap();
-        assert_eq!((job.id, job.session), (first, 2));
+        assert_eq!((job.id, job.session), (first, 7));
         // Demande faite pour la connexion 1 : refusée sans numéro ni envoi.
         assert!(submit(Command::SetAntiWind(true), 1, &mut shared, &commands).is_err());
         let job = received.try_recv().unwrap();
-        assert_eq!((job.id, job.session), (second, 2));
+        assert_eq!((job.id, job.session), (second, 7));
         assert!(received.try_recv().is_err());
     }
 

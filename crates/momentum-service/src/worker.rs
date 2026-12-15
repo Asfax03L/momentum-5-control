@@ -1950,6 +1950,41 @@ mod tests {
     }
 
     #[test]
+    fn previous_session_cancels_both_legacy_and_automatic_jobs_before_execution() {
+        let (tx, rx) = std::sync::mpsc::channel();
+        for (id, command) in [
+            (1, WorkerCommand::SetAntiWind(true)),
+            (
+                2,
+                WorkerCommand::ApplyScene {
+                    scene: Scene::default(),
+                    presets: vec![],
+                    reply: None,
+                },
+            ),
+        ] {
+            tx.send(Job {
+                id,
+                command,
+                session: 7,
+            })
+            .unwrap();
+        }
+        let ids = std::cell::RefCell::new(Vec::new());
+        let jobs = next_batch(&rx, 8, &HeadsetState::default(), &|e| match e {
+            WorkerEvent::Done {
+                id,
+                outcome: Outcome::Cancelled(_),
+                ..
+            } => ids.borrow_mut().push(id),
+            _ => panic!("événement inattendu"),
+        })
+        .unwrap();
+        assert!(jobs.is_empty());
+        assert_eq!(*ids.borrow(), [1, 2]);
+    }
+
+    #[test]
     fn a_request_for_a_previous_connection_is_not_sent() {
         let job = Job {
             id: 1,
