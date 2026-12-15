@@ -16,6 +16,7 @@ struct Data {
     outcome: Outcome,
     commands: Vec<momentum_client::Command>,
     scene_state: HeadsetState,
+    apply_anti_wind: bool,
 }
 
 struct Fake(Arc<Mutex<Data>>);
@@ -44,6 +45,11 @@ impl Fake {
         let scene = matches!(command, momentum_client::Command::ApplyScene(_));
         let (outcome, scene_state) = {
             let mut data = self.0.lock().unwrap();
+            if data.apply_anti_wind
+                && let momentum_client::Command::SetAntiWind(value) = &command
+            {
+                data.snapshot.state.as_mut().unwrap().noise.anti_wind = *value;
+            }
             data.commands.push(command);
             (data.outcome.clone(), data.scene_state)
         };
@@ -122,6 +128,7 @@ impl Bus {
             },
             outcome: Outcome::Applied,
             commands: Vec::new(),
+            apply_anti_wind: false,
             scene_state: HeadsetState {
                 battery: 71,
                 noise: NoiseState {
@@ -482,7 +489,7 @@ fn reconnect_submits_while_disconnected_and_waits_for_its_own_done() {
 }
 
 #[test]
-fn essais_simulation_sends_nothing_and_a_wrong_readback_stops_after_a_restore_attempt() {
+fn essais_simulation_sends_nothing_and_an_unchanged_value_needs_no_restore() {
     let bus = Bus::new();
     // Simulation : plan seulement.
     let output = bus.ctl(&["--json", "essais", "--simulation"]);
@@ -498,12 +505,30 @@ fn essais_simulation_sends_nothing_and_a_wrong_readback_stops_after_a_restore_at
     assert_eq!(output.status.code(), Some(1));
     assert!(bus.data.lock().unwrap().commands.is_empty());
     // Le faux service acquitte sans rien changer : la relecture montre
-    // l'ancienne valeur, la suite s'arrête après une tentative de remise.
+    // la valeur initiale, donc on s'arrête sans la réécrire.
     let output = bus.ctl(&["--json", "essais", "--liste", "anti-vent,tactile"]);
     assert_eq!(output.status.code(), Some(1));
     let result = one_object(&output);
     assert_eq!(result["ok"], false);
+    assert!(result["essais"][0]["statut"]["echec"].is_string());
+    assert_eq!(result["essais"][0]["remis"], true);
     assert_eq!(result["essais"][1]["statut"], "non_lance");
+    assert_eq!(
+        bus.data.lock().unwrap().commands,
+        [momentum_client::Command::SetAntiWind(true)]
+    );
+}
+
+#[test]
+fn essais_restores_a_confirmed_change_once() {
+    let bus = Bus::new();
+    bus.data.lock().unwrap().apply_anti_wind = true;
+    let output = bus.ctl(&["--json", "essais", "--liste", "anti-vent"]);
+    assert!(output.status.success(), "{output:?}");
+    let result = one_object(&output);
+    assert_eq!(result["ok"], true);
+    assert_eq!(result["essais"][0]["statut"], "reussi");
+    assert_eq!(result["essais"][0]["remis"], true);
     let commands = bus.data.lock().unwrap().commands.clone();
     assert_eq!(
         commands,
