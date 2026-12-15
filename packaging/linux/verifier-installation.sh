@@ -131,6 +131,15 @@ grep -qx 'Exec=/usr/bin/momentum-daemon' /usr/share/dbus-1/services/org.openhead
 test -s /usr/share/plasma/plasmoids/org.openheadset.control.plasmoid/metadata.json
 test -s /usr/share/plasma/plasmoids/org.openheadset.control.plasmoid/contents/ui/main.qml
 grep -q 'momentum-kirigami.desktop' /usr/share/metainfo/io.github.asfax03l.openheadset-control.metainfo.xml
+# Démarrage à froid par le fichier D-Bus du paquet installé. Le bus de
+# session est privé et le bus système absent, comme pour le Flatpak.
+DBUS_SYSTEM_BUS_ADDRESS="unix:path=$test_root/sans-bus-systeme" \
+    timeout --kill-after=5s 25s dbus-run-session -- sh -ec '
+        /usr/bin/ctl --service-requis --json etat > "$1"
+    ' ohc "$test_root/etat.json"
+grep -Fxq '{"version":1,"connecte":false}' "$test_root/etat.json"
+echo "Activation D-Bus du paquet réussie sans casque"
+sha256sum -c "$test_root/temoin.sha256"
 # Charger réellement QML et ses modules, sans casque ni écran, en démonstration.
 result=0
 QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software QT_QUICK_CONTROLS_STYLE=org.kde.desktop \

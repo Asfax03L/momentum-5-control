@@ -62,6 +62,31 @@ jobs:
           toolchain: "1.99.0"
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
       - run: cargo build --locked -p momentum-winui
+      - name: Refus du runtime absent, trop ancien ou incompatible (simulation)
+        shell: pwsh
+        run: |
+          # Le script de l'archive s'arrête avant toute préparation de fichiers.
+          function Get-AppxPackage {
+            [CmdletBinding()]
+            param([string]$Name)
+            if ($Name -ne 'Microsoft.WindowsAppRuntime.2') { throw 'Paquet inattendu' }
+            $script:frameworkTest
+          }
+          $dest = Join-Path $env:RUNNER_TEMP 'test-refus-runtime'
+          foreach ($cas in 'absent','ancien','architecture') {
+            $script:frameworkTest = switch ($cas) {
+              'ancien' { [pscustomobject]@{ Architecture='X64'; Version='2.3.9.9' } }
+              'architecture' { [pscustomobject]@{ Architecture='X86'; Version='2.4.0.0' } }
+            }
+            try {
+              ./scripts/installer.ps1 -Dossier $dest -SansIntegration
+              throw "Runtime accepté à tort ($cas)"
+            } catch {
+              if ($_.Exception.Message -notlike 'Windows App Runtime 2 x64 (2.4.0.0 ou plus) introuvable*') { throw }
+            }
+            if ((Test-Path $dest) -or (Test-Path "$dest.nouveau") -or (Test-Path "$dest.ancien")) { throw "Écriture inattendue ($cas)" }
+            Write-Output "Refus vérifié ($cas)"
+          }
       - name: Windows App Runtime 2
         shell: pwsh
         run: |
