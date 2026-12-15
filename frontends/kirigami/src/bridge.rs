@@ -2191,7 +2191,7 @@ impl qobject::Headset {
         }
     }
 
-    fn apply_scene(mut self: Pin<&mut Self>, index: i32) {
+    fn apply_scene(self: Pin<&mut Self>, index: i32) {
         let Some(name) = usize::try_from(index)
             .ok()
             .and_then(|i| self.rust().scenes.get(i).map(|s| s.name.clone()))
