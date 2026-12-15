@@ -980,6 +980,9 @@ Media players busy
 Pause non confirmée pour tous les lecteurs
 Could not confirm pause on all players
 
+Pause partielle, nombre de lecteurs mis en pause : {}
+Partial pause, players paused: {}
+
 Scène « {} » non confirmée : {}
 Scene “{}” not confirmed: {}
 
@@ -2885,8 +2888,8 @@ No measurement yet: the headphones have not been connected to this PC in the las
 Casque connecté à ce PC : {} h sur 24 h, {} h sur 7 jours, {} h sur 30 jours.
 Headphones connected to this PC: {} h in 24 h, {} h in 7 days, {} h in 30 days.
 
-{} : {} % du temps ({} h)
-{}: {} % of the time ({} h)
+{} : {} % du temps où le mode est connu ({} h)
+{}: {} % of the time with a known mode ({} h)
 
 Utilisation
 Usage

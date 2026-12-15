@@ -500,7 +500,7 @@ pub fn usage_lines(log: &BatteryLog, journal: &crate::journal::Journal, now: u64
     for (mode, seconds) in &month.by_mode {
         let percent = (*seconds as f32 * 100.0 / known as f32).round();
         lines.push(trf(
-            "{} : {} % du temps ({} h)",
+            "{} : {} % du temps où le mode est connu ({} h)",
             &[&mode.label(), &percent, &decimal(*seconds as f32 / 3600.0)],
         ));
     }
@@ -525,6 +525,29 @@ mod tests {
         assert!(result.by_mode.contains(&(NoiseKind::Custom, 600)));
         assert_eq!(usage(&log, &journal, 1300).connected, 600);
         assert_eq!(usage(&log, &journal, 1900).connected, 0);
+    }
+
+    #[test]
+    fn mode_shares_exclude_unknown_time_and_split_multiple_changes() {
+        use crate::journal::{Event, Journal, NoiseKind};
+        let mut log = BatteryLog::default();
+        log.record(1000, 80);
+        log.record(1900, 79);
+        let mut journal = Journal::default();
+        assert_eq!(usage_lines(&log, &journal, 1900).len(), 1);
+        for (t, mode) in [
+            (1100, NoiseKind::Off),
+            (1200, NoiseKind::Adaptive),
+            (1600, NoiseKind::Off),
+        ] {
+            journal.record(t, Event::Noise(mode));
+        }
+        let measured = usage(&log, &journal, 0);
+        assert_eq!(measured.connected, 900);
+        assert_eq!(measured.by_mode.iter().map(|(_, s)| s).sum::<u64>(), 800);
+        let lines = usage_lines(&log, &journal, 1900);
+        assert_eq!(lines.iter().filter(|l| l.contains("50 %")).count(), 2);
+        assert_eq!(usage(&log, &journal, 1200).connected, 700);
     }
 
     #[test]

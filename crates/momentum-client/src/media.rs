@@ -14,6 +14,17 @@ use std::time::{Duration, Instant};
 use momentum_core::i18n::tr;
 pub use momentum_core::media::MediaAction;
 
+fn pause_result(count: usize, failed: bool) -> Result<usize, String> {
+    match (count, failed) {
+        (_, false) => Ok(count),
+        (0, true) => Err(tr("Pause non confirmée pour tous les lecteurs").into()),
+        (_, true) => Err(momentum_core::i18n::trf(
+            "Pause partielle, nombre de lecteurs mis en pause : {}",
+            &[&count],
+        )),
+    }
+}
+
 /// Texte de l'erreur « aucun lecteur ».
 fn no_player() -> String {
     tr("aucun lecteur multimédia ouvert").to_string()
@@ -77,8 +88,7 @@ pub fn send(action: MediaAction) -> Result<usize, String> {
         Ok(Some(usize::from(done)))
     };
     match run() {
-        Ok(Some(_)) if partial => Err(tr("Pause non confirmée pour tous les lecteurs").into()),
-        Ok(Some(count)) => Ok(count),
+        Ok(Some(count)) => pause_result(count, partial),
         Ok(None) => Err(no_player()),
         Err(e) => Err(e.message()),
     }
@@ -136,10 +146,7 @@ async fn send_mpris(action: MediaAction) -> zbus::Result<Result<usize, String>> 
                 }
             }
         }
-        if failed {
-            return Ok(Err(tr("Pause non confirmée pour tous les lecteurs").into()));
-        }
-        return Ok(Ok(count));
+        return Ok(pause_result(count, failed));
     }
     // Lecteur courant : le premier qui joue, sinon le premier trouvé.
     let index = players.iter().position(|(p, _)| *p).unwrap_or(0);
@@ -161,10 +168,16 @@ pub fn dispatch(
     launch(move || send(action), done)
 }
 
-fn launch(
-    work: impl FnOnce() -> Result<usize, String> + Send + 'static,
-    done: impl FnOnce(Result<usize, String>) + Send + 'static,
-) -> Result<(), String> {
+/// Réserve une place avant de créer une tâche de fond, y compris pour WinUI.
+pub fn prepare(
+    action: MediaAction,
+) -> Result<impl FnOnce() -> Result<usize, String> + Send, String> {
+    reserve(move || send(action))
+}
+
+fn reserve(
+    work: impl FnOnce() -> Result<usize, String> + Send,
+) -> Result<impl FnOnce() -> Result<usize, String> + Send, String> {
     static ACTIVE: AtomicUsize = AtomicUsize::new(0);
     struct Slot;
     impl Drop for Slot {
@@ -177,12 +190,20 @@ fn launch(
         return Err(tr("Lecteurs occupés").to_string());
     }
     let slot = Slot;
+    Ok(move || {
+        let _slot = slot;
+        work()
+    })
+}
+
+fn launch(
+    work: impl FnOnce() -> Result<usize, String> + Send + 'static,
+    done: impl FnOnce(Result<usize, String>) + Send + 'static,
+) -> Result<(), String> {
+    let work = reserve(work)?;
     std::thread::Builder::new()
         .name("lecteur".into())
-        .spawn(move || {
-            let _slot = slot;
-            done(work());
-        })
+        .spawn(move || done(work()))
         .map(|_| ())
         .map_err(|e| e.to_string())
 }
@@ -200,10 +221,16 @@ struct TimerState {
     pending: Option<(Instant, std::sync::mpsc::Sender<()>)>,
 }
 
+impl TimerState {
+    fn claim(&mut self, generation: u64) -> bool {
+        self.generation == generation && self.pending.take().is_some()
+    }
+}
+
 impl SleepTimer {
     pub fn start(&self, minutes: u16, done: impl FnOnce(Result<usize, String>) + Send + 'static) {
         self.schedule(Duration::from_secs(u64::from(minutes) * 60), move || {
-            done(send(MediaAction::PauseAll))
+            done(prepare(MediaAction::PauseAll).and_then(|pause| pause()))
         });
     }
 
@@ -229,7 +256,7 @@ impl SleepTimer {
                     return;
                 };
                 let Ok(mut state) = shared.lock() else { return };
-                if state.generation != generation || state.pending.take().is_none() {
+                if !state.claim(generation) {
                     return;
                 }
                 drop(state);
@@ -257,6 +284,31 @@ impl SleepTimer {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn stale_wakeup_cannot_take_a_replacement_or_a_cancelled_pause() {
+        let timer = SleepTimer::default();
+        timer.schedule(Duration::from_secs(60), || panic!("ancienne minuterie"));
+        let old = timer.state.lock().unwrap().generation;
+        timer.schedule(Duration::from_secs(60), || panic!("minuterie annulée"));
+        let current = {
+            let mut state = timer.state.lock().unwrap();
+            assert!(!state.claim(old));
+            assert!(state.pending.is_some());
+            state.generation
+        };
+        timer.cancel();
+        assert!(!timer.state.lock().unwrap().claim(current));
+    }
+
+    #[test]
+    fn partial_pause_reports_success_count() {
+        assert_eq!(pause_result(0, false), Ok(0));
+        assert_eq!(pause_result(2, false), Ok(2));
+        assert!(pause_result(2, true).unwrap_err().contains('2'));
+        assert_ne!(pause_result(0, true), pause_result(2, true));
+        assert_ne!(pause_result(0, true), Err(no_player()));
+    }
 
     #[test]
     fn audit_restart_cancel_and_expire_once() {
@@ -293,6 +345,10 @@ mod tests {
             move |r| first.send(r).unwrap(),
         )
         .unwrap();
+        // La fenêtre peut abandonner son travail avant même son exécution.
+        let panel = prepare(MediaAction::Next).unwrap();
+        assert!(prepare(MediaAction::Next).is_err());
+        drop(panel);
         launch(|| Ok(2), move |r| tx.send(r).unwrap()).unwrap();
         assert_eq!(rx.recv_timeout(Duration::from_secs(2)).unwrap(), Ok(2));
         release.send(()).unwrap();

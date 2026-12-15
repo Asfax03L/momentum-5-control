@@ -112,7 +112,7 @@ curve active. [Workflow, recovery and limits (French)](historique/LOT3-ASSISTANT
   play or pause, next track).
 - **Right click**: full menu (modes, scenes, equalizer, PC media players
   and **sleep timer**, Quit). The timer (15 min to 2 h) pauses every media
-  player on the PC when it ends; it does not touch the headphones. On
+  player on the PC when it ends. You can cancel until the timer starts the pause operation. Cancellation cannot undo a pause already in progress. The timer leaves the headphones unchanged. On
   Windows these are the players shown in the volume flyout; on Linux, those
   that publish MPRIS. From the command line:
   `ctl media lecture|suivant|precedent|pause` and `ctl minuterie 30`.

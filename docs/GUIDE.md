@@ -119,8 +119,7 @@ courbe appliquée. [Parcours, récupération et limites](historique/LOT3-ASSISTA
   précédente, lecture ou pause, piste suivante).
 - **Clic droit** : menu complet (modes, scènes, égaliseur, lecteurs du PC
   et **minuterie de sommeil**, Quitter). La minuterie (15 min à 2 h) met en
-  pause tous les lecteurs du PC à la fin du délai ; elle ne touche pas au
-  casque. Sous Windows, ce sont les lecteurs que montre le panneau du
+  pause tous les lecteurs du PC à la fin du délai. Vous pouvez l’annuler jusqu’à la prise en charge de la pause. Une pause déjà lancée ne peut plus être annulée. La minuterie ne touche pas au casque. Sous Windows, ce sont les lecteurs que montre le panneau du
   volume ; sous Linux, ceux qui publient MPRIS. En ligne de commande :
   `ctl media lecture|suivant|precedent|pause` et `ctl minuterie 30`.
 - **Raccourcis globaux** : Ctrl+Alt+N mode de bruit suivant, Ctrl+Alt+P
