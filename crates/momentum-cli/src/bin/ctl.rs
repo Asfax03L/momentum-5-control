@@ -904,31 +904,34 @@ mod app {
         })
     }
 
+    /// Valeurs que le service a relues pour cette commande (voir `readback`
+    /// dans `momentum_service::worker`) : le reste de son état, connu mais
+    /// pas relu à cette occasion, n'est pas rendu.
     fn daemon_readback(
         command: &Command,
         snapshot: &momentum_client::Snapshot,
         output: &mut Output,
     ) {
+        let info = snapshot.info.as_ref();
         match command {
+            Command::Mode { .. } | Command::Niveau { .. } | Command::AntiVent { .. } => {
+                output.readback.noise = snapshot.state.map(|s| s.noise);
+            }
+            Command::Nom { .. } => output.readback.name = info.and_then(|i| i.name.clone()),
+            Command::VolumeInvites { .. } => {
+                output.readback.prompt_volume = info.and_then(|i| i.prompt_volume);
+            }
             Command::Bande { .. } | Command::Plat | Command::Basses { .. } => {
                 output.readback.equalizer = snapshot.equalizer.clone();
             }
             Command::Connecter { .. } | Command::Deconnecter { .. } => {
                 output.readback.connections = connection_summaries(snapshot);
             }
-            _ => {
+            Command::Multipoint { .. } => {
                 output.readback.state = snapshot.state;
-                if let Some(info) = &snapshot.info {
-                    match command {
-                        Command::Nom { .. } => output.readback.name = info.name.clone(),
-                        Command::VolumeInvites { .. } => {
-                            output.readback.prompt_volume = info.prompt_volume
-                        }
-                        Command::Multipoint { .. } => output.readback.multipoint = info.multipoint,
-                        _ => {}
-                    }
-                }
+                output.readback.multipoint = info.and_then(|i| i.multipoint);
             }
+            _ => output.readback.state = snapshot.state,
         }
     }
 
@@ -998,6 +1001,51 @@ mod app {
                 output.readback.equalizer = eq;
                 return result;
             }
+        }
+    }
+
+    /// `etat` ne montre que ce que le service relit après la commande ; le
+    /// reste vaut `null`, même s'il le connaît (docs/CTL.md).
+    #[test]
+    fn a_partial_readback_stays_partial_through_the_service() {
+        let snapshot = momentum_client::demo::Demo::new().snapshot();
+        let state = |command: Command| {
+            let mut output = Output::new(true);
+            daemon_readback(&command, &snapshot, &mut output);
+            output.readback.value()
+        };
+        let on = crate::OnOff::On;
+        for command in [
+            Command::Mode {
+                mode: Mode::Adaptatif,
+            },
+            Command::Niveau { niveau: 40 },
+            Command::AntiVent { etat: on },
+        ] {
+            let state = state(command);
+            assert!(state["bruit"].is_object(), "{state}");
+            assert!(state["batterie"].is_null() && state["codec"].is_null());
+        }
+        for (command, key) in [
+            (
+                Command::Nom {
+                    nouveau: Some("Essai".into()),
+                },
+                "nom",
+            ),
+            (Command::VolumeInvites { pourcent: 67 }, "volume_invites"),
+        ] {
+            let state = state(command);
+            assert!(!state[key].is_null(), "{state}");
+            assert!(state["batterie"].is_null() && state["bruit"].is_null());
+        }
+        // Tout l'état est relu après les autres réglages.
+        for command in [
+            Command::Spatial { etat: on },
+            Command::Multipoint { etat: on },
+        ] {
+            let state = state(command);
+            assert!(state["batterie"].is_number() && state["bruit"].is_object());
         }
     }
 

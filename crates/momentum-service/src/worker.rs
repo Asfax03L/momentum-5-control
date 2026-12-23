@@ -459,8 +459,8 @@ impl FullRefresh {
         }
     }
 
-    /// État complet relu : la prochaine série part de maintenant. Les étapes
-    /// d'une série commencée restent à faire.
+    /// État complet relu après une commande : la prochaine série part de
+    /// maintenant. Les étapes d'une série commencée restent à faire.
     fn state_read(&mut self) {
         self.last = Instant::now();
     }
@@ -469,7 +469,10 @@ impl FullRefresh {
     fn step(&mut self) -> Option<RefreshStep> {
         let step = match self.next {
             Some(step) => step,
-            None if self.last.elapsed() >= self.every => RefreshStep::State,
+            None if self.last.elapsed() >= self.every => {
+                self.last = Instant::now();
+                RefreshStep::State
+            }
             None => return None,
         };
         self.next = match step {
@@ -504,6 +507,41 @@ impl Readback {
             }
         })
     }
+}
+
+/// Relit ce que demande `wanted` et publie chaque lecture : l'interface
+/// reflète toujours l'état réel du casque. L'état vient en dernier.
+fn read_back<T: Transport>(
+    headset: &mut Headset<T>,
+    wanted: Readback,
+    state: &mut HeadsetState,
+    eq: &mut EqState,
+    info: &mut DeviceInfo,
+    refresh: &mut FullRefresh,
+    notify: &impl Fn(WorkerEvent),
+) -> Result<(), DeviceError> {
+    if wanted.eq {
+        *eq = headset.read_eq()?;
+        debug!(?eq, "égaliseur relu après commande");
+        notify(WorkerEvent::Equalizer(eq.clone()));
+    }
+    if wanted.info {
+        *info = headset.read_device_info()?;
+        notify(WorkerEvent::Info(info.clone()));
+    }
+    if wanted.state {
+        *state = keep_stream_info(state, headset.read_state()?);
+        debug!(?state, "état relu après commande");
+        notify(WorkerEvent::State(*state));
+        refresh.state_read();
+    } else if wanted.noise {
+        // Lecture partielle : l'échéance de la relecture complète ne bouge
+        // pas (batterie, lien mort).
+        state.noise = headset.read_noise()?;
+        debug!(noise = ?state.noise, "bruit relu après commande");
+        notify(WorkerEvent::State(*state));
+    }
+    Ok(())
 }
 
 /// Session avec le casque. `connected` n'est publié qu'après les lectures
@@ -571,7 +609,7 @@ fn session<T: Transport>(
                     None,
                 );
             }
-            let readback = Readback::of(&batch);
+            let wanted = Readback::of(&batch);
             if batch.iter().any(|j| {
                 matches!(
                     j.command,
@@ -598,67 +636,23 @@ fn session<T: Transport>(
                     return end;
                 }
             };
-            // Relecture : l'interface reflète toujours l'état réel du casque,
-            // et chaque demande acquittée est confirmée sur cette relecture.
-            // Sans relecture, une scène acquittée reste d'issue inconnue.
-            let unverified = |reason: &str, scenes_done: Vec<PendingScene>| {
+            // Chaque demande acquittée est confirmée sur cette relecture. Sans
+            // elle, une demande ou une scène acquittée reste d'issue inconnue.
+            if let Err(e) = read_back(
+                &mut headset,
+                wanted,
+                &mut state,
+                &mut eq,
+                &mut info,
+                &mut refresh,
+                notify,
+            ) {
+                let reason = tr("connexion perdue avant la relecture");
                 for job in &sent {
                     finish(notify, job.id, Outcome::Unknown(reason.to_string()), None);
                 }
                 finish_all(notify, scenes_done, None);
-            };
-            if readback.eq {
-                match headset.read_eq() {
-                    Ok(e) => {
-                        debug!(?e, "égaliseur relu après commande");
-                        eq = e;
-                        notify(WorkerEvent::Equalizer(eq.clone()));
-                    }
-                    Err(e) => {
-                        unverified("connexion perdue avant la relecture", scenes_done);
-                        return lost(e);
-                    }
-                }
-            }
-            if readback.info {
-                match headset.read_device_info() {
-                    Ok(i) => {
-                        info = i;
-                        notify(WorkerEvent::Info(info.clone()));
-                    }
-                    Err(e) => {
-                        unverified("connexion perdue avant la relecture", scenes_done);
-                        return lost(e);
-                    }
-                }
-            }
-            if readback.state {
-                match headset.read_state() {
-                    Ok(s) => {
-                        debug!(?s, "état relu après commande");
-                        state = keep_stream_info(&state, s);
-                        notify(WorkerEvent::State(state));
-                        refresh.state_read();
-                    }
-                    Err(e) => {
-                        unverified("connexion perdue avant la relecture", scenes_done);
-                        return lost(e);
-                    }
-                }
-            } else if readback.noise {
-                // Lecture partielle : l'échéance de la relecture complète ne
-                // bouge pas (batterie, lien mort).
-                match headset.read_noise() {
-                    Ok(noise) => {
-                        debug!(?noise, "bruit relu après commande");
-                        state.noise = noise;
-                        notify(WorkerEvent::State(state));
-                    }
-                    Err(e) => {
-                        unverified("connexion perdue avant la relecture", scenes_done);
-                        return lost(e);
-                    }
-                }
+                return lost(e);
             }
             // Garder le résultat de la scène accolé à sa relecture, même
             // si une autre demande du lot attend également son résultat.
@@ -737,7 +731,6 @@ fn session<T: Transport>(
                     } else {
                         notify(WorkerEvent::Unchanged(state));
                     }
-                    refresh.state_read();
                 }
                 Err(e) => return lost(e),
             },
@@ -2440,25 +2433,76 @@ mod tests {
         assert_eq!(count(get::TRANSPARENCY_LEVEL), 1);
     }
 
+    /// Relecture complète d'intervalle `every`, dont la dernière date de
+    /// `ago`.
+    fn refresh(every: Duration, ago: Duration) -> FullRefresh {
+        FullRefresh {
+            last: Instant::now().checked_sub(ago).unwrap(),
+            ..FullRefresh::new(every)
+        }
+    }
+
+    const MINUTE: Duration = Duration::from_secs(60);
+
     #[test]
-    fn a_started_refresh_finishes_its_steps_after_a_command() {
-        let minute = Duration::from_secs(60);
-        let mut refresh = FullRefresh::new(minute);
-        assert_eq!(refresh.step(), None);
-        refresh.every = Duration::ZERO;
-        assert_eq!(refresh.step(), Some(RefreshStep::State));
-        refresh.every = minute;
-        // Une commande relit tout l'état entre deux étapes.
-        refresh.state_read();
+    fn a_due_refresh_runs_once_until_the_next_deadline() {
+        assert_eq!(FullRefresh::new(MINUTE).step(), None);
+        let mut due = refresh(MINUTE, MINUTE);
+        // Le dernier `None` : la série ne recommence pas aussitôt.
         assert_eq!(
-            [(); 4].map(|()| refresh.step()),
+            [(); 5].map(|()| due.step()),
             [
+                Some(RefreshStep::State),
                 Some(RefreshStep::Connections),
                 Some(RefreshStep::Info),
                 Some(RefreshStep::Equalizer),
                 None
             ]
         );
+    }
+
+    #[test]
+    fn a_started_refresh_finishes_its_steps_after_a_command() {
+        let mut due = refresh(MINUTE, MINUTE);
+        assert_eq!(due.step(), Some(RefreshStep::State));
+        due.state_read();
+        assert_eq!(due.step(), Some(RefreshStep::Connections));
+    }
+
+    #[test]
+    fn only_a_whole_reading_postpones_the_refresh() {
+        let mut headset =
+            Headset::validated_for_tests(FakeHeadset::default(), Duration::from_millis(20));
+        let mut due = refresh(MINUTE, MINUTE / 2);
+        let start = due.last;
+        let mut read = |wanted| {
+            let (mut state, mut info) = (HeadsetState::default(), DeviceInfo::default());
+            let mut eq = eq([0]);
+            read_back(
+                &mut headset,
+                wanted,
+                &mut state,
+                &mut eq,
+                &mut info,
+                &mut due,
+                &|_| {},
+            )
+            .unwrap();
+            due.last
+        };
+        // Un curseur bougé sans cesse ne retarde pas la batterie.
+        let partial = Readback {
+            state: false,
+            noise: true,
+            info: true,
+            eq: true,
+        };
+        assert_eq!(read(partial), start);
+        let whole = Readback {
+            state: true,
+            ..partial
+        };
+        assert!(read(whole) > start);
     }
 
     #[test]
