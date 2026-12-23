@@ -21,6 +21,9 @@ Kirigami.ApplicationWindow {
     minimumWidth: Kirigami.Units.gridUnit * 20
     minimumHeight: Kirigami.Units.gridUnit * 24
     readonly property var guided: JSON.parse(headset.guidedState)
+    // Fenêtre montrée : cachée dans la zone de notification, ses pages
+    // restent chargées et leur `visible` reste vrai.
+    readonly property bool affichee: root.visible && root.visibility !== Window.Minimized
     // Montrée à la fin du chargement, sauf démarrage caché (`--cache`) avec
     // l'icône de la zone de notification.
     visible: false
@@ -2183,7 +2186,6 @@ Kirigami.ApplicationWindow {
             objectName: "page-audio"
             id: audioScroll
             title: headset.tr("Connexion et audio")
-            Component.onCompleted: headset.reloadAudio()
             actions: [Kirigami.Action {
                 text: headset.audioReading ? headset.tr("Lecture PipeWire…") : headset.tr("Relire PipeWire")
                 icon.name: "view-refresh"
@@ -2192,8 +2194,9 @@ Kirigami.ApplicationWindow {
             }]
             Timer {
                 interval: 15000
-                running: audioScroll.visible
+                running: audioScroll.visible && root.affichee
                 repeat: true
+                triggeredOnStart: true
                 onTriggered: headset.reloadAudio()
             }
             ColumnLayout {
@@ -2233,7 +2236,6 @@ Kirigami.ApplicationWindow {
             id: batteryScroll
             title: headset.tr("Batterie")
             property string notice: ""
-            Component.onCompleted: headset.reloadBattery(headset.batterySpan)
             actions: [
                 Kirigami.Action {
                     text: headset.tr("Exporter (CSV)")
@@ -2272,8 +2274,9 @@ Kirigami.ApplicationWindow {
             }
             Timer {
                 interval: 60000
-                running: true
+                running: root.affichee
                 repeat: true
+                triggeredOnStart: true
                 onTriggered: headset.reloadBattery(headset.batterySpan)
             }
             ColumnLayout {
