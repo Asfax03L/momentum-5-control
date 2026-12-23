@@ -152,7 +152,8 @@ fn build(app: &adw::Application, exit: Rc<Cell<i32>>) {
                 return false;
             }
             let mut state = state.borrow_mut();
-            if matches!(command, Command::SetMode(_)) {
+            // Un mode ou une scène choisis entre-temps remplacent le niveau en attente.
+            if matches!(command, Command::SetMode(_) | Command::ApplyScene(_)) {
                 state.slider_edits.discard(SliderKey::Level);
             }
             // La courbe entière remplace les bandes en cours de réglage.

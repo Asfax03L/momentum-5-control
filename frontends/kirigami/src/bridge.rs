@@ -1217,7 +1217,8 @@ impl qobject::Headset {
         if tx.send((command.clone(), session)).is_err() {
             return false;
         }
-        if matches!(command, Command::SetMode(_)) {
+        // Un mode ou une scène choisis entre-temps remplacent le niveau en attente.
+        if matches!(command, Command::SetMode(_) | Command::ApplyScene(_)) {
             self.as_mut()
                 .rust_mut()
                 .slider_edits
