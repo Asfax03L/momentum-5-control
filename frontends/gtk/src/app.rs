@@ -160,8 +160,11 @@ fn build(app: &adw::Application, exit: Rc<Cell<i32>>) {
                 state.slider_edits.discard_bands();
             }
             state.slider_edits.submitted(&command);
-            if matches!(command, Command::ApplyScene(_)) {
+            if let Command::ApplyScene(name) = &command {
                 state.requests.sent_scene();
+                widgets
+                    .extras
+                    .show_scene_result(trf("Scène « {} » en cours…", &[name]));
             } else {
                 state.requests.sent();
             }
@@ -757,7 +760,14 @@ fn layout(app: &adw::Application) -> Widgets {
 
 /// Message du service : état, événement, ou suivi d'une demande.
 fn handle(widgets: &Widgets, state: &mut State, message: Incoming) {
-    let toast = |text: String| widgets.toasts.add_toast(adw::Toast::new(&text));
+    // Une seule ligne, balisage interprété : le détail d'une scène va dans la
+    // page Scènes.
+    let toast = |text: String| {
+        let line = text.lines().next().unwrap_or_default();
+        widgets
+            .toasts
+            .add_toast(adw::Toast::new(&glib::markup_escape_text(line)));
+    };
     match message {
         Incoming::Snapshot(snapshot) => {
             state.snapshot = snapshot;
@@ -765,15 +775,12 @@ fn handle(widgets: &Widgets, state: &mut State, message: Incoming) {
         }
         Incoming::Event(event) => {
             if let Event::Done { id, outcome, .. } = &event {
-                // Seuls les échecs des demandes de cette fenêtre s'affichent ;
-                // une réussite se voit à l'état relu.
                 state.guided.done(*id, outcome);
-                if let Some(failure) = state.requests.done(*id, outcome) {
-                    toast(failure);
-                }
-                if let Some(notice) = state.requests.take_notice() {
-                    toast(notice);
-                }
+            }
+            // Seuls les échecs des demandes de cette fenêtre s'affichent ; une
+            // réussite se voit à l'état relu.
+            for message in state.requests.done_messages(&event) {
+                toast(message);
             }
             if let Event::Exported(result) = &event {
                 toast(match result {
@@ -805,6 +812,10 @@ fn handle(widgets: &Widgets, state: &mut State, message: Incoming) {
             state.service_error = Some(reason);
             state.requests.reset();
         }
+    }
+    // Compte rendu de la dernière scène demandée ici, réussie ou non.
+    if let Some((text, _)) = state.requests.take_scene_result() {
+        widgets.extras.show_scene_result(text);
     }
     let snapshot = state.snapshot.clone();
     state.guided.sync(&snapshot);

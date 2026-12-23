@@ -265,6 +265,7 @@ pub struct Extras {
     guided_name: adw::EntryRow,
     // Scènes.
     scenes: gtk::ListBox,
+    scene_result: Lines,
     scene_panel: Rc<ScenePanel>,
     scene_capture: adw::EntryRow,
     // Contenu du panneau rapide (`panneau.txt`).
@@ -495,6 +496,9 @@ impl Extras {
         let scenes_group = group(tr("Scènes"));
         scenes_group.add(&scenes);
         scene_page.append(&scenes_group);
+        let scene_result = Lines::new();
+        scene_result.list.set_visible(false);
+        scene_page.append(&scene_result.list);
         let scene_capture = adw::EntryRow::builder()
             .title(tr("Enregistrer l'état actuel comme scène"))
             .show_apply_button(true)
@@ -798,6 +802,7 @@ impl Extras {
             guided_dismiss,
             guided_name,
             scenes,
+            scene_result,
             scene_panel,
             scene_capture,
             panel_group,
@@ -1298,6 +1303,14 @@ impl Extras {
                 }
             });
         }
+    }
+
+    /// Compte rendu de la dernière scène, ligne par ligne, gardé jusqu'à la
+    /// suivante.
+    pub fn show_scene_result(&self, text: String) {
+        self.scene_result
+            .set(vec![(tr("Résultat").to_string(), text)]);
+        self.scene_result.list.set_visible(true);
     }
 
     /// Scènes enregistrées depuis cette page (capture ou éditeur) : la liste,
