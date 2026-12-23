@@ -26,6 +26,7 @@ pub mod menu;
 #[cfg(windows)]
 pub mod pipe;
 pub mod runner;
+pub mod service_start;
 pub mod sound_check;
 pub mod tracker;
 pub mod wire;

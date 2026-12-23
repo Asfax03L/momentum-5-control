@@ -10,6 +10,7 @@ use adw::prelude::*;
 use gtk::glib;
 use momentum_client::demo::{self, Demo};
 use momentum_client::edits::{SliderKey, read_value};
+use momentum_client::service_start::StartPolicy;
 use momentum_client::sound_check::{Action as GuidedAction, GuidedEq};
 use momentum_client::tracker::Tracker;
 use momentum_client::{Client, ClientError, Command, Event, Outcome, Snapshot};
@@ -796,7 +797,10 @@ fn handle(widgets: &Widgets, state: &mut State, message: Incoming) {
             toast(state.requests.rejected(&reason));
         }
         Incoming::ServiceError(reason) => {
-            tracing::warn!(%reason, "service momentum-daemon");
+            // Une nouvelle tentative échoue toutes les trois secondes.
+            if state.service_error.as_ref() != Some(&reason) {
+                tracing::warn!(%reason, "service momentum-daemon");
+            }
             state.snapshot = Snapshot::default();
             state.service_error = Some(reason);
             state.requests.reset();
@@ -958,10 +962,10 @@ fn spawn_service() -> (Sender<(Command, u64)>, Receiver<Incoming>) {
     let listener = std::thread::Builder::new()
         .name("service-evenements".into())
         .spawn(move || {
-            loop {
-                if let Err(e) = follow_service(&events)
-                    && events.send(Incoming::ServiceError(e.to_string())).is_err()
-                {
+            let mut policy = StartPolicy::new(std::env::var_os("FLATPAK_ID").is_some());
+            // `Ok` : fenêtre fermée.
+            while let Err(e) = follow_service(&events, &mut policy) {
+                if events.send(Incoming::ServiceError(e.to_string())).is_err() {
                     return;
                 }
                 std::thread::sleep(RETRY);
@@ -1004,11 +1008,19 @@ fn spawn_service() -> (Sender<(Command, u64)>, Receiver<Incoming>) {
 
 /// Lit l'état du service puis relaie ses événements ; ne revient qu'en cas
 /// d'erreur ou de fermeture de la fenêtre.
-fn follow_service(to_window: &Sender<Incoming>) -> Result<(), ClientError> {
-    let client = Client::connect()?;
+fn follow_service(
+    to_window: &Sender<Incoming>,
+    policy: &mut StartPolicy,
+) -> Result<(), ClientError> {
+    let client = if policy.attempt() {
+        Client::connect()?
+    } else {
+        Client::connect_running()?
+    };
     // Abonnement avant la lecture de l'état : aucun événement perdu.
     let events = client.events()?;
     let snapshot = client.snapshot()?;
+    policy.connected();
     tracing::info!("connecté au service momentum-daemon");
     if to_window.send(Incoming::Snapshot(snapshot)).is_err() {
         return Ok(());
@@ -1018,6 +1030,7 @@ fn follow_service(to_window: &Sender<Incoming>) -> Result<(), ClientError> {
             return Ok(());
         }
     }
+    policy.lost();
     Err(ClientError::Service(
         tr("événements du service interrompus").into(),
     ))
