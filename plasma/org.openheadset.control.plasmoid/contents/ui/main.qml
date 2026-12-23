@@ -119,7 +119,11 @@ PlasmoidItem {
         onRegisteredChanged: {
             root.pending = [];
             root.early = [];
-            root.refresh();
+            // À l'apparition, les deux minuteries plus bas lisent aussitôt.
+            if (!registered) {
+                root.snapshot = null;
+                root.scenes = [];
+            }
         }
     }
 
@@ -138,17 +142,43 @@ PlasmoidItem {
             } catch (e) {}
             if (event && event.Done)
                 root.finished(event.Done.id, event.Done.outcome);
-            root.refresh();
+            regroupement.start();
         }
+    }
+
+    // Une rafale d'événements (casque éteint : trois par recherche) donne une
+    // seule lecture. `start` et non `restart` : une suite d'événements ne
+    // repousse pas la lecture sans fin.
+    Timer {
+        id: regroupement
+        interval: 100
+        onTriggered: root.refreshSnapshot()
     }
 
     // Relecture régulière, au cas où un événement serait manqué.
     Timer {
-        interval: root.expanded ? 3000 : 30000
+        interval: root.expanded ? 3000 : 120000
         running: root.running
         repeat: true
         triggeredOnStart: true
-        onTriggered: root.refresh()
+        onTriggered: root.refreshSnapshot()
+    }
+
+    // Scènes : aucun événement ne les annonce, et le service relit deux
+    // fichiers à chaque demande. Lues à l'apparition du service, à
+    // l'ouverture du widget, puis lentement.
+    Timer {
+        interval: root.expanded ? 30000 : 600000
+        running: root.running
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: root.refreshScenes()
+    }
+    onExpandedChanged: {
+        if (root.expanded && root.running) {
+            root.refreshSnapshot();
+            root.refreshScenes();
+        }
     }
 
     function call(member, args, signature, onReply, onFailure) {
@@ -172,10 +202,9 @@ PlasmoidItem {
         });
     }
 
-    function refresh() {
+    function refreshSnapshot() {
         if (!running) {
             snapshot = null;
-            scenes = [];
             return;
         }
         call("Snapshot", [], "", function (reply) {
@@ -185,6 +214,9 @@ PlasmoidItem {
                 root.error = root.t("réponse illisible du service");
             }
         });
+    }
+
+    function refreshScenes() {
         // Service plus ancien sans `Scenes` : pas de boutons de scènes.
         call("Scenes", [], "", function (reply) {
             try {
@@ -534,7 +566,7 @@ PlasmoidItem {
             PlasmaComponents.Label {
                 Layout.fillWidth: true
                 visible: root.busy || root.result !== ""
-                text: root.busy ? "Envoi au casque…" : root.result
+                text: root.busy ? root.t("Envoi au casque…") : root.result
                 color: root.busy || root.resultOk ? Kirigami.Theme.disabledTextColor : Kirigami.Theme.negativeTextColor
                 wrapMode: Text.WordWrap
             }
