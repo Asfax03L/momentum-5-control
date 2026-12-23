@@ -162,6 +162,36 @@ impl Bus {
             .unwrap()
     }
 
+    /// `ctl` pendant que le service annonce des recherches ratées.
+    fn ctl_without_headset(&self, args: &[&str]) -> Output {
+        use std::sync::atomic::{AtomicBool, Ordering};
+        let json = serde_json::to_string(&Event::NotFound("casque éteint".into())).unwrap();
+        let finished = AtomicBool::new(false);
+        std::thread::scope(|scope| {
+            scope.spawn(|| {
+                // Bornée : un échec de `ctl` ne laisse pas l'essai en attente.
+                for _ in 0..400 {
+                    if finished.load(Ordering::Relaxed) {
+                        break;
+                    }
+                    zbus::block_on(async {
+                        let service = self
+                            ._connection
+                            .object_server()
+                            .interface::<_, Fake>(momentum_client::OBJECT_PATH)
+                            .await
+                            .unwrap();
+                        Fake::event(service.signal_emitter(), &json).await.unwrap();
+                    });
+                    std::thread::sleep(std::time::Duration::from_millis(50));
+                }
+            });
+            let output = self.ctl(args);
+            finished.store(true, Ordering::Relaxed);
+            output
+        })
+    }
+
     fn ctl_in(&self, args: &[&str], root: &std::path::Path) -> Output {
         Command::new(env!("CARGO_BIN_EXE_ctl"))
             .args(args)
@@ -341,6 +371,35 @@ fn lectures_connexions_sans_identifiants_et_valeurs_non_lues_nulles() {
         assert!(output.status.success(), "{output:?}");
         assert!(one_object(&output)[key].is_null());
     }
+}
+
+/// Casque absent : une lecture en texte échoue en le disant, au lieu de ne
+/// rien afficher. Le JSON garde son contrat (`null` et code 0).
+#[test]
+fn sans_casque_une_lecture_en_texte_le_dit() {
+    let bus = Bus::new();
+    {
+        let mut data = bus.data.lock().unwrap();
+        data.snapshot.state = None;
+        data.snapshot.info = None;
+        data.snapshot.connections.clear();
+    }
+    for args in [
+        &["connexions"][..],
+        &["nom"],
+        &["connecter", "1"],
+        &["deconnecter", "1"],
+    ] {
+        let output = bus.ctl_without_headset(args);
+        assert_eq!(output.status.code(), Some(1), "{args:?} {output:?}");
+        assert!(output.stdout.is_empty(), "{args:?} {output:?}");
+        let reason = String::from_utf8_lossy(&output.stderr);
+        assert!(reason.contains("casque introuvable"), "{args:?} {reason}");
+    }
+    assert!(bus.data.lock().unwrap().commands.is_empty());
+    let output = bus.ctl_without_headset(&["--json", "connexions"]);
+    assert!(output.status.success(), "{output:?}");
+    assert!(one_object(&output)["connexions"].is_null());
 }
 
 #[test]
