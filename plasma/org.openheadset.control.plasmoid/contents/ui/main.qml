@@ -322,7 +322,7 @@ PlasmoidItem {
             "arguments": [],
             "signature": ""
         }, function () {}, function () {
-            launcher.connectSource("setsid -f sh -c 'if [ -x \"$HOME/.local/bin/momentum-kirigami\" ]; then exec \"$HOME/.local/bin/momentum-kirigami\"; elif command -v momentum-kirigami >/dev/null; then exec momentum-kirigami; else exec flatpak run org.openheadset.Control; fi'");
+            launcher.connectSource("setsid -f sh -c 'if [ -x \"$HOME/.local/bin/momentum-kirigami\" ]; then exec \"$HOME/.local/bin/momentum-kirigami\"; elif command -v momentum-kirigami >/dev/null; then exec momentum-kirigami; else exec flatpak run io.github.asfax03l.openheadset-control; fi'");
         });
         root.expanded = false;
     }
