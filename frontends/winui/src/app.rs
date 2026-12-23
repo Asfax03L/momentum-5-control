@@ -12,7 +12,7 @@ use momentum_client::demo::{self, Demo};
 use momentum_client::edits::{SliderEdits, SliderKey};
 use momentum_client::sound_check::{Action as GuidedAction, GuidedEq};
 use momentum_client::tracker::Tracker;
-use momentum_client::{Client, ClientError, Command, Event, Outcome, Snapshot};
+use momentum_client::{Client, ClientError, Command, Event, Snapshot};
 use momentum_core::alerts::NotificationPrefs;
 use momentum_core::assistant::{self, Platform, StepAction};
 use momentum_core::audio_check::WindowsAudio;
@@ -151,19 +151,21 @@ pub fn run() {
     }
 }
 
-/// Lance `momentum-daemon.exe` posé à côté de cette interface, s'il existe
-/// (le service se ferme seul s'il est déjà lancé).
-fn start_daemon() {
-    let Some(exe) = std::env::current_exe()
-        .ok()
-        .map(|p| p.with_file_name("momentum-daemon.exe"))
-        .filter(|p| p.exists())
-    else {
-        return;
-    };
-    if let Err(e) = std::process::Command::new(exe).spawn() {
-        eprintln!("lancement du service : {e}");
+/// Lance `momentum-daemon.exe` posé à côté de cette interface (le service se
+/// ferme seul s'il est déjà lancé) ; `Err` : raison à montrer.
+fn start_daemon() -> Result<(), String> {
+    let exe = std::env::current_exe()
+        .map_err(|e| e.to_string())?
+        .with_file_name("momentum-daemon.exe");
+    if !exe.exists() {
+        return Err(
+            tr("momentum-daemon.exe manque à côté de l'application : la réinstaller").to_string(),
+        );
     }
+    std::process::Command::new(exe)
+        .spawn()
+        .map(drop)
+        .map_err(|e| trf("lancement du service impossible : {}", &[&e]))
 }
 
 fn tray_icon_for(kind: IconKind) -> Option<Icon> {
@@ -213,6 +215,8 @@ pub(crate) enum Incoming {
     Snapshot(Snapshot),
     Event(Event),
     Error(String),
+    /// Service absent, que cette interface vient de lancer.
+    Starting,
     /// Demande acceptée par le service sous ce numéro (résultat à venir dans
     /// `Event::Done`).
     Submitted(u64),
@@ -244,7 +248,7 @@ impl Requests {
                 outcome,
                 details,
             }) => self.0.done_with_details(*id, outcome, details.as_deref()),
-            Incoming::Error(_) => {
+            Incoming::Error(_) | Incoming::Starting => {
                 self.0.reset();
                 None
             }
@@ -407,6 +411,7 @@ impl std::fmt::Debug for Incoming {
             Incoming::Snapshot(_) => "Snapshot",
             Incoming::Event(_) => "Event",
             Incoming::Error(_) => "Error",
+            Incoming::Starting => "Starting",
             Incoming::Submitted(_) => "Submitted",
             Incoming::Rejected(_) => "Rejected",
         })
@@ -422,6 +427,10 @@ struct Root {
     nav_open: bool,
     snapshot: Snapshot,
     service_error: Option<String>,
+    /// `service_error` ne dit qu'un démarrage en cours.
+    service_starting: bool,
+    /// Dernière panne du service notée au diagnostic, jusqu'à son retour.
+    service_incident: Option<String>,
     reconnect_notice: Option<String>,
     busy: bool,
     requests: Requests,
@@ -573,7 +582,7 @@ fn spawn_listener(launch_daemon: bool) -> (Listening, IncomingRx) {
     }
     let stop = Arc::clone(&listening.stop);
     std::thread::spawn(move || {
-        let launch: Option<&dyn Fn()> = if launch_daemon {
+        let launch: Option<Launch> = if launch_daemon {
             Some(&start_daemon)
         } else {
             None
@@ -588,6 +597,9 @@ fn spawn_listener(launch_daemon: bool) -> (Listening, IncomingRx) {
     });
     (listening, Arc::new(Mutex::new(in_rx)))
 }
+
+/// Lancement du service ; `Err` : raison à montrer.
+type Launch<'a> = &'a dyn Fn() -> Result<(), String>;
 
 /// Attente avant de recontacter le service, selon le temps écoulé depuis son
 /// lancement par cette interface (`None` : pas lancé).
@@ -604,7 +616,7 @@ fn retry_delay(since_launch: Option<Duration>) -> Duration {
 fn listen_loop(
     tx: &Sender<Incoming>,
     stop: &AtomicBool,
-    launch: Option<&dyn Fn()>,
+    launch: Option<Launch>,
     mut follow: impl FnMut(&Sender<Incoming>) -> Result<ControlFlow<()>, ClientError>,
     mut pause: impl FnMut(Duration),
 ) {
@@ -616,14 +628,15 @@ fn listen_loop(
             Err(ClientError::NoService)
                 if launch.is_some() && launched.is_none_or(|t| t.elapsed() > DAEMON_RELAUNCH) =>
             {
-                launched = Some(Instant::now());
-                if let Some(launch) = launch {
-                    launch();
-                }
-                if tx
-                    .send(Incoming::Error(tr("démarrage du service…").into()))
-                    .is_err()
-                {
+                let message = match launch.map_or(Ok(()), |launch| launch()) {
+                    Ok(()) => {
+                        launched = Some(Instant::now());
+                        Incoming::Starting
+                    }
+                    // Rien n'est lancé : la raison reste affichée.
+                    Err(reason) => Incoming::Error(reason),
+                };
+                if tx.send(message).is_err() {
                     return;
                 }
             }
@@ -671,20 +684,7 @@ fn spawn_sender(feedback: Sender<Incoming>) -> Sender<(Command, u64)> {
                 // Délai d'un vrai casque : l'interface montre son envoi.
                 std::thread::sleep(Duration::from_millis(450));
                 if let Ok(mut hub) = demo_hub().lock() {
-                    let outcome = if command == Command::ReconnectHeadset {
-                        Outcome::SystemRequested(
-                            tr("Démonstration : reconnexion simulée, aucun accès Bluetooth.")
-                                .into(),
-                        )
-                    } else {
-                        Outcome::Applied
-                    };
-                    let mut events = hub.0.apply(command);
-                    events.push(Event::Done {
-                        id: last_id,
-                        outcome,
-                        details: None,
-                    });
+                    let events = hub.0.answer(last_id, command);
                     hub.1.retain(|sub| {
                         events
                             .iter()
@@ -751,7 +751,30 @@ fn battery_heading(snapshot: &Snapshot) -> String {
     viewmodel::battery_text(snapshot.state.map(|s| s.battery))
 }
 
+/// Vrai si cette panne du service est à noter au diagnostic : jamais un simple
+/// démarrage, et une seule fois par raison jusqu'au retour du service. Un
+/// service qui s'arrête aussitôt lancé alterne les deux toutes les 30 s.
+fn notes_service_incident(noted: &mut Option<String>, reason: &str, starting: bool) -> bool {
+    if starting || noted.as_deref() == Some(reason) {
+        return false;
+    }
+    *noted = Some(reason.to_string());
+    true
+}
+
 impl Root {
+    /// Service sans réponse ; `starting` : cette interface vient de le lancer.
+    fn service_lost(&mut self, reason: String, starting: bool) {
+        if notes_service_incident(&mut self.service_incident, &reason, starting) {
+            self.note_incident(trf("service : {}", &[&reason]));
+        }
+        self.snapshot = Snapshot::default();
+        self.service_error = Some(reason);
+        // Après une panne, un nouveau lancement ne fait pas disparaître la
+        // consigne : le précédent n'a pas suffi.
+        self.service_starting = starting && self.service_incident.is_none();
+    }
+
     fn note_incident(&mut self, message: String) {
         self.incidents.push((unix_now(), message));
         let excess = self.incidents.len().saturating_sub(MAX_INCIDENTS);
@@ -1380,6 +1403,8 @@ impl Component for Root {
             nav_open: true,
             snapshot: Snapshot::default(),
             service_error: None,
+            service_starting: false,
+            service_incident: None,
             reconnect_notice: None,
             busy: false,
             requests: Requests::default(),
@@ -1506,6 +1531,7 @@ impl Component for Root {
                             self.snapshot.problem = failure;
                         }
                         self.service_error = None;
+                        self.service_incident = None;
                     }
                     Some(Incoming::Submitted(_) | Incoming::Rejected(_)) => {}
                     Some(Incoming::Event(e)) => {
@@ -1538,12 +1564,9 @@ impl Component for Root {
                         }
                         self.service_error = None;
                     }
-                    Some(Incoming::Error(reason)) => {
-                        if self.service_error.as_ref() != Some(&reason) {
-                            self.note_incident(trf("service : {}", &[&reason]));
-                        }
-                        self.snapshot = Snapshot::default();
-                        self.service_error = Some(reason);
+                    Some(Incoming::Error(reason)) => self.service_lost(reason, false),
+                    Some(Incoming::Starting) => {
+                        self.service_lost(tr("démarrage du service…").into(), true);
                     }
                     None => {}
                 }
@@ -2765,7 +2788,13 @@ impl Root {
         let problem = self
             .service_error
             .as_ref()
-            .map(|e| trf("Service OpenHeadset Control injoignable : {}", &[&e]))
+            .map(|e| {
+                if self.service_starting {
+                    e.clone()
+                } else {
+                    trf("Service OpenHeadset Control injoignable : {}", &[&e])
+                }
+            })
             .or_else(|| self.snapshot.problem.clone())
             .or_else(|| self.hotkey_problem.clone());
         viewmodel::main_view(
@@ -2776,6 +2805,7 @@ impl Root {
             read_only.as_deref(),
         )
         .with_system_battery(self.snapshot.system_battery)
+        .with_service_down(self.service_error.is_some() && !self.service_starting)
     }
 
     /// En-tête commun : nom, état, avertissement, confirmation en attente.
@@ -4593,6 +4623,7 @@ impl Root {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use momentum_client::Outcome;
 
     fn snapshot() -> Incoming {
         Incoming::Snapshot(Snapshot::default())
@@ -4711,7 +4742,10 @@ mod tests {
         listen_loop(
             &tx,
             &AtomicBool::new(false),
-            Some(&|| launches.set(launches.get() + 1)),
+            Some(&|| {
+                launches.set(launches.get() + 1);
+                Ok(())
+            }),
             |_| {
                 tries += 1;
                 if tries <= 2 {
@@ -4725,11 +4759,60 @@ mod tests {
         drop(tx);
         let messages: Vec<Incoming> = rx.iter().collect();
         assert!(
-            matches!(&messages[..], [Incoming::Error(_)]),
+            matches!(&messages[..], [Incoming::Starting]),
             "{messages:?}"
         );
         assert_eq!(launches.get(), 1);
         assert_eq!(pauses, [Duration::from_millis(250); 2]);
+    }
+
+    #[test]
+    fn a_service_that_stops_at_once_is_noted_once() {
+        let mut noted = None;
+        let mut incidents = 0;
+        // Dix relances : « démarrage », puis « absent ».
+        for _ in 0..10 {
+            for (reason, starting) in [("démarrage", true), ("absent", false)] {
+                incidents += usize::from(notes_service_incident(&mut noted, reason, starting));
+            }
+        }
+        assert_eq!(incidents, 1);
+        // Une autre raison, ou la même après un retour, est une autre panne.
+        assert!(notes_service_incident(&mut noted, "muet", false));
+        noted = None;
+        assert!(notes_service_incident(&mut noted, "muet", false));
+    }
+
+    #[test]
+    fn a_service_that_cannot_be_launched_says_why() {
+        let (tx, rx) = mpsc::channel();
+        let mut tries = 0;
+        let mut pauses = Vec::new();
+        listen_loop(
+            &tx,
+            &AtomicBool::new(false),
+            Some(&|| Err("fichier manquant".into())),
+            |_| {
+                tries += 1;
+                if tries <= 2 {
+                    Err(ClientError::NoService)
+                } else {
+                    Ok(ControlFlow::Break(()))
+                }
+            },
+            |delay| pauses.push(delay),
+        );
+        drop(tx);
+        // Ni « démarrage », ni la raison générale à la place de la vraie.
+        let messages: Vec<Incoming> = rx.iter().collect();
+        assert_eq!(messages.len(), 2);
+        for message in &messages {
+            assert!(
+                matches!(message, Incoming::Error(reason) if reason == "fichier manquant"),
+                "{message:?}"
+            );
+        }
+        assert_eq!(pauses, [RETRY; 2]);
     }
 
     #[test]

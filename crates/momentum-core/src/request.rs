@@ -5,6 +5,8 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::i18n::{tr, trf};
+
 /// Issue d'une demande.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Outcome {
@@ -41,7 +43,7 @@ impl Outcome {
         )
     }
 
-    /// Phrase pour l'utilisateur.
+    /// Phrase stable, en français : `resultat` de `ctl` (docs/CTL.md).
     pub fn describe(&self) -> String {
         match self {
             Outcome::SystemRequested(message) => message.clone(),
@@ -52,6 +54,20 @@ impl Outcome {
             Outcome::NotApplied(r) => format!("non appliqué : {r}"),
             Outcome::Cancelled(r) => format!("annulé sans envoi : {r}"),
             Outcome::Unknown(r) => format!("résultat inconnu : {r}"),
+        }
+    }
+
+    /// Même phrase, dans la langue de l'interface.
+    pub fn describe_localized(&self) -> String {
+        match self {
+            Outcome::SystemRequested(message) => message.clone(),
+            Outcome::Applied => tr("appliqué et relu").to_string(),
+            Outcome::AlreadySatisfied => tr("déjà dans cet état").to_string(),
+            Outcome::Acknowledged => tr("accepté par le casque").to_string(),
+            Outcome::Refused(r) => trf("refusé : {}", &[r]),
+            Outcome::NotApplied(r) => trf("non appliqué : {}", &[r]),
+            Outcome::Cancelled(r) => trf("annulé sans envoi : {}", &[r]),
+            Outcome::Unknown(r) => trf("résultat inconnu : {}", &[r]),
         }
     }
 }

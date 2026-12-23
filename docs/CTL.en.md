@@ -31,6 +31,8 @@ Additional settings are `suivi-tete on|off` (requires spatial audio), `multipoin
 
 `--json` is global. `ctl --json etat` and `ctl etat --json` are equivalent. Standard output contains one version-`1` JSON object. Logs and human-readable messages go to standard error. A failure contains `ok: false`, `erreur` and a non-zero exit code, including invalid arguments. Without the flag, output remains human-readable.
 
+In text mode, `connexions`, `nom`, `connecter` and `deconnecter` fail with code `1` and the reason when the headphones are absent, like `etat` and `eq`.
+
 - `etat` preserves the original format and field order (`connecte`, `batterie`, `bruit`, and others).
 - `eq` returns `egaliseur` including gains and bounds in tenths of a dB, and `basses`. `connexions` returns `connexions` with name, `connecte` and `ce_pc`, without an address or opaque ID. `nom` without arguments returns `nom`.
 - `scenes` returns valid names in `scenes` and read or parse errors in `avertissements`. It does not need the service or the headset.

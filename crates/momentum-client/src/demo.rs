@@ -13,7 +13,7 @@ use momentum_core::device::{
     SoundProfileStatus,
 };
 
-use crate::{Command, ConnectionInfo, Event, Snapshot};
+use crate::{Command, ConnectionInfo, Event, Outcome, Snapshot};
 use momentum_core::i18n::tr;
 
 /// Option de la ligne de commande.
@@ -226,6 +226,30 @@ impl Demo {
         events.push(Event::State(self.state));
         events
     }
+
+    /// Réponse complète à la demande `id` : ses événements, puis son issue.
+    /// Ce qui n'est pas simulé est refusé, jamais annoncé comme appliqué.
+    pub fn answer(&mut self, id: u64, command: Command) -> Vec<Event> {
+        let reconnect = command == Command::ReconnectHeadset;
+        let mut events = self.apply(command);
+        let refused = events.iter().find_map(|event| match event {
+            Event::Refused(reason) | Event::Exported(Err(reason)) => Some(reason.clone()),
+            _ => None,
+        });
+        let outcome = match refused {
+            Some(reason) => Outcome::Refused(reason),
+            None if reconnect => Outcome::SystemRequested(
+                tr("Démonstration : reconnexion simulée, aucun accès Bluetooth.").into(),
+            ),
+            None => Outcome::Applied,
+        };
+        events.push(Event::Done {
+            id,
+            outcome,
+            details: None,
+        });
+        events
+    }
 }
 
 #[cfg(test)]
@@ -256,6 +280,27 @@ mod tests {
         assert!(matches!(
             demo.apply(Command::ApplyScene("Travail".into()))[0],
             Event::Refused(_)
+        ));
+    }
+
+    #[test]
+    fn a_simulated_request_ends_with_its_true_outcome() {
+        let mut demo = Demo::new();
+        let mut outcome = |command| match demo.answer(3, command).pop() {
+            Some(Event::Done { id: 3, outcome, .. }) => outcome,
+            other => panic!("{other:?}"),
+        };
+        assert_eq!(outcome(Command::SetLevel(40)), Outcome::Applied);
+        // Rien de simulé : ni « appliqué », ni « exporté ».
+        for command in [
+            Command::ApplyScene("Travail".into()),
+            Command::ExportProfile("essai.json".into()),
+        ] {
+            assert!(matches!(outcome(command), Outcome::Refused(_)));
+        }
+        assert!(matches!(
+            outcome(Command::ReconnectHeadset),
+            Outcome::SystemRequested(_)
         ));
     }
 }
