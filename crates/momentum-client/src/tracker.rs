@@ -162,6 +162,25 @@ impl Tracker {
         self.notice.take()
     }
 
+    /// Écoute reprise après une coupure : un résultat publié pendant celle-ci
+    /// n'arrivera pas. Les demandes acceptées finissent en résultat inconnu
+    /// (message rendu), sans être renvoyées ; celles dont le numéro est
+    /// encore en route restent suivies.
+    pub fn resumed(&mut self) -> Option<String> {
+        let lost = std::mem::take(&mut self.pending);
+        if lost.is_empty() {
+            return None;
+        }
+        let message =
+            Outcome::Unknown(momentum_core::i18n::tr("connexion perdue avant la relecture").into())
+                .describe();
+        if self.scene_id.is_some_and(|id| lost.contains(&id)) {
+            self.scene_id = None;
+            self.scene_result = Some((message.clone(), false));
+        }
+        Some(message)
+    }
+
     /// Service perdu : les résultats attendus n'arriveront pas.
     pub fn reset(&mut self) {
         let interrupted = self.scene_pending();
@@ -384,6 +403,24 @@ mod tests {
         t.sent();
         t.submitted(2);
         t.reset();
+        assert!(!t.busy());
+    }
+
+    #[test]
+    fn a_resumed_listening_ends_accepted_requests_only() {
+        let mut t = Tracker::default();
+        // Premier état reçu : rien en attente, sans effet.
+        assert_eq!(t.resumed(), None);
+        t.sent_scene();
+        t.submitted(7);
+        t.sent();
+        assert!(t.resumed().is_some());
+        assert!(!t.scene_pending() && !t.take_scene_result().unwrap().1);
+        // La deuxième demande reçoit son numéro après la reprise.
+        assert!(t.busy());
+        assert_eq!(t.submitted(8), None);
+        assert!(t.busy());
+        assert_eq!(t.done(8, &Outcome::Applied), None);
         assert!(!t.busy());
     }
 }

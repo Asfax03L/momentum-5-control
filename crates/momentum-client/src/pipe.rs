@@ -12,6 +12,8 @@ use crate::{ClientError, Command, Event, Snapshot};
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(5);
 /// Intervalle de relève des événements.
 const POLL: Duration = Duration::from_millis(150);
+/// Nouveaux essais d'une relève après une erreur passagère.
+const POLL_RETRIES: usize = 3;
 
 fn call(request: &Request) -> Result<Reply, ClientError> {
     let line = serde_json::to_string(request)? + "\n";
@@ -22,6 +24,30 @@ fn call(request: &Request) -> Result<Reply, ClientError> {
             reply => Ok(reply),
         },
     }
+}
+
+/// Événements suivant `seq`, avec le nouveau numéro ; `pause` précède chaque
+/// essai. Une erreur passagère fait redemander les mêmes événements : le
+/// service les garde, et les relire est sans effet. `None` : fin de l'écoute
+/// (service disparu, ou événements perdus).
+fn next_events(
+    seq: u64,
+    pause: impl Fn(),
+    mut call: impl FnMut(&Request) -> Result<Reply, ClientError>,
+) -> Option<(u64, Vec<Event>)> {
+    for _ in 0..=POLL_RETRIES {
+        pause();
+        match call(&Request::Events { after: Some(seq) }) {
+            Ok(Reply::Events {
+                reset: false,
+                seq,
+                events,
+            }) => return Some((seq, events)),
+            Err(ClientError::Service(_) | ClientError::Json(_)) => {}
+            _ => return None,
+        }
+    }
+    None
 }
 
 fn unexpected(reply: Reply) -> ClientError {
@@ -86,19 +112,72 @@ impl Client {
                 if let Some(event) = pending.pop_front() {
                     return Some(event);
                 }
-                std::thread::sleep(POLL);
-                match call(&Request::Events { after: Some(seq) }) {
-                    Ok(Reply::Events {
-                        reset: false,
-                        seq: last,
-                        events,
-                    }) => {
-                        seq = last;
-                        pending.extend(events);
-                    }
-                    _ => return None,
-                }
+                let (last, events) = next_events(seq, || std::thread::sleep(POLL), call)?;
+                seq = last;
+                pending.extend(events);
             }
         }))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Relève à partir du numéro 4 : `failures` erreurs passagères, puis
+    /// deux événements. Rend aussi le nombre d'appels.
+    fn relieve(failures: usize) -> (Option<(u64, Vec<Event>)>, usize) {
+        let mut calls = 0;
+        let found = next_events(
+            4,
+            || {},
+            |request| {
+                calls += 1;
+                // Toujours le même numéro : aucun événement sauté.
+                assert!(matches!(request, Request::Events { after: Some(4) }));
+                if calls <= failures {
+                    return Err(ClientError::Service("délai dépassé".into()));
+                }
+                Ok(Reply::Events {
+                    reset: false,
+                    seq: 6,
+                    events: vec![Event::Searching, Event::NotFound("essai".into())],
+                })
+            },
+        );
+        (found, calls)
+    }
+
+    #[test]
+    fn a_passing_error_loses_no_event() {
+        for failures in 0..=3 {
+            let (found, _) = relieve(failures);
+            let (seq, events) = found.expect("relève abandonnée");
+            assert_eq!((seq, events.len()), (6, 2));
+        }
+        assert_eq!(relieve(10), (None, 4));
+    }
+
+    #[test]
+    fn a_lost_service_or_lost_events_end_the_listening_at_once() {
+        for lost_service in [true, false] {
+            let mut calls = 0;
+            let found = next_events(
+                4,
+                || {},
+                |_| {
+                    calls += 1;
+                    if lost_service {
+                        return Err(ClientError::NoService);
+                    }
+                    Ok(Reply::Events {
+                        reset: true,
+                        seq: 1,
+                        events: vec![],
+                    })
+                },
+            );
+            assert_eq!((found, calls), (None, 1));
+        }
     }
 }

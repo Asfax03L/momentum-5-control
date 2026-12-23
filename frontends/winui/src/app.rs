@@ -242,7 +242,9 @@ impl Requests {
                 self.0.reset();
                 None
             }
-            Incoming::Snapshot(_) | Incoming::Event(_) => None,
+            // Début ou reprise de l'écoute.
+            Incoming::Snapshot(_) => self.0.resumed(),
+            Incoming::Event(_) => None,
         }
     }
 }
@@ -1366,13 +1368,14 @@ impl Component for Root {
                     Some(Incoming::Event(Event::Done { id, outcome, .. })) => {
                         self.guided_eq.done(*id, outcome)
                     }
+                    Some(Incoming::Snapshot(_)) => self.guided_eq.resumed(),
                     _ => {}
                 }
-                if let Some(failure) = incoming.as_ref().and_then(|i| self.requests.on_incoming(i))
-                {
+                let failure = incoming.as_ref().and_then(|i| self.requests.on_incoming(i));
+                if let Some(failure) = &failure {
                     self.ab = AbCompare::default();
                     self.note_incident(failure.clone());
-                    self.snapshot.problem = Some(failure);
+                    self.snapshot.problem = Some(failure.clone());
                 }
                 if let Some(result) = self.requests.0.take_scene_result() {
                     self.scene_result = Some(result);
@@ -1384,6 +1387,9 @@ impl Component for Root {
                 match incoming {
                     Some(Incoming::Snapshot(s)) => {
                         self.snapshot = s;
+                        if failure.is_some() {
+                            self.snapshot.problem = failure;
+                        }
                         self.service_error = None;
                     }
                     Some(Incoming::Submitted(_) | Incoming::Rejected(_)) => {}
@@ -4464,5 +4470,39 @@ impl Root {
                     )),
             )),
         )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn snapshot() -> Incoming {
+        Incoming::Snapshot(Snapshot::default())
+    }
+
+    #[test]
+    fn a_result_lost_during_a_cut_does_not_leave_the_window_busy() {
+        let mut requests = Requests::default();
+        assert_eq!(requests.on_incoming(&snapshot()), None);
+        requests.sent();
+        requests.on_incoming(&Incoming::Submitted(7));
+        assert!(requests.on_incoming(&snapshot()).is_some());
+        assert!(!requests.busy());
+    }
+
+    #[test]
+    fn a_number_received_after_the_cut_is_still_followed() {
+        let mut requests = Requests::default();
+        requests.sent();
+        assert_eq!(requests.on_incoming(&snapshot()), None);
+        requests.on_incoming(&Incoming::Submitted(7));
+        assert!(requests.busy());
+        requests.on_incoming(&Incoming::Event(Event::Done {
+            id: 7,
+            outcome: Outcome::Applied,
+            details: None,
+        }));
+        assert!(!requests.busy());
     }
 }

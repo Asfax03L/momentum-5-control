@@ -180,3 +180,25 @@ fn start_and_save_never_race_other_pending_edits() {
     g.saved();
     assert!(!g.active());
 }
+
+#[test]
+fn a_resumed_listening_ends_only_an_accepted_try() {
+    let (mut g, s) = start();
+    g.resumed();
+    assert_eq!(
+        g.view(&s, false, false).status,
+        "Courbe relue : Référence de l'étape."
+    );
+    // Numéro encore en route : l'essai reste suivi.
+    g.action(Action::More, &s, false, false).unwrap().unwrap();
+    g.resumed();
+    assert!(!g.view(&s, false, false).can_restore);
+    g.submitted(7);
+    g.resumed();
+    let view = g.view(&s, false, false);
+    assert!(
+        view.can_restore && view.status.contains("non confirmé"),
+        "{}",
+        view.status
+    );
+}
