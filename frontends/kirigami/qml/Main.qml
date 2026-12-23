@@ -21,6 +21,9 @@ Kirigami.ApplicationWindow {
     minimumWidth: Kirigami.Units.gridUnit * 20
     minimumHeight: Kirigami.Units.gridUnit * 24
     readonly property var guided: JSON.parse(headset.guidedState)
+    // Fenêtre montrée : cachée dans la zone de notification, ses pages
+    // restent chargées et leur `visible` reste vrai.
+    readonly property bool affichee: root.visible && root.visibility !== Window.Minimized
     // Montrée à la fin du chargement, sauf démarrage caché (`--cache`) avec
     // l'icône de la zone de notification.
     visible: false
@@ -409,6 +412,27 @@ Kirigami.ApplicationWindow {
                     return root.essaiEchec("sidetone simulé non relu à l'affichage")
                 }
                 console.info("essai interface : sidetone → " + liste.currentText)
+                // Troisième appareil simulé : non connecté. Le bouton le
+                // connecte, dans les deux langues.
+                root.pageStack.replace(homePage)
+                const connecter = root.essaiChercher(root.pageStack.currentItem, "accueil-appareil-2")
+                if (!connecter || !headset.connectionConnects(2))
+                    return root.essaiEchec("bouton de connexion d'un appareil introuvable")
+                root.essaiAttente = 0
+                connecter.clicked()
+            } else if (root.essaiEtape === 12) {
+                if (headset.connectionConnects(2)) {
+                    root.essaiAttente += 1
+                    if (root.essaiAttente < 5)
+                        return
+                    return root.essaiEchec("appareil simulé non connecté par le bouton")
+                }
+                console.info("essai interface : appareil appairé connecté par son bouton")
+                root.pageStack.replace(aboutPage)
+                const version = root.essaiChercher(root.pageStack.currentItem, "apropos-version")
+                if (!version || headset.appVersion() === "" || version.text.indexOf(headset.appVersion()) < 0)
+                    return root.essaiEchec("version de l'application absente d'À propos")
+                console.info("essai interface : version " + headset.appVersion() + " affichée dans À propos")
                 console.info("ESSAI INTERFACE RÉUSSI")
                 Qt.exit(0)
             }
@@ -956,10 +980,11 @@ Kirigami.ApplicationWindow {
                                     }
                                 }
                                 QQC2.Button {
+                                    objectName: "accueil-appareil-" + device.index
                                     text: (device.revision, headset.connectionAction(device.index))
                                     visible: (device.revision, headset.connectionCanAct(device.index))
                                     onClicked: {
-                                        if (text === headset.tr("Déconnecter")) {
+                                        if (!headset.connectionConnects(device.index)) {
                                             disconnectDialog.deviceIndex = device.index
                                             disconnectDialog.deviceName = headset.connectionName(device.index)
                                             disconnectDialog.open()
@@ -2166,7 +2191,6 @@ Kirigami.ApplicationWindow {
             objectName: "page-audio"
             id: audioScroll
             title: headset.tr("Connexion et audio")
-            Component.onCompleted: headset.reloadAudio()
             actions: [Kirigami.Action {
                 text: headset.audioReading ? headset.tr("Lecture PipeWire…") : headset.tr("Relire PipeWire")
                 icon.name: "view-refresh"
@@ -2175,8 +2199,9 @@ Kirigami.ApplicationWindow {
             }]
             Timer {
                 interval: 15000
-                running: audioScroll.visible
+                running: audioScroll.visible && root.affichee
                 repeat: true
+                triggeredOnStart: true
                 onTriggered: headset.reloadAudio()
             }
             ColumnLayout {
@@ -2216,7 +2241,6 @@ Kirigami.ApplicationWindow {
             id: batteryScroll
             title: headset.tr("Batterie")
             property string notice: ""
-            Component.onCompleted: headset.reloadBattery(headset.batterySpan)
             actions: [
                 Kirigami.Action {
                     text: headset.tr("Exporter (CSV)")
@@ -2255,8 +2279,9 @@ Kirigami.ApplicationWindow {
             }
             Timer {
                 interval: 60000
-                running: true
+                running: root.affichee
                 repeat: true
+                triggeredOnStart: true
                 onTriggered: headset.reloadBattery(headset.batterySpan)
             }
             ColumnLayout {
@@ -2482,7 +2507,8 @@ Kirigami.ApplicationWindow {
             Kirigami.FormLayout {
                 QQC2.Label {
                     Kirigami.FormData.label: headset.tr("Application :")
-                    text: headset.tr("OpenHeadset Control (client Kirigami)")
+                    objectName: "apropos-version"
+                    text: headset.tr("OpenHeadset Control (client Kirigami)") + " " + headset.appVersion()
                 }
                 QQC2.Label {
                     Kirigami.FormData.label: headset.tr("Casque :")

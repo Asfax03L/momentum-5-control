@@ -157,6 +157,21 @@ impl Tracker {
         failure(outcome)
     }
 
+    /// Résultat publié par le service : messages à montrer, avec le compte
+    /// rendu d'une scène qui n'a pas abouti. Un autre événement n'en a pas.
+    pub fn done_messages(&mut self, event: &Event) -> Vec<String> {
+        let Event::Done {
+            id,
+            outcome,
+            details,
+        } = event
+        else {
+            return Vec::new();
+        };
+        let failure = self.done_with_details(*id, outcome, details.as_deref());
+        failure.into_iter().chain(self.take_notice()).collect()
+    }
+
     /// Message système réussi, uniquement pour une demande de cette interface.
     pub fn take_notice(&mut self) -> Option<String> {
         self.notice.take()
@@ -279,6 +294,27 @@ mod tests {
             t.reset();
             assert!(!t.take_scene_result().unwrap().1);
         }
+    }
+
+    /// Scène partielle : le compte rendu dit quel réglage est en cause.
+    #[test]
+    fn a_partial_scene_names_the_failed_setting() {
+        let done = |id| Event::Done {
+            id,
+            outcome: Outcome::NotApplied("scène appliquée en partie".into()),
+            details: Some("✓ Audio spatial\n✗ Anti-vent : refusé".into()),
+        };
+        let mut t = Tracker::default();
+        t.sent_scene();
+        assert_eq!(t.submitted(7), None);
+        // Scène demandée par une autre interface.
+        assert!(t.done_messages(&done(99)).is_empty());
+        assert_eq!(t.take_scene_result(), None);
+        let text =
+            "non appliqué : scène appliquée en partie\n✓ Audio spatial\n✗ Anti-vent : refusé";
+        assert_eq!(t.done_messages(&done(7)), [text]);
+        assert_eq!(t.take_scene_result(), Some((text.into(), false)));
+        assert!(t.done_messages(&Event::Searching).is_empty());
     }
 
     #[test]

@@ -10,16 +10,21 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use adw::prelude::*;
 use gtk::glib;
 use momentum_client::demo;
+use momentum_client::edits::{SliderEdits, SliderKey};
 use momentum_client::sound_check::{Action as GuidedAction, GuidedView};
 use momentum_client::{Command, Snapshot};
 use momentum_core::alerts::NotificationPrefs;
 use momentum_core::battery_log::{self, BatteryLog};
 use momentum_core::bluetooth_codec::{self, CodecCard};
-use momentum_core::device::{AUTO_OFF_CHOICES, PromptMode, SIDETONE_LEVELS, check_name};
+use momentum_core::device::{
+    AUTO_OFF_CHOICES, PromptMode, SIDETONE_LEVELS, check_name, prompt_volume_from_percent,
+    prompt_volume_percent,
+};
 use momentum_core::diagnostic::{self, DiagnosticInput};
 use momentum_core::i18n::{Lang, load_pref, store_pref, tr, trf};
 use momentum_core::paths;
 use momentum_core::pipewire_audio::{AudioReadError, PipeWireAudio};
+use momentum_core::preset_choice::PresetChoice;
 use momentum_core::presets::{self, AbCompare, Preset};
 use momentum_core::quick_panel::PanelPrefs;
 use momentum_core::settings_transfer::{self, ImportPlan};
@@ -31,6 +36,8 @@ use crate::shortcuts::{Binding, Session};
 
 /// Envoi d'une demande au service, suivi par la fenêtre.
 pub type Send = Rc<dyn Fn(Command)>;
+/// Curseur déplacé, valeur dans l'unité du casque : envoi groupé et différé.
+pub type Edited = Rc<dyn Fn(SliderKey, i16)>;
 /// Message court à l'utilisateur.
 pub type Notify = Rc<dyn Fn(String)>;
 /// Action de l'assistant EQ, tenu par la fenêtre.
@@ -216,7 +223,8 @@ pub struct Extras {
     touch: adw::SwitchRow,
     multipoint: adw::SwitchRow,
     devices: gtk::ListBox,
-    devices_last: RefCell<Vec<(String, String, String, bool)>>,
+    devices_last: RefCell<Vec<viewmodel::ConnectionRow>>,
+    device_buttons: RefCell<Vec<gtk::Button>>,
     // Mon son.
     audio_mode: adw::ComboRow,
     band_group: adw::PreferencesGroup,
@@ -224,7 +232,10 @@ pub struct Extras {
     bass: adw::SwitchRow,
     flat: gtk::Button,
     preset: adw::ComboRow,
-    preset_names: RefCell<Vec<String>>,
+    /// Ligne choisie, distincte de la courbe du casque.
+    preset_choice: RefCell<PresetChoice>,
+    /// Par ligne : préréglage personnel, supprimable.
+    preset_removable: RefCell<Vec<bool>>,
     preset_apply: gtk::Button,
     preset_delete: gtk::Button,
     preset_name: adw::EntryRow,
@@ -254,6 +265,7 @@ pub struct Extras {
     guided_name: adw::EntryRow,
     // Scènes.
     scenes: gtk::ListBox,
+    scene_result: Lines,
     scene_panel: Rc<ScenePanel>,
     scene_capture: adw::EntryRow,
     // Contenu du panneau rapide (`panneau.txt`).
@@ -290,6 +302,7 @@ pub struct Extras {
     battery_path: Rc<RefCell<String>>,
     // Connexion et audio.
     findings: Lines,
+    audio_reload: gtk::Button,
     control: Lines,
     system: Lines,
     stream: Lines,
@@ -323,6 +336,7 @@ pub struct Extras {
     writable: Cell<bool>,
     /// Posés par `connect` : demandes vers le service, recopie en cours.
     send: RefCell<Option<Send>>,
+    edited: RefCell<Option<Edited>>,
     updating: RefCell<Rc<Cell<bool>>>,
 }
 
@@ -482,6 +496,9 @@ impl Extras {
         let scenes_group = group(tr("Scènes"));
         scenes_group.add(&scenes);
         scene_page.append(&scenes_group);
+        let scene_result = Lines::new();
+        scene_result.list.set_visible(false);
+        scene_page.append(&scene_result.list);
         let scene_capture = adw::EntryRow::builder()
             .title(tr("Enregistrer l'état actuel comme scène"))
             .show_apply_button(true)
@@ -619,6 +636,10 @@ impl Extras {
         let system = Lines::new();
         let stream = Lines::new();
         audio.append(&findings.list);
+        // Sortie ou codec changé dans le bureau : aucun signal ne l'annonce.
+        let audio_reload = small(tr("Relire PipeWire"));
+        audio_reload.set_halign(gtk::Align::End);
+        audio.append(&audio_reload);
         let codec = adw::ComboRow::builder()
             .title(tr("Codec Bluetooth (PipeWire)"))
             .subtitle(tr("Réglage du PC : le son peut s'interrompre un instant"))
@@ -745,13 +766,15 @@ impl Extras {
             multipoint,
             devices,
             devices_last: RefCell::new(Vec::new()),
+            device_buttons: RefCell::new(Vec::new()),
             audio_mode,
             band_group,
             bands: RefCell::new(Vec::new()),
             bass,
             flat,
             preset,
-            preset_names: RefCell::new(Vec::new()),
+            preset_choice: RefCell::new(PresetChoice::default()),
+            preset_removable: RefCell::new(Vec::new()),
             preset_apply,
             preset_delete,
             preset_name,
@@ -779,6 +802,7 @@ impl Extras {
             guided_dismiss,
             guided_name,
             scenes,
+            scene_result,
             scene_panel,
             scene_capture,
             panel_group,
@@ -809,6 +833,7 @@ impl Extras {
             battery_chart,
             battery_path,
             findings,
+            audio_reload,
             control,
             system,
             stream,
@@ -837,6 +862,7 @@ impl Extras {
             snapshot: RefCell::new(Snapshot::default()),
             writable: Cell::new(false),
             send: RefCell::new(None),
+            edited: RefCell::new(None),
             updating: RefCell::new(Rc::new(Cell::new(false))),
         })
     }
@@ -856,8 +882,15 @@ impl Extras {
 
     /// Relie les contrôles aux demandes. `updating` : l'état est en cours de
     /// recopie dans les contrôles, leurs signaux n'envoient alors rien.
-    pub fn connect(self: &Rc<Self>, send: &Send, notify: &Notify, updating: &Rc<Cell<bool>>) {
+    pub fn connect(
+        self: &Rc<Self>,
+        send: &Send,
+        edited: &Edited,
+        notify: &Notify,
+        updating: &Rc<Cell<bool>>,
+    ) {
         *self.send.borrow_mut() = Some(send.clone());
+        *self.edited.borrow_mut() = Some(edited.clone());
         *self.updating.borrow_mut() = updating.clone();
         let switch = |row: &adw::SwitchRow, make: fn(bool) -> Command| {
             let send = send.clone();
@@ -923,22 +956,14 @@ impl Extras {
             self.flat.connect_clicked(move |_| send(Command::SetEqFlat));
         }
         {
-            let send = send.clone();
-            let updating = updating.clone();
+            let edited = edited.clone();
             self.prompt_volume.connect_value_changed(move |scale| {
-                if updating.get() {
-                    return;
-                }
-                let value = scale.value().round();
-                let scale = scale.clone();
-                let send = send.clone();
-                glib::timeout_add_local_once(crate::app::SETTLE, move || {
-                    if scale.value().round() == value {
-                        send(Command::SetPromptVolume(
-                            momentum_core::device::prompt_volume_from_percent(value as u8),
-                        ));
-                    }
-                });
+                // Plusieurs pourcentages donnent la même valeur du casque.
+                let percent = scale.value().round().clamp(0.0, 100.0) as u8;
+                edited(
+                    SliderKey::PromptVolume,
+                    i16::from(prompt_volume_from_percent(percent)),
+                );
             });
         }
         {
@@ -954,13 +979,18 @@ impl Extras {
         }
         self.connect_presets(send, notify);
         self.connect_files(send, notify);
-        self.connect_scene_capture(notify);
+        self.connect_scene_saves(send, notify);
         self.connect_about(notify, updating);
         self.connect_application(notify);
         self.connect_panel(notify);
         self.connect_shortcuts();
         self.connect_battery(send, notify);
         self.connect_codec(notify, updating);
+        {
+            let this = self.clone();
+            self.audio_reload
+                .connect_clicked(move |_| this.reload_audio());
+        }
         // Scènes et lectures locales : au moment où la page s'affiche.
         {
             let this = self.clone();
@@ -1033,6 +1063,62 @@ impl Extras {
     pub fn enter_gains(&self, text: &str) {
         self.gains_text.set_text(text);
         self.gains_text.emit_by_name::<()>("apply", &[]);
+    }
+
+    /// Essai de l'interface : appuie sur le bouton d'un appareil appairé.
+    pub fn press_device(&self, index: usize) {
+        // L'emprunt est rendu avant le clic, qui peut refaire la liste.
+        let button = self.device_buttons.borrow().get(index).cloned();
+        if let Some(button) = button {
+            button.emit_clicked();
+        }
+    }
+
+    /// Essai de l'interface : règle une bande, en dB, comme avec la souris.
+    pub fn set_band(&self, index: usize, db: f64) {
+        // L'emprunt est rendu avant le signal du curseur.
+        let scale = self.bands.borrow().get(index).cloned();
+        if let Some(scale) = scale {
+            scale.set_value(db);
+        }
+    }
+
+    /// Essai de l'interface : capture une scène puis la supprime dans
+    /// l'éditeur ; vrai si les deux listes de la page suivent à chaque fois.
+    pub fn scene_lists_follow_saves(&self) -> bool {
+        const NAME: &str = "Essai interface";
+        let counts = || {
+            let rows = (0..).map_while(|i| self.scenes.row_at_index(i)).count();
+            (rows, self.panel_scene_rows.borrow().len())
+        };
+        let (rows, panel_rows) = counts();
+        self.scene_capture.set_text(NAME);
+        self.scene_capture.emit_by_name::<()>("apply", &[]);
+        let added = counts() == (rows + 1, panel_rows + 1);
+        self.scene_panel.delete_scene(NAME);
+        added && counts() == (rows, panel_rows)
+    }
+
+    /// Essai de l'interface : remet l'égaliseur à plat comme par un clic.
+    pub fn press_flat(&self) {
+        self.flat.emit_clicked();
+    }
+
+    /// Essai de l'interface : choisit le dernier préréglage personnel, sans
+    /// l'appliquer.
+    pub fn choose_last_preset(&self) {
+        let last = self.preset_removable.borrow().len().checked_sub(1);
+        if let Some(last) = last.and_then(|i| u32::try_from(i).ok()) {
+            self.preset.set_selected(last);
+        }
+    }
+
+    /// Essai de l'interface : dernier préréglage toujours choisi, et
+    /// supprimable.
+    pub fn last_preset_chosen(&self) -> bool {
+        usize::try_from(self.preset.selected()).ok()
+            == self.preset_removable.borrow().len().checked_sub(1)
+            && self.preset_delete.is_sensitive()
     }
 
     /// Recopie l'assistant EQ dans ses contrôles.
@@ -1219,8 +1305,40 @@ impl Extras {
         }
     }
 
-    fn connect_scene_capture(self: &Rc<Self>, notify: &Notify) {
+    /// Compte rendu de la dernière scène, ligne par ligne, gardé jusqu'à la
+    /// suivante.
+    pub fn show_scene_result(&self, text: String) {
+        self.scene_result
+            .set(vec![(tr("Résultat").to_string(), text)]);
+        self.scene_result.list.set_visible(true);
+    }
+
+    /// Scènes enregistrées depuis cette page (capture ou éditeur) : la liste,
+    /// le contenu du panneau et le panneau rapide suivent aussitôt.
+    fn scenes_changed(self: &Rc<Self>, send: &Send, notify: &Notify) {
+        self.reload_scenes(send);
+        // Un renommage ou une suppression a pu changer `panneau.txt`.
+        self.reload_panel(notify);
+        let changed = self.panel_changed.borrow().clone();
+        if let Some(changed) = changed {
+            changed();
+        }
+    }
+
+    fn connect_scene_saves(self: &Rc<Self>, send: &Send, notify: &Notify) {
+        {
+            // Référence faible : `Extras` possède déjà l'éditeur.
+            let this = Rc::downgrade(self);
+            let send = send.clone();
+            let notify = notify.clone();
+            self.scene_panel.on_saved(Rc::new(move || {
+                if let Some(this) = this.upgrade() {
+                    this.scenes_changed(&send, &notify);
+                }
+            }));
+        }
         let this = self.clone();
+        let send = send.clone();
         let notify = notify.clone();
         self.scene_capture.connect_apply(move |row| {
             let snapshot = this.snapshot.borrow().clone();
@@ -1249,6 +1367,7 @@ impl Extras {
                     if !this.scene_panel.dirty() {
                         this.scene_panel.reload(None);
                     }
+                    this.scenes_changed(&send, &notify);
                     notify(trf(
                         "Scène « {} » enregistrée (rien n'a été envoyé au casque).",
                         &[&scene.name],
@@ -1681,6 +1800,11 @@ impl Extras {
     fn connect_presets(self: &Rc<Self>, send: &Send, notify: &Notify) {
         {
             let this = self.clone();
+            self.preset
+                .connect_selected_notify(move |_| this.refresh_preset_buttons());
+        }
+        {
+            let this = self.clone();
             let send = send.clone();
             let notify = notify.clone();
             self.preset_apply.connect_clicked(move |_| {
@@ -1963,7 +2087,16 @@ impl Extras {
 
     fn reload_audio(&self) {
         let session = self.snapshot.borrow().session;
-        let Some(id) = self.snapshot.borrow().headset_id.clone() else {
+        // Sans état lu, le résultat serait rejeté (`pipewire::is_current`) :
+        // l'arrivée de l'état relance cette lecture.
+        let id = {
+            let snapshot = self.snapshot.borrow();
+            snapshot
+                .headset_id
+                .clone()
+                .filter(|_| snapshot.state.is_some())
+        };
+        let Some(id) = id else {
             *self.pipewire.borrow_mut() = Some(Err(AudioReadError::NoIdentity));
             self.refresh_audio();
             return;
@@ -1993,13 +2126,15 @@ impl Extras {
             return;
         }
         let tx = self.audio_tx.clone();
-        let _ = std::thread::Builder::new()
+        let spawned = std::thread::Builder::new()
             .name("lecture-audio".into())
             .spawn(move || {
                 let result = pipewire::read(&id);
                 let _ = tx.send(AudioRead::Pipewire(session, id.clone(), result));
                 let _ = tx.send(AudioRead::Codecs(bluetooth_codec::read(&id)));
             });
+        // Rendu avec les codecs, dernier résultat de la lecture.
+        self.audio_reload.set_sensitive(spawned.is_err());
     }
 
     /// Résultats des lectures faites hors du fil de l'interface.
@@ -2014,6 +2149,7 @@ impl Extras {
                     }
                 }
                 AudioRead::Codecs(card) => {
+                    self.audio_reload.set_sensitive(true);
                     *self.codec_card.borrow_mut() = card;
                 }
                 AudioRead::CodecSet(Ok(card)) => {
@@ -2081,21 +2217,35 @@ impl Extras {
         let gains = s.equalizer.as_ref().map(|e| e.gains.as_slice());
         let all = self.presets(s);
         let v = viewmodel::sound_view(s.state.as_ref(), gains, &all, self.writable.get());
-        if *self.preset_names.borrow() != v.preset_names {
+        let update = self.preset_choice.borrow_mut().update(
+            s.session,
+            &v.preset_names,
+            v.current_preset,
+            usize::try_from(self.preset.selected()).ok(),
+        );
+        // Avant la liste : son signal relit cette règle.
+        *self.preset_removable.borrow_mut() = v.removable;
+        if update.names_changed {
             let names: Vec<&str> = v.preset_names.iter().map(String::as_str).collect();
             self.preset.set_model(Some(&gtk::StringList::new(&names)));
-            *self.preset_names.borrow_mut() = v.preset_names.clone();
         }
-        self.preset.set_selected(index(v.current_preset));
+        if let Some(line) = update.select {
+            self.preset.set_selected(index(line));
+        }
         self.preset_status.set_subtitle(&v.preset_status);
-        self.preset_delete.set_sensitive(
-            usize::try_from(self.preset.selected())
-                .ok()
-                .and_then(|i| v.removable.get(i).copied())
-                .unwrap_or(false),
-        );
-        self.preset_apply.set_sensitive(self.writable.get());
+        self.refresh_preset_buttons();
         self.preset_name.set_sensitive(self.writable.get());
+    }
+
+    /// « Appliquer » et « Supprimer » portent sur la ligne choisie, pas sur
+    /// la courbe du casque.
+    fn refresh_preset_buttons(&self) {
+        let removable = usize::try_from(self.preset.selected())
+            .ok()
+            .and_then(|i| self.preset_removable.borrow().get(i).copied());
+        self.preset_delete.set_sensitive(removable == Some(true));
+        self.preset_apply
+            .set_sensitive(self.writable.get() && removable.is_some());
     }
 
     fn refresh_ab(&self) {
@@ -2111,39 +2261,25 @@ impl Extras {
         if self.bands.borrow().len() == count {
             return;
         }
-        let Some(send) = self.send.borrow().clone() else {
+        let Some(edited) = self.edited.borrow().clone() else {
             return;
         };
-        let updating = self.updating.borrow().clone();
         let mut bands = self.bands.borrow_mut();
         bands.clear();
-        for band in 0..count {
+        for band in (0..count).map_while(|i| u8::try_from(i).ok()) {
             let scale = gtk::Scale::with_range(gtk::Orientation::Horizontal, min, max, 0.5);
             scale.set_hexpand(true);
             scale.set_width_request(220);
             scale.set_draw_value(true);
             let row = adw::ActionRow::builder()
-                .title(trf("Bande {}", &[&(band + 1)]))
+                .title(trf("Bande {}", &[&(usize::from(band) + 1)]))
                 .build();
             row.add_suffix(&scale);
             self.band_group.add(&row);
-            let send = send.clone();
-            let updating = updating.clone();
+            let edited = edited.clone();
             scale.connect_value_changed(move |scale| {
-                if updating.get() {
-                    return;
-                }
-                let value = scale.value();
-                let scale = scale.clone();
-                let send = send.clone();
-                glib::timeout_add_local_once(crate::app::SETTLE, move || {
-                    if (scale.value() - value).abs() < f64::EPSILON
-                        && let Ok(index) = u8::try_from(band)
-                    {
-                        let tenths = (value * 10.0).round().clamp(-128.0, 127.0) as i8;
-                        send(Command::SetEqBand(index, tenths));
-                    }
-                });
+                let tenths = (scale.value() * 10.0).round().clamp(-128.0, 127.0) as i16;
+                edited(SliderKey::Band(band), tenths);
             });
             bands.push(scale);
         }
@@ -2158,26 +2294,25 @@ impl Extras {
         let rows: Vec<_> = s
             .connections
             .iter()
-            .map(|c| {
-                let row = viewmodel::connection_row(&c.name, c.connected, c.this_device, writable);
-                (row.name, row.status, row.action, row.can_act)
-            })
+            .map(|c| viewmodel::connection_row(&c.name, c.connected, c.this_device, writable))
             .collect();
         if *self.devices_last.borrow() == rows {
             return;
         }
         self.devices.remove_all();
-        for (index, (name, status, action, can_act)) in rows.iter().enumerate() {
+        let mut buttons = Vec::new();
+        for (index, line) in rows.iter().enumerate() {
             let row = adw::ActionRow::builder()
-                .title(glib::markup_escape_text(name).as_str())
-                .subtitle(status.as_str())
+                .title(glib::markup_escape_text(&line.name).as_str())
+                .subtitle(line.status.as_str())
                 .build();
-            let button = gtk::Button::with_label(&momentum_core::i18n::translate(action));
+            // `action` est déjà dans la langue de l'interface.
+            let button = gtk::Button::with_label(&line.action);
             button.set_valign(gtk::Align::Center);
-            button.set_sensitive(*can_act);
+            button.set_sensitive(line.can_act);
             let send = send.clone();
-            let name = name.clone();
-            let connect = action == "Connecter";
+            let name = line.name.clone();
+            let connect = line.connect;
             let device = s
                 .connections
                 .get(index)
@@ -2193,12 +2328,21 @@ impl Extras {
             });
             row.add_suffix(&button);
             self.devices.append(&row);
+            buttons.push(button);
         }
+        *self.device_buttons.borrow_mut() = buttons;
         *self.devices_last.borrow_mut() = rows;
     }
 
     /// Recopie l'état dans les contrôles ; `updating` est déjà vrai.
-    pub fn refresh(&self, s: &Snapshot, controls: &viewmodel::HomeControls, writable: bool) {
+    /// `edits` : curseurs réglés mais pas encore relus, montrés tels quels.
+    pub fn refresh(
+        &self,
+        s: &Snapshot,
+        controls: &viewmodel::HomeControls,
+        edits: &SliderEdits,
+        writable: bool,
+    ) {
         if let Some(problem) = &s.problem
             && self.snapshot.borrow().problem.as_ref() != Some(problem)
         {
@@ -2207,10 +2351,10 @@ impl Extras {
             let extra = incidents.len().saturating_sub(20);
             incidents.drain(..extra);
         }
-        let identity_changed = self.snapshot.borrow().headset_id != s.headset_id;
+        let outdated = self.snapshot.borrow().local_reads_outdated(s);
         *self.snapshot.borrow_mut() = s.clone();
         // Page ouverte avant l'arrivée de l'état : ses lectures sont à refaire.
-        if identity_changed {
+        if outdated {
             match self.stack.visible_child_name().as_deref() {
                 Some("audio") => self.reload_audio(),
                 Some("batterie") => self.reload_battery(),
@@ -2275,8 +2419,12 @@ impl Extras {
         self.auto_off.set_sensitive(st.auto_off_enabled);
         self.prompts.set_selected(index(st.prompt_mode));
         self.prompts.set_sensitive(st.prompts_enabled);
-        if st.prompt_volume >= 0 {
-            self.prompt_volume.set_value(f64::from(st.prompt_volume));
+        let prompt_volume = edits
+            .value(SliderKey::PromptVolume)
+            .and_then(|v| i8::try_from(v).ok())
+            .map_or(st.prompt_volume, |v| i32::from(prompt_volume_percent(v)));
+        if prompt_volume >= 0 {
+            self.prompt_volume.set_value(f64::from(prompt_volume));
         }
         self.prompt_volume.set_sensitive(st.prompt_volume_enabled);
         if self.name.text().is_empty() {
@@ -2297,8 +2445,10 @@ impl Extras {
                 f64::from(eq.min_gain) / 10.0,
                 f64::from(eq.max_gain) / 10.0,
             );
-            for (scale, gain) in self.bands.borrow().iter().zip(&eq.gains) {
-                scale.set_value(f64::from(*gain) / 10.0);
+            for (band, scale) in (0u8..).zip(self.bands.borrow().iter()) {
+                if let Some(gain) = edits.shown(SliderKey::Band(band), s) {
+                    scale.set_value(f64::from(gain) / 10.0);
+                }
                 scale.set_sensitive(writable);
             }
             self.bass.set_active(eq.bass_boost);

@@ -326,6 +326,9 @@ pub mod qobject {
         /// « Connecter » ou « Déconnecter ».
         #[qinvokable]
         fn connection_action(self: &Headset, index: i32) -> QString;
+        /// Vrai si le bouton connecte l'appareil, faux s'il le déconnecte.
+        #[qinvokable]
+        fn connection_connects(self: &Headset, index: i32) -> bool;
         /// Faux pour ce PC et en lecture seule.
         #[qinvokable]
         fn connection_can_act(self: &Headset, index: i32) -> bool;
@@ -449,6 +452,9 @@ pub mod qobject {
         fn confirm_settings(self: Pin<&mut Headset>);
         #[qinvokable]
         fn cancel_settings(self: Pin<&mut Headset>);
+        /// Version de l'application, pour « À propos ».
+        #[qinvokable]
+        fn app_version(self: &Headset) -> QString;
         /// Diagnostic expurgé à copier dans un rapport.
         #[qinvokable]
         fn diagnostic(self: &Headset) -> QString;
@@ -487,6 +493,7 @@ use cxx_qt_lib::{QString, QStringList};
 use momentum_client::dbus::Client;
 use momentum_client::demo::{self, Demo};
 use momentum_client::edits::{SliderEdits, SliderKey};
+use momentum_client::service_start::StartPolicy;
 use momentum_client::sound_check::{Action as GuidedAction, GuidedEq};
 use momentum_client::tracker::Tracker;
 use momentum_client::{Command, Event, Outcome, Snapshot};
@@ -1055,14 +1062,13 @@ impl cxx_qt::Initialize for qobject::Headset {
         let listener = std::thread::Builder::new()
             .name("service-evenements".into())
             .spawn(move || {
-                loop {
-                    if let Err(e) = follow_service(&qt_thread) {
-                        let reason = e.to_string();
-                        let queued =
-                            qt_thread.queue(move |headset| headset.on_service_error(reason));
-                        if queued.is_err() {
-                            return;
-                        }
+                let mut policy = StartPolicy::new(autostart::in_flatpak());
+                // `Ok` : interface fermée.
+                while let Err(e) = follow_service(&qt_thread, &mut policy) {
+                    let reason = e.to_string();
+                    let queued = qt_thread.queue(move |headset| headset.on_service_error(reason));
+                    if queued.is_err() {
+                        return;
                     }
                     std::thread::sleep(RETRY);
                 }
@@ -1109,12 +1115,18 @@ impl cxx_qt::Initialize for qobject::Headset {
 /// d'erreur ou de fermeture de l'interface.
 fn follow_service(
     qt_thread: &cxx_qt::CxxQtThread<qobject::Headset>,
+    policy: &mut StartPolicy,
 ) -> Result<(), momentum_client::ClientError> {
-    let client = Client::connect()?;
+    let client = if policy.attempt() {
+        Client::connect()?
+    } else {
+        Client::connect_running()?
+    };
     // Abonnement avant la lecture de l'état : aucun événement perdu entre
     // les deux.
     let events = client.events()?;
     let snapshot = client.snapshot()?;
+    policy.connected();
     tracing::info!("connecté au service momentum-daemon");
     if qt_thread
         .queue(move |headset| headset.on_snapshot(snapshot))
@@ -1127,10 +1139,13 @@ fn follow_service(
             .queue(move |headset| headset.on_event(event))
             .is_err()
         {
-            break;
+            return Ok(());
         }
     }
-    Ok(())
+    policy.lost();
+    Err(momentum_client::ClientError::Service(
+        tr("événements du service interrompus").into(),
+    ))
 }
 
 impl HeadsetRust {
@@ -1202,7 +1217,8 @@ impl qobject::Headset {
         if tx.send((command.clone(), session)).is_err() {
             return false;
         }
-        if matches!(command, Command::SetMode(_)) {
+        // Un mode ou une scène choisis entre-temps remplacent le niveau en attente.
+        if matches!(command, Command::SetMode(_) | Command::ApplyScene(_)) {
             self.as_mut()
                 .rust_mut()
                 .slider_edits
@@ -1462,10 +1478,14 @@ impl qobject::Headset {
 
     /// Service injoignable : l'état affiché n'est plus garanti.
     fn on_service_error(mut self: Pin<&mut Self>, reason: String) {
-        tracing::warn!(%reason, "service momentum-daemon");
-        self.as_mut()
-            .rust_mut()
-            .note_incident(trf("service injoignable : {}", &[&reason]));
+        // Une nouvelle tentative échoue toutes les trois secondes : un seul
+        // incident par raison, sinon ils chassent les autres du diagnostic.
+        if self.rust().service_error.as_ref() != Some(&reason) {
+            tracing::warn!(%reason, "service momentum-daemon");
+            self.as_mut()
+                .rust_mut()
+                .note_incident(trf("service injoignable : {}", &[&reason]));
+        }
         self.as_mut().rust_mut().snapshot = Snapshot::default();
         self.as_mut().rust_mut().pipewire_audio = None;
         self.as_mut().rust_mut().pipewire_at = None;
@@ -1920,6 +1940,10 @@ impl qobject::Headset {
             .unwrap_or_default()
     }
 
+    fn connection_connects(&self, index: i32) -> bool {
+        self.paired_row(index).is_some_and(|r| r.connect)
+    }
+
     fn connection_can_act(&self, index: i32) -> bool {
         self.paired_row(index).is_some_and(|r| r.can_act)
     }
@@ -1941,7 +1965,7 @@ impl qobject::Headset {
         self.send(Command::ToggleConnection {
             index,
             name: row.name,
-            connect: row.action == "Connecter",
+            connect: row.connect,
             device,
         });
     }
@@ -2519,6 +2543,10 @@ impl qobject::Headset {
         self.as_mut().set_update_enabled(enabled);
         self.as_mut().set_update_text(QString::default());
         self.as_mut().set_update_url(QString::default());
+    }
+
+    fn app_version(&self) -> QString {
+        QString::from(env!("CARGO_PKG_VERSION"))
     }
 
     fn update_check_url(&self) -> QString {

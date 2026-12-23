@@ -13,6 +13,7 @@
 //! `zbus::block_on`, la connexion continue d'être servie entre deux appels.
 
 use std::pin::Pin;
+use std::task::Poll;
 
 use futures_core::Stream;
 use zbus::proxy;
@@ -151,13 +152,31 @@ impl Client {
     }
 
     /// Événements du service ([`ApiEvent`]), dans l'ordre (bloquant). Un message illisible
-    /// est ignoré.
+    /// est ignoré. Se termine quand le service quitte le bus ou change de
+    /// propriétaire (arrêt, plantage, relance) : zbus suivrait en silence le
+    /// nouveau service, qui ne sait rien des demandes en cours.
     pub fn events(&self) -> Result<impl Iterator<Item = ApiEvent> + use<>, ClientError> {
-        let mut stream = block_on(self.proxy.receive_event()).map_err(service_error)?;
+        let (mut stream, mut owner) = block_on(async {
+            let owner = self.proxy.inner().receive_owner_changed().await?;
+            zbus::Result::Ok((self.proxy.receive_event().await?, owner))
+        })
+        .map_err(service_error)?;
+        let mut ended = false;
         let signals = std::iter::from_fn(move || {
-            block_on(std::future::poll_fn(|cx| {
-                Pin::new(&mut stream).poll_next(cx)
-            }))
+            if ended {
+                return None;
+            }
+            // Les événements déjà reçus passent avant la fin du service.
+            let signal = block_on(std::future::poll_fn(|cx| {
+                match Pin::new(&mut stream).poll_next(cx) {
+                    Poll::Ready(signal) => Poll::Ready(signal),
+                    // Tout changement compte : zbus ne garde que le dernier,
+                    // une relance rapide ne montre que le nouveau propriétaire.
+                    Poll::Pending => Pin::new(&mut owner).poll_next(cx).map(|_| None),
+                }
+            }));
+            ended = signal.is_none();
+            signal
         });
         Ok(signals.filter_map(|signal| {
             let args = signal.args().ok()?;

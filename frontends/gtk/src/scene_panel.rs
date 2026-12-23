@@ -55,6 +55,8 @@ pub struct ScenePanel {
     delete: gtk::Button,
     up: gtk::Button,
     down: gtk::Button,
+    /// Appelé quand « Enregistrer » a écrit `scenes.txt`.
+    on_saved: RefCell<Option<Rc<dyn Fn()>>>,
 }
 
 fn button(label: &str) -> gtk::Button {
@@ -153,6 +155,7 @@ impl ScenePanel {
             delete,
             up,
             down,
+            on_saved: RefCell::new(None),
         });
         panel.connect();
         panel.show(None);
@@ -213,12 +216,34 @@ impl ScenePanel {
             let this = self.clone();
             self.save.connect_clicked(move |_| {
                 let result = scene_editor::save(&this.editor.borrow());
+                let saved = result.is_ok();
                 let notice = match result {
                     Ok((message, _)) => message,
                     Err(reason) => trf("Non enregistré : {}", &[&reason]),
                 };
                 this.reload(Some(notice));
+                // L'emprunt est rendu avant l'appel.
+                let on_saved = this.on_saved.borrow().clone();
+                if let Some(on_saved) = on_saved.filter(|_| saved) {
+                    on_saved();
+                }
             });
+        }
+    }
+
+    /// Les listes de scènes de la page suivent chaque enregistrement.
+    pub fn on_saved(&self, saved: Rc<dyn Fn()>) {
+        *self.on_saved.borrow_mut() = Some(saved);
+    }
+
+    /// Essai de l'interface : supprime une scène et enregistre, comme par
+    /// des clics.
+    pub fn delete_scene(&self, name: &str) {
+        let at = self.names.borrow().iter().position(|n| n == name);
+        if let Some(at) = at.and_then(|i| u32::try_from(i).ok()) {
+            self.list.set_selected(at);
+            self.delete.emit_clicked();
+            self.save.emit_clicked();
         }
     }
 

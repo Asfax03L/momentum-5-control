@@ -26,6 +26,7 @@ pub mod menu;
 #[cfg(windows)]
 pub mod pipe;
 pub mod runner;
+pub mod service_start;
 pub mod sound_check;
 pub mod tracker;
 pub mod wire;
@@ -208,6 +209,14 @@ impl Snapshot {
         self.equalizer
             .as_ref()
             .and_then(momentum_core::presets::EqTopology::momentum5)
+    }
+    /// Vrai si `next` vient d'une autre connexion, ou apporte le premier état
+    /// de la connexion : les lectures propres à un casque (sortie audio,
+    /// batterie) sont alors à refaire.
+    pub fn local_reads_outdated(&self, next: &Snapshot) -> bool {
+        self.headset_id != next.headset_id
+            || self.session != next.session
+            || (self.state.is_none() && next.state.is_some())
     }
     /// Met l'état à jour d'après un événement (même règle dans le service
     /// et dans une interface qui suit les événements).
@@ -504,6 +513,38 @@ mod tests {
         });
         assert_eq!(s.session, 2);
         assert!(s.equalizer.is_none() && s.state.is_none());
+    }
+
+    /// Reconnexion : l'empreinte arrive avec `Connected`, l'état plus tard.
+    /// Une lecture audio faite entre les deux n'est pas gardée, donc l'arrivée
+    /// de l'état en demande une autre.
+    #[test]
+    fn local_reads_are_redone_when_the_first_state_arrives() {
+        let mut now = crate::demo::Demo::new().snapshot();
+        let state = Event::State(now.state.unwrap());
+        let connected = Event::Connected {
+            name: "Casque démo".into(),
+            headset_id: now.headset_id.clone(),
+            read_only: None,
+            session: 2,
+        };
+        for (event, outdated) in [
+            (state.clone(), false),
+            (Event::Lost("perte simulée".into()), true),
+            (Event::Searching, false),
+            (connected, true),
+            (state.clone(), true),
+            (state, false),
+            (Event::SystemBattery(Some(50)), false),
+        ] {
+            let before = now.clone();
+            now.apply(&event);
+            assert_eq!(before.local_reads_outdated(&now), outdated, "{event:?}");
+        }
+        // Perte et reconnexion au même casque vues en une seule fois.
+        let mut next = now.clone();
+        next.session += 1;
+        assert!(now.local_reads_outdated(&next));
     }
 
     /// Format JSON de l'API (contrat avec les interfaces et le widget).

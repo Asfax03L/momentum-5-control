@@ -9,6 +9,8 @@ use std::time::Duration;
 use adw::prelude::*;
 use gtk::glib;
 use momentum_client::demo::{self, Demo};
+use momentum_client::edits::{SliderKey, read_value};
+use momentum_client::service_start::StartPolicy;
 use momentum_client::sound_check::{Action as GuidedAction, GuidedEq};
 use momentum_client::tracker::Tracker;
 use momentum_client::{Client, ClientError, Command, Event, Outcome, Snapshot};
@@ -16,7 +18,7 @@ use momentum_core::device::NoiseModeRequest;
 use momentum_core::viewmodel::{self, NOISE_MODES};
 
 use crate::assistant::Assistant;
-use crate::pages::{Extras, Guided, GuidedSave, Notify, Send};
+use crate::pages::{Edited, Extras, Guided, GuidedSave, Notify, Send};
 use crate::panel::Panel;
 use crate::shortcuts::{Pressed, Report};
 
@@ -24,7 +26,7 @@ const APP_ID: &str = "org.openheadset.ControlGnome";
 /// Pause avant de recontacter un service injoignable.
 const RETRY: Duration = Duration::from_secs(3);
 /// Le curseur n'envoie qu'après ce délai sans mouvement (comme WinUI).
-pub(crate) const SETTLE: Duration = Duration::from_millis(350);
+const SETTLE: Duration = Duration::from_millis(350);
 /// Option de l'essai de l'interface (CI, avec `--demo`).
 const SELF_TEST: &str = "--essai-interface";
 /// Ouvre le panneau rapide (dans l'instance déjà lancée, s'il y en a une).
@@ -150,14 +152,20 @@ fn build(app: &adw::Application, exit: Rc<Cell<i32>>) {
                 return false;
             }
             let mut state = state.borrow_mut();
-            if matches!(command, Command::SetMode(_)) {
-                state
-                    .slider_edits
-                    .discard(momentum_client::edits::SliderKey::Level);
+            // Un mode ou une scène choisis entre-temps remplacent le niveau en attente.
+            if matches!(command, Command::SetMode(_) | Command::ApplyScene(_)) {
+                state.slider_edits.discard(SliderKey::Level);
+            }
+            // La courbe entière remplace les bandes en cours de réglage.
+            if matches!(command, Command::SetEqGains(_) | Command::SetEqFlat) {
+                state.slider_edits.discard_bands();
             }
             state.slider_edits.submitted(&command);
-            if matches!(command, Command::ApplyScene(_)) {
+            if let Command::ApplyScene(name) = &command {
                 state.requests.sent_scene();
+                widgets
+                    .extras
+                    .show_scene_result(trf("Scène « {} » en cours…", &[name]));
             } else {
                 state.requests.sent();
             }
@@ -179,6 +187,60 @@ fn build(app: &adw::Application, exit: Rc<Cell<i32>>) {
                 return;
             }
             send_raw(command);
+        })
+    };
+    // Curseur déplacé (niveau, bandes, volume des invites) : l'intention est
+    // notée aussitôt, donc aucune relecture ne la remplace, puis envoyée
+    // après SETTLE sans autre mouvement (comme WinUI).
+    let edited: Edited = {
+        let state = state.clone();
+        let widgets = widgets.clone();
+        let updating = updating.clone();
+        let send = send.clone();
+        let edits = Rc::new(Cell::new(0u64));
+        Rc::new(move |key: SliderKey, value: i16| {
+            // Avant tout emprunt : `refresh` tient déjà l'état.
+            if updating.get() {
+                return;
+            }
+            {
+                let mut st = state.borrow_mut();
+                let Some(read) = read_value(key, &st.snapshot) else {
+                    return;
+                };
+                if !st.slider_edits.edit(key, value, read) {
+                    return;
+                }
+            }
+            edits.set(edits.get().wrapping_add(1));
+            let edit = edits.get();
+            let edits = edits.clone();
+            let state = state.clone();
+            let widgets = widgets.clone();
+            let updating = updating.clone();
+            let send = send.clone();
+            glib::timeout_add_local_once(SETTLE, move || {
+                if edits.get() != edit {
+                    return;
+                }
+                let (commands, refused) = {
+                    let mut st = state.borrow_mut();
+                    let commands = st.slider_edits.take_commands();
+                    // Assistant EQ en cours : `send` refuse, rien ne doit
+                    // rester affiché comme demandé.
+                    let refused = st.guided.active();
+                    if refused {
+                        st.slider_edits.clear();
+                    }
+                    (commands, refused)
+                };
+                for command in commands {
+                    send(command);
+                }
+                if refused {
+                    refresh(&widgets, &state.borrow(), &updating);
+                }
+            });
         })
     };
 
@@ -203,21 +265,12 @@ fn build(app: &adw::Application, exit: Rc<Cell<i32>>) {
         });
     }
     for level in [&widgets.level, &widgets.panel.level] {
-        let send = send.clone();
-        let updating = updating.clone();
+        let edited = edited.clone();
         level.connect_value_changed(move |scale| {
-            if updating.get() {
-                return;
-            }
-            let value = scale.value().round();
-            let scale = scale.clone();
-            let send = send.clone();
-            glib::timeout_add_local_once(SETTLE, move || {
-                // Envoyé seulement si le curseur n'a plus bougé.
-                if scale.value().round() == value {
-                    send(Command::SetLevel(value.clamp(0.0, 100.0) as u8));
-                }
-            });
+            edited(
+                SliderKey::Level,
+                scale.value().round().clamp(0.0, 100.0) as i16,
+            );
         });
     }
     {
@@ -304,7 +357,7 @@ fn build(app: &adw::Application, exit: Rc<Cell<i32>>) {
         Rc::new(move |text: String| toasts.add_toast(adw::Toast::new(&text)))
     };
     let shared: Send = send.clone();
-    widgets.extras.connect(&shared, &notify, &updating);
+    widgets.extras.connect(&shared, &edited, &notify, &updating);
     let guided: Guided = {
         let state = state.clone();
         let widgets = widgets.clone();
@@ -708,7 +761,14 @@ fn layout(app: &adw::Application) -> Widgets {
 
 /// Message du service : état, événement, ou suivi d'une demande.
 fn handle(widgets: &Widgets, state: &mut State, message: Incoming) {
-    let toast = |text: String| widgets.toasts.add_toast(adw::Toast::new(&text));
+    // Une seule ligne, balisage interprété : le détail d'une scène va dans la
+    // page Scènes.
+    let toast = |text: String| {
+        let line = text.lines().next().unwrap_or_default();
+        widgets
+            .toasts
+            .add_toast(adw::Toast::new(&glib::markup_escape_text(line)));
+    };
     match message {
         Incoming::Snapshot(snapshot) => {
             state.snapshot = snapshot;
@@ -716,15 +776,12 @@ fn handle(widgets: &Widgets, state: &mut State, message: Incoming) {
         }
         Incoming::Event(event) => {
             if let Event::Done { id, outcome, .. } = &event {
-                // Seuls les échecs des demandes de cette fenêtre s'affichent ;
-                // une réussite se voit à l'état relu.
                 state.guided.done(*id, outcome);
-                if let Some(failure) = state.requests.done(*id, outcome) {
-                    toast(failure);
-                }
-                if let Some(notice) = state.requests.take_notice() {
-                    toast(notice);
-                }
+            }
+            // Seuls les échecs des demandes de cette fenêtre s'affichent ; une
+            // réussite se voit à l'état relu.
+            for message in state.requests.done_messages(&event) {
+                toast(message);
             }
             if let Event::Exported(result) = &event {
                 toast(match result {
@@ -748,11 +805,18 @@ fn handle(widgets: &Widgets, state: &mut State, message: Incoming) {
             toast(state.requests.rejected(&reason));
         }
         Incoming::ServiceError(reason) => {
-            tracing::warn!(%reason, "service momentum-daemon");
+            // Une nouvelle tentative échoue toutes les trois secondes.
+            if state.service_error.as_ref() != Some(&reason) {
+                tracing::warn!(%reason, "service momentum-daemon");
+            }
             state.snapshot = Snapshot::default();
             state.service_error = Some(reason);
             state.requests.reset();
         }
+    }
+    // Compte rendu de la dernière scène demandée ici, réussie ou non.
+    if let Some((text, _)) = state.requests.take_scene_result() {
+        widgets.extras.show_scene_result(text);
     }
     let snapshot = state.snapshot.clone();
     state.guided.sync(&snapshot);
@@ -814,7 +878,7 @@ fn refresh(widgets: &Widgets, state: &State, updating: &Cell<bool>) {
     widgets.level.set_value(f64::from(
         state
             .slider_edits
-            .value(momentum_client::edits::SliderKey::Level)
+            .value(SliderKey::Level)
             .unwrap_or(c.level as i16),
     ));
     let mut notice = state.slider_edits.notice(s);
@@ -863,7 +927,9 @@ fn refresh(widgets: &Widgets, state: &State, updating: &Cell<bool>) {
     for button in panel.scene_buttons.borrow().iter() {
         button.set_sensitive(v.writable);
     }
-    widgets.extras.refresh(s, c, v.writable);
+    widgets
+        .extras
+        .refresh(s, c, &state.slider_edits, v.writable);
     widgets.extras.refresh_guided(&state.guided.view(
         s,
         state.requests.busy(),
@@ -908,10 +974,10 @@ fn spawn_service() -> (Sender<(Command, u64)>, Receiver<Incoming>) {
     let listener = std::thread::Builder::new()
         .name("service-evenements".into())
         .spawn(move || {
-            loop {
-                if let Err(e) = follow_service(&events)
-                    && events.send(Incoming::ServiceError(e.to_string())).is_err()
-                {
+            let mut policy = StartPolicy::new(std::env::var_os("FLATPAK_ID").is_some());
+            // `Ok` : fenêtre fermée.
+            while let Err(e) = follow_service(&events, &mut policy) {
+                if events.send(Incoming::ServiceError(e.to_string())).is_err() {
                     return;
                 }
                 std::thread::sleep(RETRY);
@@ -954,11 +1020,19 @@ fn spawn_service() -> (Sender<(Command, u64)>, Receiver<Incoming>) {
 
 /// Lit l'état du service puis relaie ses événements ; ne revient qu'en cas
 /// d'erreur ou de fermeture de la fenêtre.
-fn follow_service(to_window: &Sender<Incoming>) -> Result<(), ClientError> {
-    let client = Client::connect()?;
+fn follow_service(
+    to_window: &Sender<Incoming>,
+    policy: &mut StartPolicy,
+) -> Result<(), ClientError> {
+    let client = if policy.attempt() {
+        Client::connect()?
+    } else {
+        Client::connect_running()?
+    };
     // Abonnement avant la lecture de l'état : aucun événement perdu.
     let events = client.events()?;
     let snapshot = client.snapshot()?;
+    policy.connected();
     tracing::info!("connecté au service momentum-daemon");
     if to_window.send(Incoming::Snapshot(snapshot)).is_err() {
         return Ok(());
@@ -968,9 +1042,17 @@ fn follow_service(to_window: &Sender<Incoming>) -> Result<(), ClientError> {
             return Ok(());
         }
     }
+    policy.lost();
     Err(ClientError::Service(
         tr("événements du service interrompus").into(),
     ))
+}
+
+/// Données dans le dossier temporaire du système, jamais celles de
+/// l'utilisateur : l'essai de l'interface peut alors écrire scènes et
+/// préréglages.
+fn temporary_data() -> bool {
+    momentum_core::paths::data_dir().is_some_and(|dir| dir.starts_with(std::env::temp_dir()))
 }
 
 /// Gains saisis par l'essai de l'interface, et leur valeur en dixièmes de dB.
@@ -995,6 +1077,11 @@ fn self_test(
         let fail = |message: &str| {
             eprintln!("ESSAI INTERFACE ÉCHEC : {message}");
             exit.set(1);
+            app.quit();
+            glib::ControlFlow::Break
+        };
+        let success = || {
+            eprintln!("ESSAI INTERFACE RÉUSSI");
             app.quit();
             glib::ControlFlow::Break
         };
@@ -1122,12 +1209,105 @@ fn self_test(
                         return fail(tr("contenu du panneau non appliqué"));
                     }
                     eprintln!("essai interface : contenu du panneau appliqué puis remis");
-                    eprintln!("ESSAI INTERFACE RÉUSSI");
-                    app.quit();
-                    return glib::ControlFlow::Break;
+                    // Troisième appareil simulé : non connecté.
+                    widgets.extras.press_device(2);
+                    step.set(29);
+                    return glib::ControlFlow::Continue;
                 }
                 if step.get() == 28 {
                     return fail(tr("gains saisis en texte non relus"));
+                }
+            }
+            29..=33 => {
+                let connected = state
+                    .borrow()
+                    .snapshot
+                    .connections
+                    .get(2)
+                    .is_some_and(|c| c.connected);
+                if connected {
+                    eprintln!("essai interface : appareil appairé connecté par son bouton");
+                    // Deux bandes de suite. La réponse à la première arrive
+                    // vers 800 ms (350 d'attente, 450 de casque simulé) : la
+                    // seconde, réglée à 600 ms, est alors encore en attente.
+                    widgets.extras.set_band(0, 3.0);
+                    let extras = widgets.extras.clone();
+                    glib::timeout_add_local_once(Duration::from_millis(600), move || {
+                        extras.set_band(1, -2.0);
+                    });
+                    step.set(34);
+                    return glib::ControlFlow::Continue;
+                }
+                if step.get() == 33 {
+                    return fail(tr("appareil simulé non connecté par son bouton"));
+                }
+            }
+            34..=38 => {
+                let read = state
+                    .borrow()
+                    .snapshot
+                    .equalizer
+                    .as_ref()
+                    .is_some_and(|eq| eq.gains.starts_with(&[30, -20]));
+                if read {
+                    eprintln!("essai interface : deux bandes réglées de suite relues");
+                    // Scènes : essai qui écrit, dans un dossier temporaire
+                    // seulement (`XDG_DATA_HOME` de la CI).
+                    if temporary_data() {
+                        widgets.extras.stack.set_visible_child_name("scenes");
+                        if !widgets.extras.scene_lists_follow_saves() {
+                            return fail(tr("listes de scènes non mises à jour"));
+                        }
+                        eprintln!("essai interface : listes de scènes à jour sans changer de page");
+                        // La capture a laissé un préréglage personnel ; à
+                        // plat, il n'est plus la courbe du casque.
+                        widgets.extras.stack.set_visible_child_name("son");
+                        widgets.extras.press_flat();
+                        step.set(39);
+                        return glib::ControlFlow::Continue;
+                    }
+                    return success();
+                }
+                if step.get() == 38 {
+                    return fail(tr("bandes réglées de suite non relues"));
+                }
+            }
+            39..=43 => {
+                let flat = state
+                    .borrow()
+                    .snapshot
+                    .equalizer
+                    .as_ref()
+                    .is_some_and(|eq| eq.gains.iter().all(|&g| g == 0));
+                if flat {
+                    widgets.extras.choose_last_preset();
+                    if !widgets.extras.last_preset_chosen() {
+                        return fail(tr("préréglage choisi non supprimable"));
+                    }
+                    before.set(widgets.anti_wind.is_active());
+                    widgets.anti_wind.set_active(!before.get());
+                    step.set(44);
+                    return glib::ControlFlow::Continue;
+                }
+                if step.get() == 43 {
+                    return fail(tr("égaliseur simulé non remis à plat"));
+                }
+            }
+            44..=48 => {
+                let read = state
+                    .borrow()
+                    .snapshot
+                    .state
+                    .is_some_and(|s| s.noise.anti_wind != before.get());
+                if read {
+                    if !widgets.extras.last_preset_chosen() {
+                        return fail(tr("choix du préréglage perdu à la relecture"));
+                    }
+                    eprintln!("essai interface : préréglage choisi gardé et supprimable");
+                    return success();
+                }
+                if step.get() == 48 {
+                    return fail(tr("anti-vent simulé non relu à l'affichage"));
                 }
             }
             _ => return fail(tr("anti-vent simulé non relu à l'affichage")),
