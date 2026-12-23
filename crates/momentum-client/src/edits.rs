@@ -34,6 +34,23 @@ pub struct SliderEdits {
     values: BTreeMap<SliderKey, Draft>,
 }
 
+/// Valeur relue sur le casque pour ce curseur, dans l'unité des commandes.
+pub fn read_value(key: SliderKey, snapshot: &Snapshot) -> Option<i16> {
+    match key {
+        SliderKey::Level => snapshot.state.map(|s| i16::from(s.noise.level)),
+        SliderKey::PromptVolume => snapshot
+            .info
+            .as_ref()
+            .and_then(|i| i.prompt_volume)
+            .map(i16::from),
+        SliderKey::Band(band) => snapshot
+            .equalizer
+            .as_ref()
+            .and_then(|e| e.gains.get(usize::from(band)).copied())
+            .map(i16::from),
+    }
+}
+
 impl SliderEdits {
     /// Retourne true quand le contexte invalide les intentions précédentes.
     pub fn sync(&mut self, snapshot: &Snapshot) -> bool {
@@ -54,6 +71,10 @@ impl SliderEdits {
 
     pub fn value(&self, key: SliderKey) -> Option<i16> {
         self.values.get(&key).map(|d| d.value)
+    }
+    /// Valeur à montrer : l'intention en cours, sinon la valeur relue.
+    pub fn shown(&self, key: SliderKey, snapshot: &Snapshot) -> Option<i16> {
+        self.value(key).or_else(|| read_value(key, snapshot))
     }
     pub fn epoch(&self) -> u64 {
         self.epoch
@@ -253,6 +274,31 @@ mod tests {
         tracker.done(2, &Outcome::Refused("refus synthétique".into()));
         edits.finish_if_idle(tracker.busy());
         assert_eq!(edits.value(SliderKey::Level), None);
+    }
+
+    /// Deux bandes réglées de suite : la relecture de la première ne remplace
+    /// pas la seconde, encore en attente d'envoi.
+    #[test]
+    fn a_slider_shows_its_intention_then_the_readback() {
+        let mut snapshot = Demo::new().snapshot();
+        let mut edits = SliderEdits::default();
+        edits.sync(&snapshot);
+        let (first, second) = (SliderKey::Band(0), SliderKey::Band(1));
+        assert_eq!(edits.shown(first, &snapshot), Some(35));
+        assert!(edits.edit(first, 40, read_value(first, &snapshot).unwrap()));
+        assert_eq!(edits.take_commands(), [Command::SetEqBand(0, 40)]);
+        assert!(edits.edit(second, 10, read_value(second, &snapshot).unwrap()));
+        snapshot.equalizer.as_mut().unwrap().gains[0] = 40;
+        assert!(!edits.sync(&snapshot));
+        edits.finish_if_idle(false);
+        assert_eq!(edits.shown(first, &snapshot), Some(40));
+        assert_eq!(edits.shown(second, &snapshot), Some(10));
+        assert_eq!(edits.take_commands(), [Command::SetEqBand(1, 10)]);
+        // Valeurs du casque, sans conversion ; rien sans lecture.
+        assert_eq!(read_value(SliderKey::Level, &snapshot), Some(0));
+        assert_eq!(read_value(SliderKey::PromptVolume, &snapshot), Some(0));
+        assert_eq!(read_value(SliderKey::Band(8), &snapshot), None);
+        assert_eq!(read_value(SliderKey::Level, &Snapshot::default()), None);
     }
 
     #[test]

@@ -9,6 +9,7 @@ use std::time::Duration;
 use adw::prelude::*;
 use gtk::glib;
 use momentum_client::demo::{self, Demo};
+use momentum_client::edits::{SliderKey, read_value};
 use momentum_client::sound_check::{Action as GuidedAction, GuidedEq};
 use momentum_client::tracker::Tracker;
 use momentum_client::{Client, ClientError, Command, Event, Outcome, Snapshot};
@@ -16,7 +17,7 @@ use momentum_core::device::NoiseModeRequest;
 use momentum_core::viewmodel::{self, NOISE_MODES};
 
 use crate::assistant::Assistant;
-use crate::pages::{Extras, Guided, GuidedSave, Notify, Send};
+use crate::pages::{Edited, Extras, Guided, GuidedSave, Notify, Send};
 use crate::panel::Panel;
 use crate::shortcuts::{Pressed, Report};
 
@@ -24,7 +25,7 @@ const APP_ID: &str = "org.openheadset.ControlGnome";
 /// Pause avant de recontacter un service injoignable.
 const RETRY: Duration = Duration::from_secs(3);
 /// Le curseur n'envoie qu'après ce délai sans mouvement (comme WinUI).
-pub(crate) const SETTLE: Duration = Duration::from_millis(350);
+const SETTLE: Duration = Duration::from_millis(350);
 /// Option de l'essai de l'interface (CI, avec `--demo`).
 const SELF_TEST: &str = "--essai-interface";
 /// Ouvre le panneau rapide (dans l'instance déjà lancée, s'il y en a une).
@@ -151,9 +152,11 @@ fn build(app: &adw::Application, exit: Rc<Cell<i32>>) {
             }
             let mut state = state.borrow_mut();
             if matches!(command, Command::SetMode(_)) {
-                state
-                    .slider_edits
-                    .discard(momentum_client::edits::SliderKey::Level);
+                state.slider_edits.discard(SliderKey::Level);
+            }
+            // La courbe entière remplace les bandes en cours de réglage.
+            if matches!(command, Command::SetEqGains(_) | Command::SetEqFlat) {
+                state.slider_edits.discard_bands();
             }
             state.slider_edits.submitted(&command);
             if matches!(command, Command::ApplyScene(_)) {
@@ -181,6 +184,60 @@ fn build(app: &adw::Application, exit: Rc<Cell<i32>>) {
             send_raw(command);
         })
     };
+    // Curseur déplacé (niveau, bandes, volume des invites) : l'intention est
+    // notée aussitôt, donc aucune relecture ne la remplace, puis envoyée
+    // après SETTLE sans autre mouvement (comme WinUI).
+    let edited: Edited = {
+        let state = state.clone();
+        let widgets = widgets.clone();
+        let updating = updating.clone();
+        let send = send.clone();
+        let edits = Rc::new(Cell::new(0u64));
+        Rc::new(move |key: SliderKey, value: i16| {
+            // Avant tout emprunt : `refresh` tient déjà l'état.
+            if updating.get() {
+                return;
+            }
+            {
+                let mut st = state.borrow_mut();
+                let Some(read) = read_value(key, &st.snapshot) else {
+                    return;
+                };
+                if !st.slider_edits.edit(key, value, read) {
+                    return;
+                }
+            }
+            edits.set(edits.get().wrapping_add(1));
+            let edit = edits.get();
+            let edits = edits.clone();
+            let state = state.clone();
+            let widgets = widgets.clone();
+            let updating = updating.clone();
+            let send = send.clone();
+            glib::timeout_add_local_once(SETTLE, move || {
+                if edits.get() != edit {
+                    return;
+                }
+                let (commands, refused) = {
+                    let mut st = state.borrow_mut();
+                    let commands = st.slider_edits.take_commands();
+                    // Assistant EQ en cours : `send` refuse, rien ne doit
+                    // rester affiché comme demandé.
+                    let refused = st.guided.active();
+                    if refused {
+                        st.slider_edits.clear();
+                    }
+                    (commands, refused)
+                };
+                for command in commands {
+                    send(command);
+                }
+                if refused {
+                    refresh(&widgets, &state.borrow(), &updating);
+                }
+            });
+        })
+    };
 
     for (index, button) in widgets
         .noise
@@ -203,21 +260,12 @@ fn build(app: &adw::Application, exit: Rc<Cell<i32>>) {
         });
     }
     for level in [&widgets.level, &widgets.panel.level] {
-        let send = send.clone();
-        let updating = updating.clone();
+        let edited = edited.clone();
         level.connect_value_changed(move |scale| {
-            if updating.get() {
-                return;
-            }
-            let value = scale.value().round();
-            let scale = scale.clone();
-            let send = send.clone();
-            glib::timeout_add_local_once(SETTLE, move || {
-                // Envoyé seulement si le curseur n'a plus bougé.
-                if scale.value().round() == value {
-                    send(Command::SetLevel(value.clamp(0.0, 100.0) as u8));
-                }
-            });
+            edited(
+                SliderKey::Level,
+                scale.value().round().clamp(0.0, 100.0) as i16,
+            );
         });
     }
     {
@@ -304,7 +352,7 @@ fn build(app: &adw::Application, exit: Rc<Cell<i32>>) {
         Rc::new(move |text: String| toasts.add_toast(adw::Toast::new(&text)))
     };
     let shared: Send = send.clone();
-    widgets.extras.connect(&shared, &notify, &updating);
+    widgets.extras.connect(&shared, &edited, &notify, &updating);
     let guided: Guided = {
         let state = state.clone();
         let widgets = widgets.clone();
@@ -814,7 +862,7 @@ fn refresh(widgets: &Widgets, state: &State, updating: &Cell<bool>) {
     widgets.level.set_value(f64::from(
         state
             .slider_edits
-            .value(momentum_client::edits::SliderKey::Level)
+            .value(SliderKey::Level)
             .unwrap_or(c.level as i16),
     ));
     let mut notice = state.slider_edits.notice(s);
@@ -863,7 +911,9 @@ fn refresh(widgets: &Widgets, state: &State, updating: &Cell<bool>) {
     for button in panel.scene_buttons.borrow().iter() {
         button.set_sensitive(v.writable);
     }
-    widgets.extras.refresh(s, c, v.writable);
+    widgets
+        .extras
+        .refresh(s, c, &state.slider_edits, v.writable);
     widgets.extras.refresh_guided(&state.guided.view(
         s,
         state.requests.busy(),
@@ -1140,12 +1190,36 @@ fn self_test(
                     .is_some_and(|c| c.connected);
                 if connected {
                     eprintln!("essai interface : appareil appairé connecté par son bouton");
+                    // Deux bandes de suite. La réponse à la première arrive
+                    // vers 800 ms (350 d'attente, 450 de casque simulé) : la
+                    // seconde, réglée à 600 ms, est alors encore en attente.
+                    widgets.extras.set_band(0, 3.0);
+                    let extras = widgets.extras.clone();
+                    glib::timeout_add_local_once(Duration::from_millis(600), move || {
+                        extras.set_band(1, -2.0);
+                    });
+                    step.set(34);
+                    return glib::ControlFlow::Continue;
+                }
+                if step.get() == 33 {
+                    return fail(tr("appareil simulé non connecté par son bouton"));
+                }
+            }
+            34..=38 => {
+                let read = state
+                    .borrow()
+                    .snapshot
+                    .equalizer
+                    .as_ref()
+                    .is_some_and(|eq| eq.gains.starts_with(&[30, -20]));
+                if read {
+                    eprintln!("essai interface : deux bandes réglées de suite relues");
                     eprintln!("ESSAI INTERFACE RÉUSSI");
                     app.quit();
                     return glib::ControlFlow::Break;
                 }
-                if step.get() == 33 {
-                    return fail(tr("appareil simulé non connecté par son bouton"));
+                if step.get() == 38 {
+                    return fail(tr("bandes réglées de suite non relues"));
                 }
             }
             _ => return fail(tr("anti-vent simulé non relu à l'affichage")),

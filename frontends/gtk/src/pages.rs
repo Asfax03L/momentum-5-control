@@ -10,12 +10,16 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use adw::prelude::*;
 use gtk::glib;
 use momentum_client::demo;
+use momentum_client::edits::{SliderEdits, SliderKey};
 use momentum_client::sound_check::{Action as GuidedAction, GuidedView};
 use momentum_client::{Command, Snapshot};
 use momentum_core::alerts::NotificationPrefs;
 use momentum_core::battery_log::{self, BatteryLog};
 use momentum_core::bluetooth_codec::{self, CodecCard};
-use momentum_core::device::{AUTO_OFF_CHOICES, PromptMode, SIDETONE_LEVELS, check_name};
+use momentum_core::device::{
+    AUTO_OFF_CHOICES, PromptMode, SIDETONE_LEVELS, check_name, prompt_volume_from_percent,
+    prompt_volume_percent,
+};
 use momentum_core::diagnostic::{self, DiagnosticInput};
 use momentum_core::i18n::{Lang, load_pref, store_pref, tr, trf};
 use momentum_core::paths;
@@ -31,6 +35,8 @@ use crate::shortcuts::{Binding, Session};
 
 /// Envoi d'une demande au service, suivi par la fenêtre.
 pub type Send = Rc<dyn Fn(Command)>;
+/// Curseur déplacé, valeur dans l'unité du casque : envoi groupé et différé.
+pub type Edited = Rc<dyn Fn(SliderKey, i16)>;
 /// Message court à l'utilisateur.
 pub type Notify = Rc<dyn Fn(String)>;
 /// Action de l'assistant EQ, tenu par la fenêtre.
@@ -324,6 +330,7 @@ pub struct Extras {
     writable: Cell<bool>,
     /// Posés par `connect` : demandes vers le service, recopie en cours.
     send: RefCell<Option<Send>>,
+    edited: RefCell<Option<Edited>>,
     updating: RefCell<Rc<Cell<bool>>>,
 }
 
@@ -839,6 +846,7 @@ impl Extras {
             snapshot: RefCell::new(Snapshot::default()),
             writable: Cell::new(false),
             send: RefCell::new(None),
+            edited: RefCell::new(None),
             updating: RefCell::new(Rc::new(Cell::new(false))),
         })
     }
@@ -858,8 +866,15 @@ impl Extras {
 
     /// Relie les contrôles aux demandes. `updating` : l'état est en cours de
     /// recopie dans les contrôles, leurs signaux n'envoient alors rien.
-    pub fn connect(self: &Rc<Self>, send: &Send, notify: &Notify, updating: &Rc<Cell<bool>>) {
+    pub fn connect(
+        self: &Rc<Self>,
+        send: &Send,
+        edited: &Edited,
+        notify: &Notify,
+        updating: &Rc<Cell<bool>>,
+    ) {
         *self.send.borrow_mut() = Some(send.clone());
+        *self.edited.borrow_mut() = Some(edited.clone());
         *self.updating.borrow_mut() = updating.clone();
         let switch = |row: &adw::SwitchRow, make: fn(bool) -> Command| {
             let send = send.clone();
@@ -925,22 +940,14 @@ impl Extras {
             self.flat.connect_clicked(move |_| send(Command::SetEqFlat));
         }
         {
-            let send = send.clone();
-            let updating = updating.clone();
+            let edited = edited.clone();
             self.prompt_volume.connect_value_changed(move |scale| {
-                if updating.get() {
-                    return;
-                }
-                let value = scale.value().round();
-                let scale = scale.clone();
-                let send = send.clone();
-                glib::timeout_add_local_once(crate::app::SETTLE, move || {
-                    if scale.value().round() == value {
-                        send(Command::SetPromptVolume(
-                            momentum_core::device::prompt_volume_from_percent(value as u8),
-                        ));
-                    }
-                });
+                // Plusieurs pourcentages donnent la même valeur du casque.
+                let percent = scale.value().round().clamp(0.0, 100.0) as u8;
+                edited(
+                    SliderKey::PromptVolume,
+                    i16::from(prompt_volume_from_percent(percent)),
+                );
             });
         }
         {
@@ -1043,6 +1050,15 @@ impl Extras {
         let button = self.device_buttons.borrow().get(index).cloned();
         if let Some(button) = button {
             button.emit_clicked();
+        }
+    }
+
+    /// Essai de l'interface : règle une bande, en dB, comme avec la souris.
+    pub fn set_band(&self, index: usize, db: f64) {
+        // L'emprunt est rendu avant le signal du curseur.
+        let scale = self.bands.borrow().get(index).cloned();
+        if let Some(scale) = scale {
+            scale.set_value(db);
         }
     }
 
@@ -2122,39 +2138,25 @@ impl Extras {
         if self.bands.borrow().len() == count {
             return;
         }
-        let Some(send) = self.send.borrow().clone() else {
+        let Some(edited) = self.edited.borrow().clone() else {
             return;
         };
-        let updating = self.updating.borrow().clone();
         let mut bands = self.bands.borrow_mut();
         bands.clear();
-        for band in 0..count {
+        for band in (0..count).map_while(|i| u8::try_from(i).ok()) {
             let scale = gtk::Scale::with_range(gtk::Orientation::Horizontal, min, max, 0.5);
             scale.set_hexpand(true);
             scale.set_width_request(220);
             scale.set_draw_value(true);
             let row = adw::ActionRow::builder()
-                .title(trf("Bande {}", &[&(band + 1)]))
+                .title(trf("Bande {}", &[&(usize::from(band) + 1)]))
                 .build();
             row.add_suffix(&scale);
             self.band_group.add(&row);
-            let send = send.clone();
-            let updating = updating.clone();
+            let edited = edited.clone();
             scale.connect_value_changed(move |scale| {
-                if updating.get() {
-                    return;
-                }
-                let value = scale.value();
-                let scale = scale.clone();
-                let send = send.clone();
-                glib::timeout_add_local_once(crate::app::SETTLE, move || {
-                    if (scale.value() - value).abs() < f64::EPSILON
-                        && let Ok(index) = u8::try_from(band)
-                    {
-                        let tenths = (value * 10.0).round().clamp(-128.0, 127.0) as i8;
-                        send(Command::SetEqBand(index, tenths));
-                    }
-                });
+                let tenths = (scale.value() * 10.0).round().clamp(-128.0, 127.0) as i16;
+                edited(SliderKey::Band(band), tenths);
             });
             bands.push(scale);
         }
@@ -2210,7 +2212,14 @@ impl Extras {
     }
 
     /// Recopie l'état dans les contrôles ; `updating` est déjà vrai.
-    pub fn refresh(&self, s: &Snapshot, controls: &viewmodel::HomeControls, writable: bool) {
+    /// `edits` : curseurs réglés mais pas encore relus, montrés tels quels.
+    pub fn refresh(
+        &self,
+        s: &Snapshot,
+        controls: &viewmodel::HomeControls,
+        edits: &SliderEdits,
+        writable: bool,
+    ) {
         if let Some(problem) = &s.problem
             && self.snapshot.borrow().problem.as_ref() != Some(problem)
         {
@@ -2287,8 +2296,12 @@ impl Extras {
         self.auto_off.set_sensitive(st.auto_off_enabled);
         self.prompts.set_selected(index(st.prompt_mode));
         self.prompts.set_sensitive(st.prompts_enabled);
-        if st.prompt_volume >= 0 {
-            self.prompt_volume.set_value(f64::from(st.prompt_volume));
+        let prompt_volume = edits
+            .value(SliderKey::PromptVolume)
+            .and_then(|v| i8::try_from(v).ok())
+            .map_or(st.prompt_volume, |v| i32::from(prompt_volume_percent(v)));
+        if prompt_volume >= 0 {
+            self.prompt_volume.set_value(f64::from(prompt_volume));
         }
         self.prompt_volume.set_sensitive(st.prompt_volume_enabled);
         if self.name.text().is_empty() {
@@ -2309,8 +2322,10 @@ impl Extras {
                 f64::from(eq.min_gain) / 10.0,
                 f64::from(eq.max_gain) / 10.0,
             );
-            for (scale, gain) in self.bands.borrow().iter().zip(&eq.gains) {
-                scale.set_value(f64::from(*gain) / 10.0);
+            for (band, scale) in (0u8..).zip(self.bands.borrow().iter()) {
+                if let Some(gain) = edits.shown(SliderKey::Band(band), s) {
+                    scale.set_value(f64::from(gain) / 10.0);
+                }
                 scale.set_sensitive(writable);
             }
             self.bass.set_active(eq.bass_boost);

@@ -2932,3 +2932,6 @@ Time, program or network:
 
 appareil simulé non connecté par son bouton
 simulated device not connected by its button
+
+bandes réglées de suite non relues
+bands set in quick succession not read back
