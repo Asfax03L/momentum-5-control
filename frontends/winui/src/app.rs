@@ -45,6 +45,10 @@ use crate::{desktop, taskbar};
 
 /// Pause avant de recontacter un service injoignable.
 const RETRY: Duration = Duration::from_secs(3);
+/// Pause plus courte tant que le service vient d'être lancé.
+const RETRY_LAUNCHED: Duration = Duration::from_millis(250);
+/// Temps laissé au service pour répondre après son lancement.
+const DAEMON_START: Duration = Duration::from_secs(10);
 /// Un curseur n'envoie sa valeur qu'après ce délai sans mouvement.
 const SETTLE: Duration = Duration::from_millis(350);
 /// Option de démarrage caché (ouverture de session) : l'icône seule.
@@ -524,8 +528,6 @@ enum NotificationKind {
     Full,
 }
 
-/// Suit le service dans un fil dédié (reconnexion toutes les 3 s) ; avec
-/// `launch_daemon`, lance le service s'il manque (au plus toutes les 30 s).
 /// Mode démonstration : casque simulé partagé par la fenêtre et le panneau,
 /// et leurs fils d'écoute.
 type DemoHub = Mutex<(Demo, Vec<Sender<Incoming>>)>;
@@ -553,6 +555,9 @@ impl Drop for Listening {
     }
 }
 
+/// Suit le service dans un fil dédié (reconnexion toutes les 3 s, plus vite
+/// juste après son lancement) ; avec `launch_daemon`, lance le service s'il
+/// manque (au plus toutes les 30 s).
 fn spawn_listener(launch_daemon: bool) -> (Listening, IncomingRx) {
     let (in_tx, in_rx) = mpsc::channel::<Incoming>();
     let listening = Listening {
@@ -584,6 +589,16 @@ fn spawn_listener(launch_daemon: bool) -> (Listening, IncomingRx) {
     (listening, Arc::new(Mutex::new(in_rx)))
 }
 
+/// Attente avant de recontacter le service, selon le temps écoulé depuis son
+/// lancement par cette interface (`None` : pas lancé).
+fn retry_delay(since_launch: Option<Duration>) -> Duration {
+    if since_launch.is_some_and(|t| t < DAEMON_START) {
+        RETRY_LAUNCHED
+    } else {
+        RETRY
+    }
+}
+
 /// Suit le service (`follow`) et le recontacte tant que la fenêtre existe ;
 /// `launch` le lance s'il manque. Se termine quand la fenêtre est partie.
 fn listen_loop(
@@ -612,13 +627,16 @@ fn listen_loop(
                     return;
                 }
             }
+            // Service lancé, pas encore prêt : « démarrage du service… » reste.
+            Err(ClientError::NoService) if launched.is_some_and(|t| t.elapsed() < DAEMON_START) => {
+            }
             Err(e) => {
                 if tx.send(Incoming::Error(e.to_string())).is_err() {
                     return;
                 }
             }
         }
-        pause(RETRY);
+        pause(retry_delay(launched.map(|t| t.elapsed())));
     }
 }
 
@@ -4640,5 +4658,51 @@ mod tests {
             sent.into_inner(),
             [Command::SetAntiWind(true), Command::SetLevel(80)]
         );
+    }
+
+    #[test]
+    fn a_service_just_launched_is_contacted_again_quickly() {
+        for (since_launch, delay) in [
+            (Some(0), 250),
+            (Some(9), 250),
+            (Some(11), 3000),
+            (None, 3000),
+        ] {
+            assert_eq!(
+                retry_delay(since_launch.map(Duration::from_secs)),
+                Duration::from_millis(delay),
+                "{since_launch:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_starting_service_is_announced_once() {
+        let (tx, rx) = mpsc::channel();
+        let launches = std::cell::Cell::new(0);
+        let mut tries = 0;
+        let mut pauses = Vec::new();
+        listen_loop(
+            &tx,
+            &AtomicBool::new(false),
+            Some(&|| launches.set(launches.get() + 1)),
+            |_| {
+                tries += 1;
+                if tries <= 2 {
+                    Err(ClientError::NoService)
+                } else {
+                    Ok(ControlFlow::Break(()))
+                }
+            },
+            |delay| pauses.push(delay),
+        );
+        drop(tx);
+        let messages: Vec<Incoming> = rx.iter().collect();
+        assert!(
+            matches!(&messages[..], [Incoming::Error(_)]),
+            "{messages:?}"
+        );
+        assert_eq!(launches.get(), 1);
+        assert_eq!(pauses, [Duration::from_millis(250); 2]);
     }
 }
