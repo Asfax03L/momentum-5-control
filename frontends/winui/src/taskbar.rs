@@ -38,6 +38,9 @@ const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
 const RESULT_TIMEOUT: Duration = Duration::from_secs(60);
 /// Attente du premier état du casque quand le service vient d'être lancé.
 const FIRST_STATE_TIMEOUT: Duration = Duration::from_secs(15);
+/// Même attente quand une recherche a déjà échoué : le casque est peut-être
+/// en cours de lecture (son état n'est publié qu'ensuite).
+const RETRY_STATE_TIMEOUT: Duration = Duration::from_secs(3);
 /// Taille de la pastille (icône superposée, 16 × 16 à 100 %).
 const BADGE_SIZE: u32 = 16;
 
@@ -78,7 +81,7 @@ fn submit_scene(name: &str, start_daemon: impl Fn()) -> Result<(), String> {
         }
     });
     let snapshot = client.snapshot().map_err(|e| e.to_string())?;
-    let id = submit_when_ready(&snapshot, &rx, FIRST_STATE_TIMEOUT, || {
+    let id = submit_when_ready(&snapshot, &rx, state_timeout(&snapshot), || {
         client
             .submit(&Command::ApplyScene(name.to_string()), 0)
             .map_err(|e| trf("refusée : {}", &[&e]))
@@ -102,16 +105,24 @@ fn submit_scene(name: &str, start_daemon: impl Fn()) -> Result<(), String> {
     }
 }
 
-/// Envoie la scène, une seule fois. Service tout juste lancé (ni état ni
-/// problème) : il refuserait la scène tant que le casque n'est pas lu, donc
-/// on attend d'abord `State` ou `NotFound`.
+/// Attente du premier état, plus courte après une recherche déjà ratée.
+fn state_timeout(snapshot: &Snapshot) -> Duration {
+    if snapshot.problem.is_some() {
+        RETRY_STATE_TIMEOUT
+    } else {
+        FIRST_STATE_TIMEOUT
+    }
+}
+
+/// Envoie la scène, une seule fois. Casque pas encore lu : le service la
+/// refuserait, donc on attend d'abord `State` ou `NotFound`.
 fn submit_when_ready(
     snapshot: &Snapshot,
     events: &Receiver<Event>,
     timeout: Duration,
     submit: impl FnOnce() -> Result<u64, String>,
 ) -> Result<u64, String> {
-    if snapshot.state.is_none() && snapshot.problem.is_none() {
+    if snapshot.state.is_none() {
         let deadline = Instant::now() + timeout;
         loop {
             let left = deadline.saturating_duration_since(Instant::now());
@@ -312,19 +323,23 @@ mod tests {
     }
 
     #[test]
-    fn a_running_service_answers_at_once() {
-        for snapshot in [
-            Snapshot {
-                state: Some(HeadsetState::default()),
-                ..Snapshot::default()
-            },
-            // Recherche déjà ratée : son refus n'attend pas un nouvel essai.
-            Snapshot {
-                problem: Some("casque introuvable".into()),
-                ..Snapshot::default()
-            },
-        ] {
-            assert_eq!(submit(&snapshot, vec![Event::Searching]), (Ok(7), 1, 1));
-        }
+    fn a_read_headset_gets_its_scene_at_once() {
+        let snapshot = Snapshot {
+            state: Some(HeadsetState::default()),
+            ..Snapshot::default()
+        };
+        assert_eq!(submit(&snapshot, vec![Event::Searching]), (Ok(7), 1, 1));
+    }
+
+    #[test]
+    fn a_headset_being_read_after_a_failed_search_gets_its_scene() {
+        // Casque rallumé : l'ancien problème reste affiché pendant ses lectures.
+        let snapshot = Snapshot {
+            problem: Some("casque introuvable".into()),
+            ..Snapshot::default()
+        };
+        let state = Event::State(HeadsetState::default());
+        assert_eq!(submit(&snapshot, vec![connected(), state]), (Ok(7), 1, 0));
+        assert!(state_timeout(&snapshot) < state_timeout(&Snapshot::default()));
     }
 }

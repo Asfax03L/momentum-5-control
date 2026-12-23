@@ -27,9 +27,10 @@ fn call(request: &Request) -> Result<Reply, ClientError> {
 }
 
 /// Événements suivant `seq`, avec le nouveau numéro ; `pause` précède chaque
-/// essai et rend `false` si l'écoute doit s'arrêter. Une erreur passagère fait redemander les mêmes événements : le
-/// service les garde, et les relire est sans effet. `None` : fin de l'écoute
-/// (service disparu, ou événements perdus).
+/// essai et rend `false` si l'écoute doit s'arrêter. Une erreur passagère
+/// fait redemander les mêmes événements : le service les garde, et les relire
+/// est sans effet. `None` : fin de l'écoute (service disparu, ou événements
+/// perdus).
 fn next_events(
     seq: u64,
     pause: impl Fn() -> bool,
