@@ -409,6 +409,22 @@ Kirigami.ApplicationWindow {
                     return root.essaiEchec("sidetone simulé non relu à l'affichage")
                 }
                 console.info("essai interface : sidetone → " + liste.currentText)
+                // Troisième appareil simulé : non connecté. Le bouton le
+                // connecte, dans les deux langues.
+                root.pageStack.replace(homePage)
+                const connecter = root.essaiChercher(root.pageStack.currentItem, "accueil-appareil-2")
+                if (!connecter || !headset.connectionConnects(2))
+                    return root.essaiEchec("bouton de connexion d'un appareil introuvable")
+                root.essaiAttente = 0
+                connecter.clicked()
+            } else if (root.essaiEtape === 12) {
+                if (headset.connectionConnects(2)) {
+                    root.essaiAttente += 1
+                    if (root.essaiAttente < 5)
+                        return
+                    return root.essaiEchec("appareil simulé non connecté par le bouton")
+                }
+                console.info("essai interface : appareil appairé connecté par son bouton")
                 console.info("ESSAI INTERFACE RÉUSSI")
                 Qt.exit(0)
             }
@@ -956,10 +972,11 @@ Kirigami.ApplicationWindow {
                                     }
                                 }
                                 QQC2.Button {
+                                    objectName: "accueil-appareil-" + device.index
                                     text: (device.revision, headset.connectionAction(device.index))
                                     visible: (device.revision, headset.connectionCanAct(device.index))
                                     onClicked: {
-                                        if (text === headset.tr("Déconnecter")) {
+                                        if (!headset.connectionConnects(device.index)) {
                                             disconnectDialog.deviceIndex = device.index
                                             disconnectDialog.deviceName = headset.connectionName(device.index)
                                             disconnectDialog.open()

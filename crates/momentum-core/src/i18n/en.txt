@@ -2929,3 +2929,6 @@ Time, program or network
 
 Heure, programme ou réseau :
 Time, program or network:
+
+appareil simulé non connecté par son bouton
+simulated device not connected by its button

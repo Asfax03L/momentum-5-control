@@ -326,6 +326,9 @@ pub mod qobject {
         /// « Connecter » ou « Déconnecter ».
         #[qinvokable]
         fn connection_action(self: &Headset, index: i32) -> QString;
+        /// Vrai si le bouton connecte l'appareil, faux s'il le déconnecte.
+        #[qinvokable]
+        fn connection_connects(self: &Headset, index: i32) -> bool;
         /// Faux pour ce PC et en lecture seule.
         #[qinvokable]
         fn connection_can_act(self: &Headset, index: i32) -> bool;
@@ -1920,6 +1923,10 @@ impl qobject::Headset {
             .unwrap_or_default()
     }
 
+    fn connection_connects(&self, index: i32) -> bool {
+        self.paired_row(index).is_some_and(|r| r.connect)
+    }
+
     fn connection_can_act(&self, index: i32) -> bool {
         self.paired_row(index).is_some_and(|r| r.can_act)
     }
@@ -1941,7 +1948,7 @@ impl qobject::Headset {
         self.send(Command::ToggleConnection {
             index,
             name: row.name,
-            connect: row.action == "Connecter",
+            connect: row.connect,
             device,
         });
     }

@@ -160,8 +160,11 @@ pub struct ConnectionRow {
     pub name: String,
     /// « Connecté », « Non connecté » ou « Connecté (ce PC) ».
     pub status: String,
-    /// « Connecter » ou « Déconnecter ».
+    /// « Connecter » ou « Déconnecter », dans la langue de l'interface : à
+    /// afficher seulement, jamais à comparer.
     pub action: String,
+    /// Sens de la demande : vrai pour connecter, faux pour déconnecter.
+    pub connect: bool,
     /// Faux pour ce PC (le déconnecter couperait le pilotage) ou en lecture
     /// seule.
     pub can_act: bool,
@@ -193,6 +196,7 @@ pub fn connection_row(
             tr("Connecter")
         }
         .to_string(),
+        connect: !connected,
         can_act: writable && !this_device,
     }
 }

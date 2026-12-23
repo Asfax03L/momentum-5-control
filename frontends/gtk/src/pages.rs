@@ -216,7 +216,8 @@ pub struct Extras {
     touch: adw::SwitchRow,
     multipoint: adw::SwitchRow,
     devices: gtk::ListBox,
-    devices_last: RefCell<Vec<(String, String, String, bool)>>,
+    devices_last: RefCell<Vec<viewmodel::ConnectionRow>>,
+    device_buttons: RefCell<Vec<gtk::Button>>,
     // Mon son.
     audio_mode: adw::ComboRow,
     band_group: adw::PreferencesGroup,
@@ -745,6 +746,7 @@ impl Extras {
             multipoint,
             devices,
             devices_last: RefCell::new(Vec::new()),
+            device_buttons: RefCell::new(Vec::new()),
             audio_mode,
             band_group,
             bands: RefCell::new(Vec::new()),
@@ -1033,6 +1035,15 @@ impl Extras {
     pub fn enter_gains(&self, text: &str) {
         self.gains_text.set_text(text);
         self.gains_text.emit_by_name::<()>("apply", &[]);
+    }
+
+    /// Essai de l'interface : appuie sur le bouton d'un appareil appairé.
+    pub fn press_device(&self, index: usize) {
+        // L'emprunt est rendu avant le clic, qui peut refaire la liste.
+        let button = self.device_buttons.borrow().get(index).cloned();
+        if let Some(button) = button {
+            button.emit_clicked();
+        }
     }
 
     /// Recopie l'assistant EQ dans ses contrôles.
@@ -2158,26 +2169,25 @@ impl Extras {
         let rows: Vec<_> = s
             .connections
             .iter()
-            .map(|c| {
-                let row = viewmodel::connection_row(&c.name, c.connected, c.this_device, writable);
-                (row.name, row.status, row.action, row.can_act)
-            })
+            .map(|c| viewmodel::connection_row(&c.name, c.connected, c.this_device, writable))
             .collect();
         if *self.devices_last.borrow() == rows {
             return;
         }
         self.devices.remove_all();
-        for (index, (name, status, action, can_act)) in rows.iter().enumerate() {
+        let mut buttons = Vec::new();
+        for (index, line) in rows.iter().enumerate() {
             let row = adw::ActionRow::builder()
-                .title(glib::markup_escape_text(name).as_str())
-                .subtitle(status.as_str())
+                .title(glib::markup_escape_text(&line.name).as_str())
+                .subtitle(line.status.as_str())
                 .build();
-            let button = gtk::Button::with_label(&momentum_core::i18n::translate(action));
+            // `action` est déjà dans la langue de l'interface.
+            let button = gtk::Button::with_label(&line.action);
             button.set_valign(gtk::Align::Center);
-            button.set_sensitive(*can_act);
+            button.set_sensitive(line.can_act);
             let send = send.clone();
-            let name = name.clone();
-            let connect = action == "Connecter";
+            let name = line.name.clone();
+            let connect = line.connect;
             let device = s
                 .connections
                 .get(index)
@@ -2193,7 +2203,9 @@ impl Extras {
             });
             row.add_suffix(&button);
             self.devices.append(&row);
+            buttons.push(button);
         }
+        *self.device_buttons.borrow_mut() = buttons;
         *self.devices_last.borrow_mut() = rows;
     }
 

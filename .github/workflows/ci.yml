@@ -240,19 +240,22 @@ jobs:
       - run: dnf install -y --setopt=install_weak_deps=False git gcc pkgconf-pkg-config dbus-devel gtk4-devel libadwaita-devel rust cargo clippy dbus-daemon
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - run: cargo clippy -p momentum-gtk --all-targets -- -D warnings
+      # Dans les deux langues : aucune action ne dépend d'un libellé traduit.
       - name: Essai de l'interface GNOME
         run: |
           cargo build -p momentum-gtk
           gtk4-broadwayd :5 &
           sleep 1
-          set +e
-          GDK_BACKEND=broadway BROADWAY_DISPLAY=:5 timeout 60 dbus-run-session -- \
-            target/debug/momentum-gtk --demo --essai-interface > essai-interface.log 2>&1
-          code=$?
-          set -e
-          cat essai-interface.log
-          test "$code" -eq 0
-          grep -q "ESSAI INTERFACE RÉUSSI" essai-interface.log
+          for langue in fr en; do
+            set +e
+            OPENHEADSET_LANG=$langue GDK_BACKEND=broadway BROADWAY_DISPLAY=:5 timeout 60 dbus-run-session -- \
+              target/debug/momentum-gtk --demo --essai-interface > "essai-interface-$langue.log" 2>&1
+            code=$?
+            set -e
+            cat "essai-interface-$langue.log"
+            test "$code" -eq 0
+            grep -q "ESSAI INTERFACE RÉUSSI" "essai-interface-$langue.log"
+          done
       # Assistant de premier lancement, dans les deux langues : chaque étape
       # a un titre et un texte, « Terminer » le ferme.
       - name: Essai de l'assistant GNOME
@@ -301,18 +304,21 @@ jobs:
             ! grep -E "qrc:.*(Error|error)|is not a type|is not installed|ReferenceError|TypeError|Cannot assign" "demarrage-$page.log"
           done
       # Essai de l'interface (démonstration) : chaque page se charge, un
-      # réglage simulé change l'affichage, le panneau rapide s'ouvre.
+      # réglage simulé change l'affichage, le panneau rapide s'ouvre. Dans les
+      # deux langues : aucune action ne dépend d'un libellé traduit.
       - name: Essai de l'interface KDE
         run: |
-          set +e
-          # Messages de QML sur la sortie d'erreur (sinon vers journald).
-          QT_FORCE_STDERR_LOGGING=1 QT_QPA_PLATFORM=offscreen timeout 90 dbus-run-session -- \
-            target/debug/momentum-kirigami --demo --essai-interface > essai-interface.log 2>&1
-          code=$?
-          set -e
-          cat essai-interface.log
-          test "$code" -eq 0
-          grep -q "ESSAI INTERFACE RÉUSSI" essai-interface.log
+          for langue in fr en; do
+            set +e
+            # Messages de QML sur la sortie d'erreur (sinon vers journald).
+            OPENHEADSET_LANG=$langue QT_FORCE_STDERR_LOGGING=1 QT_QPA_PLATFORM=offscreen timeout 90 dbus-run-session -- \
+              target/debug/momentum-kirigami --demo --essai-interface > "essai-interface-$langue.log" 2>&1
+            code=$?
+            set -e
+            cat "essai-interface-$langue.log"
+            test "$code" -eq 0
+            grep -q "ESSAI INTERFACE RÉUSSI" "essai-interface-$langue.log"
+          done
       # Assistant de premier lancement, dans les deux langues : chaque étape
       # a un titre et un texte, « Terminer » le ferme.
       - name: Essai de l'assistant KDE

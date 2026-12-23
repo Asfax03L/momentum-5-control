@@ -2166,7 +2166,7 @@ impl Component for Root {
                         .get(index)
                         .map(|c| c.id.clone())
                         .filter(|id| !id.is_empty());
-                    if row.action == tr("Déconnecter") {
+                    if !row.connect {
                         self.confirm = Some(Confirm::Disconnect {
                             index,
                             name: row.name.clone(),

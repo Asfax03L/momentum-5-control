@@ -1122,12 +1122,30 @@ fn self_test(
                         return fail(tr("contenu du panneau non appliqué"));
                     }
                     eprintln!("essai interface : contenu du panneau appliqué puis remis");
+                    // Troisième appareil simulé : non connecté.
+                    widgets.extras.press_device(2);
+                    step.set(29);
+                    return glib::ControlFlow::Continue;
+                }
+                if step.get() == 28 {
+                    return fail(tr("gains saisis en texte non relus"));
+                }
+            }
+            29..=33 => {
+                let connected = state
+                    .borrow()
+                    .snapshot
+                    .connections
+                    .get(2)
+                    .is_some_and(|c| c.connected);
+                if connected {
+                    eprintln!("essai interface : appareil appairé connecté par son bouton");
                     eprintln!("ESSAI INTERFACE RÉUSSI");
                     app.quit();
                     return glib::ControlFlow::Break;
                 }
-                if step.get() == 28 {
-                    return fail(tr("gains saisis en texte non relus"));
+                if step.get() == 33 {
+                    return fail(tr("appareil simulé non connecté par son bouton"));
                 }
             }
             _ => return fail(tr("anti-vent simulé non relu à l'affichage")),
