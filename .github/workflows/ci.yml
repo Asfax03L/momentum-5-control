@@ -257,6 +257,7 @@ jobs:
             grep -q "ESSAI INTERFACE RÉUSSI" "essai-interface-$langue.log"
             # Seulement avec un dossier de données temporaire.
             grep -q "listes de scènes à jour" "essai-interface-$langue.log"
+            grep -q "préréglage choisi gardé" "essai-interface-$langue.log"
           done
       # Assistant de premier lancement, dans les deux langues : chaque étape
       # a un titre et un texte, « Terminer » le ferme.

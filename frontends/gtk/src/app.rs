@@ -1068,6 +1068,11 @@ fn self_test(
             app.quit();
             glib::ControlFlow::Break
         };
+        let success = || {
+            eprintln!("ESSAI INTERFACE RÉUSSI");
+            app.quit();
+            glib::ControlFlow::Break
+        };
         match step.get() {
             0 => {
                 if !widgets.pages.is_visible() {
@@ -1242,13 +1247,55 @@ fn self_test(
                             return fail(tr("listes de scènes non mises à jour"));
                         }
                         eprintln!("essai interface : listes de scènes à jour sans changer de page");
+                        // La capture a laissé un préréglage personnel ; à
+                        // plat, il n'est plus la courbe du casque.
+                        widgets.extras.stack.set_visible_child_name("son");
+                        widgets.extras.press_flat();
+                        step.set(39);
+                        return glib::ControlFlow::Continue;
                     }
-                    eprintln!("ESSAI INTERFACE RÉUSSI");
-                    app.quit();
-                    return glib::ControlFlow::Break;
+                    return success();
                 }
                 if step.get() == 38 {
                     return fail(tr("bandes réglées de suite non relues"));
+                }
+            }
+            39..=43 => {
+                let flat = state
+                    .borrow()
+                    .snapshot
+                    .equalizer
+                    .as_ref()
+                    .is_some_and(|eq| eq.gains.iter().all(|&g| g == 0));
+                if flat {
+                    widgets.extras.choose_last_preset();
+                    if !widgets.extras.last_preset_chosen() {
+                        return fail(tr("préréglage choisi non supprimable"));
+                    }
+                    before.set(widgets.anti_wind.is_active());
+                    widgets.anti_wind.set_active(!before.get());
+                    step.set(44);
+                    return glib::ControlFlow::Continue;
+                }
+                if step.get() == 43 {
+                    return fail(tr("égaliseur simulé non remis à plat"));
+                }
+            }
+            44..=48 => {
+                let read = state
+                    .borrow()
+                    .snapshot
+                    .state
+                    .is_some_and(|s| s.noise.anti_wind != before.get());
+                if read {
+                    if !widgets.extras.last_preset_chosen() {
+                        return fail(tr("choix du préréglage perdu à la relecture"));
+                    }
+                    eprintln!("essai interface : préréglage choisi gardé et supprimable");
+                    return success();
+                }
+                if step.get() == 48 {
+                    return fail(tr("anti-vent simulé non relu à l'affichage"));
                 }
             }
             _ => return fail(tr("anti-vent simulé non relu à l'affichage")),

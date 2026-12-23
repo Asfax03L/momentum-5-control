@@ -24,6 +24,7 @@ use momentum_core::diagnostic::{self, DiagnosticInput};
 use momentum_core::i18n::{Lang, load_pref, store_pref, tr, trf};
 use momentum_core::paths;
 use momentum_core::pipewire_audio::{AudioReadError, PipeWireAudio};
+use momentum_core::preset_choice::PresetChoice;
 use momentum_core::presets::{self, AbCompare, Preset};
 use momentum_core::quick_panel::PanelPrefs;
 use momentum_core::settings_transfer::{self, ImportPlan};
@@ -231,7 +232,10 @@ pub struct Extras {
     bass: adw::SwitchRow,
     flat: gtk::Button,
     preset: adw::ComboRow,
-    preset_names: RefCell<Vec<String>>,
+    /// Ligne choisie, distincte de la courbe du casque.
+    preset_choice: RefCell<PresetChoice>,
+    /// Par ligne : préréglage personnel, supprimable.
+    preset_removable: RefCell<Vec<bool>>,
     preset_apply: gtk::Button,
     preset_delete: gtk::Button,
     preset_name: adw::EntryRow,
@@ -760,7 +764,8 @@ impl Extras {
             bass,
             flat,
             preset,
-            preset_names: RefCell::new(Vec::new()),
+            preset_choice: RefCell::new(PresetChoice::default()),
+            preset_removable: RefCell::new(Vec::new()),
             preset_apply,
             preset_delete,
             preset_name,
@@ -1076,6 +1081,28 @@ impl Extras {
         let added = counts() == (rows + 1, panel_rows + 1);
         self.scene_panel.delete_scene(NAME);
         added && counts() == (rows, panel_rows)
+    }
+
+    /// Essai de l'interface : remet l'égaliseur à plat comme par un clic.
+    pub fn press_flat(&self) {
+        self.flat.emit_clicked();
+    }
+
+    /// Essai de l'interface : choisit le dernier préréglage personnel, sans
+    /// l'appliquer.
+    pub fn choose_last_preset(&self) {
+        let last = self.preset_removable.borrow().len().checked_sub(1);
+        if let Some(last) = last.and_then(|i| u32::try_from(i).ok()) {
+            self.preset.set_selected(last);
+        }
+    }
+
+    /// Essai de l'interface : dernier préréglage toujours choisi, et
+    /// supprimable.
+    pub fn last_preset_chosen(&self) -> bool {
+        usize::try_from(self.preset.selected()).ok()
+            == self.preset_removable.borrow().len().checked_sub(1)
+            && self.preset_delete.is_sensitive()
     }
 
     /// Recopie l'assistant EQ dans ses contrôles.
@@ -1749,6 +1776,11 @@ impl Extras {
     fn connect_presets(self: &Rc<Self>, send: &Send, notify: &Notify) {
         {
             let this = self.clone();
+            self.preset
+                .connect_selected_notify(move |_| this.refresh_preset_buttons());
+        }
+        {
+            let this = self.clone();
             let send = send.clone();
             let notify = notify.clone();
             self.preset_apply.connect_clicked(move |_| {
@@ -2149,21 +2181,35 @@ impl Extras {
         let gains = s.equalizer.as_ref().map(|e| e.gains.as_slice());
         let all = self.presets(s);
         let v = viewmodel::sound_view(s.state.as_ref(), gains, &all, self.writable.get());
-        if *self.preset_names.borrow() != v.preset_names {
+        let update = self.preset_choice.borrow_mut().update(
+            s.session,
+            &v.preset_names,
+            v.current_preset,
+            usize::try_from(self.preset.selected()).ok(),
+        );
+        // Avant la liste : son signal relit cette règle.
+        *self.preset_removable.borrow_mut() = v.removable;
+        if update.names_changed {
             let names: Vec<&str> = v.preset_names.iter().map(String::as_str).collect();
             self.preset.set_model(Some(&gtk::StringList::new(&names)));
-            *self.preset_names.borrow_mut() = v.preset_names.clone();
         }
-        self.preset.set_selected(index(v.current_preset));
+        if let Some(line) = update.select {
+            self.preset.set_selected(index(line));
+        }
         self.preset_status.set_subtitle(&v.preset_status);
-        self.preset_delete.set_sensitive(
-            usize::try_from(self.preset.selected())
-                .ok()
-                .and_then(|i| v.removable.get(i).copied())
-                .unwrap_or(false),
-        );
-        self.preset_apply.set_sensitive(self.writable.get());
+        self.refresh_preset_buttons();
         self.preset_name.set_sensitive(self.writable.get());
+    }
+
+    /// « Appliquer » et « Supprimer » portent sur la ligne choisie, pas sur
+    /// la courbe du casque.
+    fn refresh_preset_buttons(&self) {
+        let removable = usize::try_from(self.preset.selected())
+            .ok()
+            .and_then(|i| self.preset_removable.borrow().get(i).copied());
+        self.preset_delete.set_sensitive(removable == Some(true));
+        self.preset_apply
+            .set_sensitive(self.writable.get() && removable.is_some());
     }
 
     fn refresh_ab(&self) {

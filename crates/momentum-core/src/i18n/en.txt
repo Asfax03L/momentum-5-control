@@ -2938,3 +2938,12 @@ bands set in quick succession not read back
 
 listes de scènes non mises à jour
 scene lists not updated
+
+préréglage choisi non supprimable
+chosen preset cannot be deleted
+
+égaliseur simulé non remis à plat
+simulated equalizer not reset to flat
+
+choix du préréglage perdu à la relecture
+chosen preset lost after readback
