@@ -301,6 +301,7 @@ pub struct Extras {
     battery_path: Rc<RefCell<String>>,
     // Connexion et audio.
     findings: Lines,
+    audio_reload: gtk::Button,
     control: Lines,
     system: Lines,
     stream: Lines,
@@ -631,6 +632,10 @@ impl Extras {
         let system = Lines::new();
         let stream = Lines::new();
         audio.append(&findings.list);
+        // Sortie ou codec changé dans le bureau : aucun signal ne l'annonce.
+        let audio_reload = small(tr("Relire PipeWire"));
+        audio_reload.set_halign(gtk::Align::End);
+        audio.append(&audio_reload);
         let codec = adw::ComboRow::builder()
             .title(tr("Codec Bluetooth (PipeWire)"))
             .subtitle(tr("Réglage du PC : le son peut s'interrompre un instant"))
@@ -823,6 +828,7 @@ impl Extras {
             battery_chart,
             battery_path,
             findings,
+            audio_reload,
             control,
             system,
             stream,
@@ -975,6 +981,11 @@ impl Extras {
         self.connect_shortcuts();
         self.connect_battery(send, notify);
         self.connect_codec(notify, updating);
+        {
+            let this = self.clone();
+            self.audio_reload
+                .connect_clicked(move |_| this.reload_audio());
+        }
         // Scènes et lectures locales : au moment où la page s'affiche.
         {
             let this = self.clone();
@@ -2063,7 +2074,16 @@ impl Extras {
 
     fn reload_audio(&self) {
         let session = self.snapshot.borrow().session;
-        let Some(id) = self.snapshot.borrow().headset_id.clone() else {
+        // Sans état lu, le résultat serait rejeté (`pipewire::is_current`) :
+        // l'arrivée de l'état relance cette lecture.
+        let id = {
+            let snapshot = self.snapshot.borrow();
+            snapshot
+                .headset_id
+                .clone()
+                .filter(|_| snapshot.state.is_some())
+        };
+        let Some(id) = id else {
             *self.pipewire.borrow_mut() = Some(Err(AudioReadError::NoIdentity));
             self.refresh_audio();
             return;
@@ -2093,13 +2113,15 @@ impl Extras {
             return;
         }
         let tx = self.audio_tx.clone();
-        let _ = std::thread::Builder::new()
+        let spawned = std::thread::Builder::new()
             .name("lecture-audio".into())
             .spawn(move || {
                 let result = pipewire::read(&id);
                 let _ = tx.send(AudioRead::Pipewire(session, id.clone(), result));
                 let _ = tx.send(AudioRead::Codecs(bluetooth_codec::read(&id)));
             });
+        // Rendu avec les codecs, dernier résultat de la lecture.
+        self.audio_reload.set_sensitive(spawned.is_err());
     }
 
     /// Résultats des lectures faites hors du fil de l'interface.
@@ -2114,6 +2136,7 @@ impl Extras {
                     }
                 }
                 AudioRead::Codecs(card) => {
+                    self.audio_reload.set_sensitive(true);
                     *self.codec_card.borrow_mut() = card;
                 }
                 AudioRead::CodecSet(Ok(card)) => {
@@ -2315,10 +2338,10 @@ impl Extras {
             let extra = incidents.len().saturating_sub(20);
             incidents.drain(..extra);
         }
-        let identity_changed = self.snapshot.borrow().headset_id != s.headset_id;
+        let outdated = self.snapshot.borrow().local_reads_outdated(s);
         *self.snapshot.borrow_mut() = s.clone();
         // Page ouverte avant l'arrivée de l'état : ses lectures sont à refaire.
-        if identity_changed {
+        if outdated {
             match self.stack.visible_child_name().as_deref() {
                 Some("audio") => self.reload_audio(),
                 Some("batterie") => self.reload_battery(),
