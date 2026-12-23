@@ -1340,17 +1340,30 @@ impl Component for Root {
             .map_err(|e| eprintln!("icône de la zone de notification : {e}"))
             .ok();
         TrayIconEvent::set_event_handler(Some(|event: TrayIconEvent| {
-            if let TrayIconEvent::Click {
-                button: MouseButton::Left,
-                button_state: MouseButtonState::Up,
-                ..
-            } = event
-            {
-                if desktop::panel_open() {
-                    desktop::close_panel();
-                } else {
-                    let _ = desk().0.send(Desk::Panel);
+            static PRESS: desktop::TrayPress = desktop::TrayPress::new();
+            match event {
+                // Deuxième appui rapproché : Windows annonce un double clic.
+                TrayIconEvent::Click {
+                    button: MouseButton::Left,
+                    button_state: MouseButtonState::Down,
+                    ..
                 }
+                | TrayIconEvent::DoubleClick {
+                    button: MouseButton::Left,
+                    ..
+                } => PRESS.down(desktop::panel_open(), desktop::panel_left_since()),
+                TrayIconEvent::Click {
+                    button: MouseButton::Left,
+                    button_state: MouseButtonState::Up,
+                    ..
+                } => {
+                    if PRESS.up(desktop::panel_open()) {
+                        let _ = desk().0.send(Desk::Panel);
+                    } else {
+                        desktop::close_panel();
+                    }
+                }
+                _ => {}
             }
         }));
         MenuEvent::set_event_handler(Some(|event: MenuEvent| {
