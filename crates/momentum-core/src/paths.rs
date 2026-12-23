@@ -363,7 +363,8 @@ pub fn read_panel_text() -> Option<String> {
 }
 
 /// Modifie les préréglages personnels du fichier `path` : relus juste avant
-/// la modification (une autre interface a pu en ajouter), puis réécrits.
+/// la modification (une autre interface a pu en ajouter), puis réécrits, avec
+/// les commentaires et les lignes non reconnues à la fin.
 /// Rend la liste à jour.
 fn modify_presets(
     path: &std::path::Path,
@@ -373,7 +374,8 @@ fn modify_presets(
     update_user_file(path, |current| {
         list = current.map(presets::parse_user_presets).unwrap_or_default();
         change(&mut list)?;
-        Ok(Some(presets::serialize_user_presets(&list)))
+        let kept = current.map(presets::kept_lines).unwrap_or_default();
+        Ok(Some(presets::serialize_user_presets(&list) + &kept))
     })?;
     Ok(list)
 }
@@ -668,6 +670,42 @@ mod tests {
         let list = add("Train");
         let names: Vec<&str> = list.iter().map(|p| p.name.as_str()).collect();
         assert_eq!(names, ["Soirée", "Train"]);
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn unreadable_lines_and_comments_survive_preset_changes() {
+        let dir = std::env::temp_dir().join(format!(
+            "momentum-ctl-win-test-presets-lignes-{}",
+            std::process::id()
+        ));
+        let path = dir.join("prereglages.txt");
+        write_user_file(
+            &path,
+            "# Mes courbes\nDoublon = 1;0\nSoirée = 1;2\nTrain = -3,5;0\nDoublon = 2;0\n",
+        )
+        .unwrap();
+        for _ in 0..3 {
+            modify_presets(&path, |list| {
+                presets::upsert(list, "Essai", &[0; 8]).map_err(str::to_string)
+            })
+            .unwrap();
+            modify_presets(&path, |list| {
+                presets::remove(list, "Essai");
+                Ok(())
+            })
+            .unwrap();
+        }
+        let text = fs::read_to_string(&path).unwrap();
+        let count = |wanted: &str| text.lines().filter(|l| l.contains(wanted)).count();
+        assert_eq!(count("Mes courbes"), 1, "{text}");
+        assert_eq!(count("Train = -3,5;0"), 1, "{text}");
+        assert_eq!(count("# Préréglages d'égaliseur"), 1, "{text}");
+        // Une ligne valide remplacée par un doublon n'est pas « inconnue ».
+        assert_eq!(count("Doublon"), 1, "{text}");
+        assert_eq!(count("Essai"), 0, "{text}");
+        // La ligne gardée en commentaire ne bloque pas la sauvegarde.
+        crate::settings_transfer::export(&dir, &dir.join("sauvegarde.json"), false).unwrap();
         let _ = fs::remove_dir_all(&dir);
     }
 }

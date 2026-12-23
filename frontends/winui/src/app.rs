@@ -2,6 +2,8 @@
 
 use momentum_core::home_presentation::{self, Availability, availability, headset_summary};
 use momentum_core::i18n::{tr, trf};
+use std::ops::ControlFlow;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
@@ -43,6 +45,10 @@ use crate::{desktop, taskbar};
 
 /// Pause avant de recontacter un service injoignable.
 const RETRY: Duration = Duration::from_secs(3);
+/// Pause plus courte tant que le service vient d'être lancé.
+const RETRY_LAUNCHED: Duration = Duration::from_millis(250);
+/// Temps laissé au service pour répondre après son lancement.
+const DAEMON_START: Duration = Duration::from_secs(10);
 /// Un curseur n'envoie sa valeur qu'après ce délai sans mouvement.
 const SETTLE: Duration = Duration::from_millis(350);
 /// Option de démarrage caché (ouverture de session) : l'icône seule.
@@ -242,7 +248,9 @@ impl Requests {
                 self.0.reset();
                 None
             }
-            Incoming::Snapshot(_) | Incoming::Event(_) => None,
+            // Début ou reprise de l'écoute.
+            Incoming::Snapshot(_) => self.0.resumed(),
+            Incoming::Event(_) => None,
         }
     }
 }
@@ -420,6 +428,7 @@ struct Root {
     confirm: Option<Confirm>,
     commands: Sender<(Command, u64)>,
     incoming: Arc<Mutex<Receiver<Incoming>>>,
+    _listening: Listening,
     user_presets: Vec<Preset>,
     /// Saisies de la page Égaliseur et résultat de la dernière action.
     new_preset_name: String,
@@ -519,8 +528,6 @@ enum NotificationKind {
     Full,
 }
 
-/// Suit le service dans un fil dédié (reconnexion toutes les 3 s) ; avec
-/// `launch_daemon`, lance le service s'il manque (au plus toutes les 30 s).
 /// Mode démonstration : casque simulé partagé par la fenêtre et le panneau,
 /// et leurs fils d'écoute.
 type DemoHub = Mutex<(Demo, Vec<Sender<Incoming>>)>;
@@ -533,51 +540,122 @@ fn demo_hub() -> &'static DemoHub {
 /// Récepteur des messages du service, partagé avec le fil d'écoute.
 pub(crate) type IncomingRx = Arc<Mutex<Receiver<Incoming>>>;
 
-fn spawn_listener(launch_daemon: bool) -> (Sender<Incoming>, IncomingRx) {
+/// Écoute du service par une fenêtre : sa fin de vie arrête le fil d'écoute
+/// et réveille la tâche qui attend le message suivant.
+pub(crate) struct Listening {
+    stop: Arc<AtomicBool>,
+    wake: Sender<Incoming>,
+}
+
+impl Drop for Listening {
+    fn drop(&mut self) {
+        self.stop.store(true, Ordering::Relaxed);
+        // Un message quelconque : la tâche en attente rend le récepteur.
+        let _ = self.wake.send(Incoming::Error(String::new()));
+    }
+}
+
+/// Suit le service dans un fil dédié (reconnexion toutes les 3 s, plus vite
+/// juste après son lancement) ; avec `launch_daemon`, lance le service s'il
+/// manque (au plus toutes les 30 s).
+fn spawn_listener(launch_daemon: bool) -> (Listening, IncomingRx) {
     let (in_tx, in_rx) = mpsc::channel::<Incoming>();
-    let feedback = in_tx.clone();
+    let listening = Listening {
+        stop: Arc::default(),
+        wake: in_tx.clone(),
+    };
     if demo::requested() {
         if let Ok(mut hub) = demo_hub().lock() {
             let _ = in_tx.send(Incoming::Snapshot(hub.0.snapshot()));
             hub.1.push(in_tx);
         }
-        return (feedback, Arc::new(Mutex::new(in_rx)));
+        return (listening, Arc::new(Mutex::new(in_rx)));
     }
+    let stop = Arc::clone(&listening.stop);
     std::thread::spawn(move || {
-        let mut launched: Option<Instant> = None;
-        loop {
-            match follow_service(&in_tx) {
-                Ok(()) => {}
-                Err(ClientError::NoService)
-                    if launch_daemon && launched.is_none_or(|t| t.elapsed() > DAEMON_RELAUNCH) =>
-                {
-                    launched = Some(Instant::now());
-                    start_daemon();
-                    if in_tx
-                        .send(Incoming::Error(tr("démarrage du service…").into()))
-                        .is_err()
-                    {
-                        return;
-                    }
+        let launch: Option<&dyn Fn()> = if launch_daemon {
+            Some(&start_daemon)
+        } else {
+            None
+        };
+        listen_loop(
+            &in_tx,
+            &stop,
+            launch,
+            |tx| follow_service(tx, &stop),
+            std::thread::sleep,
+        );
+    });
+    (listening, Arc::new(Mutex::new(in_rx)))
+}
+
+/// Attente avant de recontacter le service, selon le temps écoulé depuis son
+/// lancement par cette interface (`None` : pas lancé).
+fn retry_delay(since_launch: Option<Duration>) -> Duration {
+    if since_launch.is_some_and(|t| t < DAEMON_START) {
+        RETRY_LAUNCHED
+    } else {
+        RETRY
+    }
+}
+
+/// Suit le service (`follow`) et le recontacte tant que la fenêtre existe ;
+/// `launch` le lance s'il manque. Se termine quand la fenêtre est partie.
+fn listen_loop(
+    tx: &Sender<Incoming>,
+    stop: &AtomicBool,
+    launch: Option<&dyn Fn()>,
+    mut follow: impl FnMut(&Sender<Incoming>) -> Result<ControlFlow<()>, ClientError>,
+    mut pause: impl FnMut(Duration),
+) {
+    let mut launched: Option<Instant> = None;
+    while !stop.load(Ordering::Relaxed) {
+        match follow(tx) {
+            Ok(ControlFlow::Break(())) => return,
+            Ok(ControlFlow::Continue(())) => {}
+            Err(ClientError::NoService)
+                if launch.is_some() && launched.is_none_or(|t| t.elapsed() > DAEMON_RELAUNCH) =>
+            {
+                launched = Some(Instant::now());
+                if let Some(launch) = launch {
+                    launch();
                 }
-                Err(e) => {
-                    if in_tx.send(Incoming::Error(e.to_string())).is_err() {
-                        return;
-                    }
+                if tx
+                    .send(Incoming::Error(tr("démarrage du service…").into()))
+                    .is_err()
+                {
+                    return;
                 }
             }
-            std::thread::sleep(RETRY);
+            // Service lancé, pas encore prêt : « démarrage du service… » reste.
+            Err(ClientError::NoService) if launched.is_some_and(|t| t.elapsed() < DAEMON_START) => {
+            }
+            Err(e) => {
+                if tx.send(Incoming::Error(e.to_string())).is_err() {
+                    return;
+                }
+            }
         }
-    });
-    (feedback, Arc::new(Mutex::new(in_rx)))
+        pause(retry_delay(launched.map(|t| t.elapsed())));
+    }
 }
 
 /// Écoute du service et fil d'envoi des demandes, reliés : le numéro de
 /// chaque demande (ou son refus immédiat) revient par le même récepteur que
 /// les événements. Une demande porte la connexion vue par l'interface.
-pub(crate) fn spawn_service(launch_daemon: bool) -> (IncomingRx, Sender<(Command, u64)>) {
-    let (feedback, incoming) = spawn_listener(launch_daemon);
-    (incoming, spawn_sender(feedback))
+/// L'écoute dure autant que [`Listening`], à garder avec la fenêtre.
+pub(crate) fn spawn_service(
+    launch_daemon: bool,
+) -> (Listening, IncomingRx, Sender<(Command, u64)>) {
+    let (listening, incoming) = spawn_listener(launch_daemon);
+    let commands = spawn_sender(listening.wake.clone());
+    (listening, incoming, commands)
+}
+
+/// Demande qui choisit elle-même le mode de bruit : une valeur du curseur ANC
+/// en attente ne doit pas partir après elle.
+pub(crate) fn replaces_level(command: &Command) -> bool {
+    matches!(command, Command::SetMode(_) | Command::ApplyScene(_))
 }
 
 /// Fil d'envoi des demandes au service.
@@ -588,9 +666,8 @@ fn spawn_sender(feedback: Sender<Incoming>) -> Sender<(Command, u64)> {
             let mut last_id = 0;
             for (command, _) in rx {
                 last_id += 1;
-                if feedback.send(Incoming::Submitted(last_id)).is_err() {
-                    return;
-                }
+                // Fenêtre déjà fermée : ses dernières demandes partent quand même.
+                let _ = feedback.send(Incoming::Submitted(last_id));
                 // Délai d'un vrai casque : l'interface montre son envoi.
                 std::thread::sleep(Duration::from_millis(450));
                 if let Ok(mut hub) = demo_hub().lock() {
@@ -619,33 +696,59 @@ fn spawn_sender(feedback: Sender<Incoming>) -> Sender<(Command, u64)> {
         return tx;
     }
     std::thread::spawn(move || {
-        for (command, session) in rx {
-            let reply = match Client.submit(&command, session) {
-                Ok(id) => Incoming::Submitted(id),
-                Err(e) => Incoming::Rejected(e.to_string()),
-            };
-            if feedback.send(reply).is_err() {
-                return;
-            }
-        }
+        send_all(rx, &feedback, |command, session| {
+            Client.submit(command, session)
+        });
     });
     tx
 }
 
-/// Lit l'état du service puis relaie ses événements jusqu'à une erreur.
-fn follow_service(tx: &Sender<Incoming>) -> Result<(), ClientError> {
-    let client = Client::connect()?;
-    let events = client.events()?;
-    let snapshot = client.snapshot()?;
-    if tx.send(Incoming::Snapshot(snapshot)).is_err() {
-        return Ok(());
+/// Envoie chaque demande de la file, même celles qui restent quand la
+/// fenêtre vient de se fermer.
+fn send_all(
+    requests: Receiver<(Command, u64)>,
+    feedback: &Sender<Incoming>,
+    submit: impl Fn(&Command, u64) -> Result<u64, ClientError>,
+) {
+    for (command, session) in requests {
+        let reply = match submit(&command, session) {
+            Ok(id) => Incoming::Submitted(id),
+            Err(e) => Incoming::Rejected(e.to_string()),
+        };
+        let _ = feedback.send(reply);
     }
-    for event in events {
-        if tx.send(Incoming::Event(event)).is_err() {
-            break;
+}
+
+/// Lit l'état du service puis relaie ses événements jusqu'à une erreur
+/// (`Continue`) ou la fermeture de la fenêtre (`Break`).
+fn follow_service(
+    tx: &Sender<Incoming>,
+    stop: &Arc<AtomicBool>,
+) -> Result<ControlFlow<()>, ClientError> {
+    let client = Client::connect()?;
+    let stop = Arc::clone(stop);
+    let events = client.events_until(move || stop.load(Ordering::Relaxed))?;
+    let snapshot = client.snapshot()?;
+    Ok(relay(tx, snapshot, events))
+}
+
+fn relay(
+    tx: &Sender<Incoming>,
+    snapshot: Snapshot,
+    events: impl Iterator<Item = Event>,
+) -> ControlFlow<()> {
+    let messages = std::iter::once(Incoming::Snapshot(snapshot)).chain(events.map(Incoming::Event));
+    for message in messages {
+        if tx.send(message).is_err() {
+            return ControlFlow::Break(());
         }
     }
-    Ok(())
+    ControlFlow::Continue(())
+}
+
+/// Batterie affichée en titre de sa page : toujours celle de l'état courant.
+fn battery_heading(snapshot: &Snapshot) -> String {
+    viewmodel::battery_text(snapshot.state.map(|s| s.battery))
 }
 
 impl Root {
@@ -1086,7 +1189,7 @@ impl Root {
     }
 
     fn send_raw(&mut self, command: Command) -> bool {
-        if matches!(command, Command::SetMode(_)) {
+        if replaces_level(&command) {
             self.slider_edits.discard(SliderKey::Level);
         }
         if matches!(command, Command::SetEqGains(_) | Command::SetEqFlat) {
@@ -1214,7 +1317,7 @@ impl Component for Root {
     type Message = Msg;
 
     fn create(_input: &(), context: &ComponentContext<Self>) -> Self {
-        let (in_rx, tx) = spawn_service(true);
+        let (listening, in_rx, tx) = spawn_service(true);
 
         // `--page son` : page ouverte au lancement (accueil par défaut).
         let page = std::env::args()
@@ -1237,17 +1340,30 @@ impl Component for Root {
             .map_err(|e| eprintln!("icône de la zone de notification : {e}"))
             .ok();
         TrayIconEvent::set_event_handler(Some(|event: TrayIconEvent| {
-            if let TrayIconEvent::Click {
-                button: MouseButton::Left,
-                button_state: MouseButtonState::Up,
-                ..
-            } = event
-            {
-                if desktop::panel_open() {
-                    desktop::close_panel();
-                } else {
-                    let _ = desk().0.send(Desk::Panel);
+            static PRESS: desktop::TrayPress = desktop::TrayPress::new();
+            match event {
+                // Deuxième appui rapproché : Windows annonce un double clic.
+                TrayIconEvent::Click {
+                    button: MouseButton::Left,
+                    button_state: MouseButtonState::Down,
+                    ..
                 }
+                | TrayIconEvent::DoubleClick {
+                    button: MouseButton::Left,
+                    ..
+                } => PRESS.down(desktop::panel_open(), desktop::panel_left_since()),
+                TrayIconEvent::Click {
+                    button: MouseButton::Left,
+                    button_state: MouseButtonState::Up,
+                    ..
+                } => {
+                    if PRESS.up(desktop::panel_open()) {
+                        let _ = desk().0.send(Desk::Panel);
+                    } else {
+                        desktop::close_panel();
+                    }
+                }
+                _ => {}
             }
         }));
         MenuEvent::set_event_handler(Some(|event: MenuEvent| {
@@ -1270,6 +1386,7 @@ impl Component for Root {
             confirm: None,
             commands: tx,
             incoming: in_rx,
+            _listening: listening,
             user_presets: paths::load_user_presets(),
             new_preset_name: String::new(),
             gains_text: String::new(),
@@ -1366,13 +1483,14 @@ impl Component for Root {
                     Some(Incoming::Event(Event::Done { id, outcome, .. })) => {
                         self.guided_eq.done(*id, outcome)
                     }
+                    Some(Incoming::Snapshot(_)) => self.guided_eq.resumed(),
                     _ => {}
                 }
-                if let Some(failure) = incoming.as_ref().and_then(|i| self.requests.on_incoming(i))
-                {
+                let failure = incoming.as_ref().and_then(|i| self.requests.on_incoming(i));
+                if let Some(failure) = &failure {
                     self.ab = AbCompare::default();
                     self.note_incident(failure.clone());
-                    self.snapshot.problem = Some(failure);
+                    self.snapshot.problem = Some(failure.clone());
                 }
                 if let Some(result) = self.requests.0.take_scene_result() {
                     self.scene_result = Some(result);
@@ -1384,6 +1502,9 @@ impl Component for Root {
                 match incoming {
                     Some(Incoming::Snapshot(s)) => {
                         self.snapshot = s;
+                        if failure.is_some() {
+                            self.snapshot.problem = failure;
+                        }
                         self.service_error = None;
                     }
                     Some(Incoming::Submitted(_) | Incoming::Rejected(_)) => {}
@@ -1408,11 +1529,13 @@ impl Component for Root {
                                     }
                                 });
                             }
-                            // Nouvelle mesure : la courbe suit, page ouverte.
-                            Event::State(_) if self.page == Page::Battery => self.reload_battery(),
                             _ => {}
                         }
                         self.snapshot.apply(&e);
+                        // Nouvelle mesure : la courbe suit, page ouverte.
+                        if matches!(e, Event::State(_)) && self.page == Page::Battery {
+                            self.reload_battery();
+                        }
                         self.service_error = None;
                     }
                     Some(Incoming::Error(reason)) => {
@@ -4109,7 +4232,7 @@ impl Root {
                 small(tr("Le niveau de batterie et l'état de charge sont deux informations distinctes.")),
             ))),
             card(
-                &trf("Batterie : {}", &[&page.view.current]),
+                &trf("Batterie : {}", &[&battery_heading(&self.snapshot)]),
                 StackPanel::new().spacing(10.0).children((
                     RadioButtons::new()
                         .items_source(viewmodel::BATTERY_SPANS.iter().map(|(label, _)| tr(label)))
@@ -4464,5 +4587,166 @@ impl Root {
                     )),
             )),
         )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn snapshot() -> Incoming {
+        Incoming::Snapshot(Snapshot::default())
+    }
+
+    #[test]
+    fn a_result_lost_during_a_cut_does_not_leave_the_window_busy() {
+        let mut requests = Requests::default();
+        assert_eq!(requests.on_incoming(&snapshot()), None);
+        requests.sent();
+        requests.on_incoming(&Incoming::Submitted(7));
+        assert!(requests.on_incoming(&snapshot()).is_some());
+        assert!(!requests.busy());
+    }
+
+    #[test]
+    fn a_number_received_after_the_cut_is_still_followed() {
+        let mut requests = Requests::default();
+        requests.sent();
+        assert_eq!(requests.on_incoming(&snapshot()), None);
+        requests.on_incoming(&Incoming::Submitted(7));
+        assert!(requests.busy());
+        requests.on_incoming(&Incoming::Event(Event::Done {
+            id: 7,
+            outcome: Outcome::Applied,
+            details: None,
+        }));
+        assert!(!requests.busy());
+    }
+
+    #[test]
+    fn a_closed_window_ends_its_listening() {
+        // Récepteur détruit : le relais le dit, et la boucle s'arrête.
+        let (tx, rx) = mpsc::channel();
+        drop(rx);
+        let mut pauses = 0;
+        listen_loop(
+            &tx,
+            &AtomicBool::new(false),
+            None,
+            |tx| Ok(relay(tx, Snapshot::default(), std::iter::empty())),
+            |_| {
+                pauses += 1;
+                assert!(pauses < 5, "écoute sans fin");
+            },
+        );
+        assert_eq!(pauses, 0);
+    }
+
+    #[test]
+    fn closing_a_window_stops_a_silent_listening() {
+        // Aucun événement : la fermeture réveille la tâche en attente et
+        // termine le fil d'écoute.
+        let (tx, rx) = mpsc::channel();
+        let listening = Listening {
+            stop: Arc::default(),
+            wake: tx.clone(),
+        };
+        let stop = Arc::clone(&listening.stop);
+        drop(listening);
+        assert!(rx.try_recv().is_ok());
+        let mut pauses = 0;
+        listen_loop(
+            &tx,
+            &stop,
+            None,
+            |_| Ok(ControlFlow::Continue(())),
+            |_| {
+                pauses += 1;
+                assert!(pauses < 5, "écoute sans fin");
+            },
+        );
+    }
+
+    #[test]
+    fn requests_left_by_a_closed_window_are_all_sent() {
+        let (tx, rx) = mpsc::channel();
+        let (feedback, answers) = mpsc::channel();
+        drop(answers);
+        tx.send((Command::SetAntiWind(true), 1)).unwrap();
+        tx.send((Command::SetLevel(80), 1)).unwrap();
+        drop(tx);
+        let sent = std::cell::RefCell::new(Vec::new());
+        send_all(rx, &feedback, |command, _| {
+            sent.borrow_mut().push(command.clone());
+            Ok(1)
+        });
+        assert_eq!(
+            sent.into_inner(),
+            [Command::SetAntiWind(true), Command::SetLevel(80)]
+        );
+    }
+
+    #[test]
+    fn a_service_just_launched_is_contacted_again_quickly() {
+        for (since_launch, delay) in [
+            (Some(0), 250),
+            (Some(9), 250),
+            (Some(11), 3000),
+            (None, 3000),
+        ] {
+            assert_eq!(
+                retry_delay(since_launch.map(Duration::from_secs)),
+                Duration::from_millis(delay),
+                "{since_launch:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_starting_service_is_announced_once() {
+        let (tx, rx) = mpsc::channel();
+        let launches = std::cell::Cell::new(0);
+        let mut tries = 0;
+        let mut pauses = Vec::new();
+        listen_loop(
+            &tx,
+            &AtomicBool::new(false),
+            Some(&|| launches.set(launches.get() + 1)),
+            |_| {
+                tries += 1;
+                if tries <= 2 {
+                    Err(ClientError::NoService)
+                } else {
+                    Ok(ControlFlow::Break(()))
+                }
+            },
+            |delay| pauses.push(delay),
+        );
+        drop(tx);
+        let messages: Vec<Incoming> = rx.iter().collect();
+        assert!(
+            matches!(&messages[..], [Incoming::Error(_)]),
+            "{messages:?}"
+        );
+        assert_eq!(launches.get(), 1);
+        assert_eq!(pauses, [Duration::from_millis(250); 2]);
+    }
+
+    #[test]
+    fn the_battery_page_shows_the_state_just_received() {
+        let mut snapshot = Snapshot::default();
+        let mut after = |event: Event| {
+            snapshot.apply(&event);
+            battery_heading(&snapshot)
+        };
+        let state = |battery| {
+            Event::State(momentum_core::device::HeadsetState {
+                battery,
+                ..Default::default()
+            })
+        };
+        assert_eq!(after(state(80)), "80 %");
+        assert_eq!(after(state(70)), "70 %");
+        assert_eq!(after(Event::Lost("essai".into())), "non connecté");
     }
 }

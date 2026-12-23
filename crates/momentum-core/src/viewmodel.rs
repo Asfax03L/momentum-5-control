@@ -62,6 +62,11 @@ fn ago(seconds: u64) -> String {
     }
 }
 
+/// « 70 % » ou « non connecté ».
+pub fn battery_text(current: Option<u8>) -> String {
+    current.map_or(tr("non connecté").to_string(), |b| format!("{b} %"))
+}
+
 pub fn battery_view(
     log: &BatteryLog,
     now: u64,
@@ -89,7 +94,7 @@ pub fn battery_view(
     };
     BatteryView {
         path: chart_path(log, now, span),
-        current: current.map_or(tr("non connecté").to_string(), |b| format!("{b} %")),
+        current: battery_text(current),
         estimate,
         axis_start: trf("il y a {}", &[&label]),
         details: vec![

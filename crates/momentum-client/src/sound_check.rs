@@ -229,6 +229,20 @@ impl GuidedEq {
         }
     }
 
+    /// Écoute reprise après une coupure : le résultat d'un essai déjà accepté
+    /// a pu être perdu.
+    pub fn resumed(&mut self) {
+        let accepted = |p: &Pending| p.id.is_some() && p.outcome.is_none();
+        if self
+            .session
+            .as_ref()
+            .and_then(|s| s.pending.as_ref())
+            .is_some_and(accepted)
+        {
+            self.rejected();
+        }
+    }
+
     pub fn rejected(&mut self) {
         if let Some(s) = &mut self.session {
             s.pending = None;

@@ -11,6 +11,9 @@ service: {}
 message illisible : {}
 unreadable message: {}
 
+Casque introuvable : {}
+Headset not found: {}
+
 Casque non connecté
 Headphones not connected
 

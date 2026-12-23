@@ -18,7 +18,7 @@ use momentum_core::quick_panel::PanelPrefs;
 use momentum_core::{hotkeys, paths, viewmodel};
 use windows_reactor::*;
 
-use crate::app::{Incoming, Requests, spawn_service};
+use crate::app::{Incoming, Listening, Requests, replaces_level, spawn_service};
 use crate::desktop;
 
 const SETTLE: Duration = Duration::from_millis(350);
@@ -41,14 +41,67 @@ pub enum PanelMsg {
     OpenWindow,
 }
 
+/// Demandes du panneau, dont la valeur du curseur ANC qui attend la fin du
+/// geste. Un mode ou une scène choisis entre-temps la remplacent (`SetLevel`
+/// remettrait le mode Personnalisé), une autre connexion l'annule, et la
+/// fermeture du panneau l'envoie sans attendre.
+struct Outbox {
+    commands: Sender<(Command, u64)>,
+    level: Option<u8>,
+    /// Connexion au casque inscriptible (`None` : rien ne part).
+    session: Option<u64>,
+}
+
+impl Outbox {
+    fn new(commands: Sender<(Command, u64)>) -> Self {
+        Self {
+            commands,
+            level: None,
+            session: None,
+        }
+    }
+
+    fn sync(&mut self, session: Option<u64>) {
+        if self.session != session {
+            self.level = None;
+        }
+        self.session = session;
+    }
+
+    /// `true` : la demande est partie.
+    fn send(&mut self, command: Command) -> bool {
+        let Some(session) = self.session else {
+            return false;
+        };
+        if replaces_level(&command) {
+            self.level = None;
+        }
+        self.commands.send((command, session)).is_ok()
+    }
+
+    /// Envoie la valeur du curseur en attente, s'il y en a une.
+    fn settle(&mut self) -> bool {
+        self.level
+            .take()
+            .is_some_and(|level| self.send(Command::SetLevel(level)))
+    }
+}
+
+impl Drop for Outbox {
+    fn drop(&mut self) {
+        self.settle();
+    }
+}
+
 pub struct Panel {
     snapshot: Snapshot,
     service_error: Option<String>,
     busy: bool,
     requests: Requests,
     incoming: Arc<Mutex<Receiver<Incoming>>>,
-    commands: Sender<(Command, u64)>,
-    pending_level: Option<u8>,
+    /// Le panneau fermé, plus rien n'interroge le service pour lui.
+    _listening: Listening,
+    outbox: Outbox,
     edits: u64,
     /// Contenu choisi (`panneau.txt`) et scènes montrées.
     prefs: PanelPrefs,
@@ -93,9 +146,12 @@ impl Panel {
     }
 
     fn send(&mut self, command: Command) {
-        if self.view_model().writable
-            && self.commands.send((command, self.snapshot.session)).is_ok()
-        {
+        let sent = self.outbox.send(command);
+        self.note_sent(sent);
+    }
+
+    fn note_sent(&mut self, sent: bool) {
+        if sent {
             self.requests.sent();
             self.busy = true;
         }
@@ -107,15 +163,15 @@ impl Component for Panel {
     type Message = PanelMsg;
 
     fn create(_input: &(), context: &ComponentContext<Self>) -> Self {
-        let (incoming, commands) = spawn_service(false);
+        let (listening, incoming, commands) = spawn_service(false);
         let panel = Self {
             snapshot: Snapshot::default(),
             service_error: None,
             busy: false,
             requests: Requests::default(),
             incoming,
-            commands,
-            pending_level: None,
+            _listening: listening,
+            outbox: Outbox::new(commands),
             edits: 0,
             prefs: PanelPrefs::default(),
             scenes: Vec::new(),
@@ -156,6 +212,8 @@ impl Component for Panel {
                     }
                     None => {}
                 }
+                let writable = self.view_model().writable;
+                self.outbox.sync(writable.then_some(self.snapshot.session));
                 self.listen(context);
             }
             PanelMsg::Place(tries) => {
@@ -178,8 +236,8 @@ impl Component for Panel {
             PanelMsg::NoiseMode(None) => {}
             PanelMsg::Level(v) => {
                 let level = v.round().clamp(0.0, 100.0) as u8;
-                if i32::from(level) != controls.level || self.pending_level.is_some() {
-                    self.pending_level = Some(level);
+                if i32::from(level) != controls.level || self.outbox.level.is_some() {
+                    self.outbox.level = Some(level);
                     self.edits += 1;
                     let edit = self.edits;
                     context.spawn_background(move |_| {
@@ -189,10 +247,9 @@ impl Component for Panel {
                 }
             }
             PanelMsg::Settled(edit) => {
-                if edit == self.edits
-                    && let Some(level) = self.pending_level.take()
-                {
-                    self.send(Command::SetLevel(level));
+                if edit == self.edits {
+                    let sent = self.outbox.settle();
+                    self.note_sent(sent);
                 }
             }
             PanelMsg::AntiWind(on) => {
@@ -384,5 +441,69 @@ impl Component for Panel {
                 .enumerate()
                 .map(|(i, v)| KeyedView::new(format!("element-{i}"), v)),
         )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::mpsc;
+
+    /// Curseur mis à 80, `next`, puis fin du délai et fermeture : demandes
+    /// envoyées au service.
+    fn after_level(session: Option<u64>, next: impl FnOnce(&mut Outbox)) -> Vec<(Command, u64)> {
+        let (tx, rx) = mpsc::channel();
+        let mut outbox = Outbox::new(tx);
+        outbox.sync(session);
+        outbox.level = Some(80);
+        next(&mut outbox);
+        drop(outbox);
+        rx.iter().collect()
+    }
+
+    #[test]
+    fn a_mode_or_a_scene_replaces_the_waiting_level() {
+        for command in [
+            Command::SetMode(NoiseModeRequest::Adaptive),
+            Command::ApplyScene("Essai".into()),
+        ] {
+            let sent = after_level(Some(3), |outbox| {
+                assert!(outbox.send(command.clone()));
+                outbox.settle();
+            });
+            assert_eq!(sent, [(command, 3)]);
+        }
+        // Un réglage sans rapport ne la remplace pas.
+        let sent = after_level(Some(3), |outbox| {
+            outbox.send(Command::SetAntiWind(true));
+        });
+        assert_eq!(sent.len(), 2);
+    }
+
+    #[test]
+    fn closing_the_panel_sends_the_waiting_level_once() {
+        let level = [(Command::SetLevel(80), 3)];
+        assert_eq!(after_level(Some(3), |_| {}), level);
+        assert_eq!(
+            after_level(Some(3), |outbox| {
+                outbox.settle();
+            }),
+            level
+        );
+        // Lecture seule ou casque absent.
+        assert_eq!(after_level(None, |_| {}), []);
+    }
+
+    #[test]
+    fn another_connection_cancels_the_waiting_level() {
+        for next in [Some(4), None] {
+            let sent = after_level(Some(3), |outbox| {
+                outbox.sync(next);
+                outbox.sync(Some(4));
+            });
+            assert_eq!(sent, []);
+        }
+        // Même connexion relue : la valeur reste.
+        assert_eq!(after_level(Some(3), |o| o.sync(Some(3))).len(), 1);
     }
 }

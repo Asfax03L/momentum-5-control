@@ -981,6 +981,28 @@ mod tests {
     }
 
     #[test]
+    fn repeated_failed_openings_neither_alert_nor_fill_the_journal() {
+        let (tx, rx) = mpsc::channel();
+        for _ in 0..5 {
+            tx.send(WorkerEvent::Searching).unwrap();
+            tx.send(WorkerEvent::NotFound("casque muet".into()))
+                .unwrap();
+        }
+        drop(tx);
+        let shared = Mutex::new(Shared::default());
+        let mut alerts = 0;
+        pump_with(
+            rx,
+            &shared,
+            |_| {},
+            || 1,
+            |alert, _| alerts += usize::from(alert.is_some()),
+        );
+        assert_eq!(alerts, 0);
+        assert!(shared.lock().unwrap().journal.entries().is_empty());
+    }
+
+    #[test]
     fn a_request_done_by_the_service_publishes_its_result() {
         let (commands, received) = mpsc::channel();
         let (events, published) = mpsc::channel();

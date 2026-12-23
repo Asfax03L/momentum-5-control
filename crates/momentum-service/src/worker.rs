@@ -211,6 +211,9 @@ fn cancel_pending(commands: &Receiver<Job>, notify: &impl Fn(WorkerEvent), reaso
 #[derive(Debug)]
 enum SessionEnd {
     Quit,
+    /// Lectures obligatoires refusées ou sans réponse : `Connected` n'a pas
+    /// été publié, ce n'est donc pas une perte.
+    NotOpened(String),
     Lost(String),
 }
 
@@ -239,6 +242,10 @@ pub fn run(commands: Receiver<Job>, notify: impl Fn(WorkerEvent)) {
     // Numéro de la connexion courante : une demande faite pour une autre
     // connexion n'est jamais envoyée.
     let mut generation = 0u64;
+    let not_found = |reason: String| {
+        notify(WorkerEvent::NotFound(reason));
+        notify(WorkerEvent::SystemBattery(system_battery()));
+    };
     loop {
         notify(WorkerEvent::Searching);
         match connect() {
@@ -254,16 +261,21 @@ pub fn run(commands: Receiver<Job>, notify: impl Fn(WorkerEvent)) {
                     warn!(%e, "mémorisation du casque");
                 }
                 generation += 1;
-                // Le nom du casque peut être personnel : il ne va pas au journal.
-                info!(?read_only, session = generation, "casque connecté");
-                notify(WorkerEvent::Connected {
+                let connected = WorkerEvent::Connected {
                     name,
                     headset_id: print,
                     read_only,
                     session: generation,
-                });
-                match session(headset, generation, &commands, &notify) {
+                };
+                match session(headset, connected, generation, &commands, &notify) {
                     SessionEnd::Quit => return,
+                    SessionEnd::NotOpened(reason) => {
+                        warn!(%reason, "casque trouvé mais illisible");
+                        not_found(reason);
+                        if cancel_pending(&commands, &notify, tr("casque non connecté")) {
+                            return;
+                        }
+                    }
                     SessionEnd::Lost(reason) => {
                         warn!(%reason, "connexion perdue");
                         notify(WorkerEvent::Lost(reason));
@@ -276,8 +288,7 @@ pub fn run(commands: Receiver<Job>, notify: impl Fn(WorkerEvent)) {
             }
             Err(reason) => {
                 debug!(%reason, "casque introuvable");
-                notify(WorkerEvent::NotFound(reason));
-                notify(WorkerEvent::SystemBattery(system_battery()));
+                not_found(reason);
             }
         }
         // Attente avant nouvel essai, en restant réactif à « Quitter ».
@@ -413,26 +424,36 @@ fn next_batch(
     Some(pending)
 }
 
+/// Session avec le casque. `connected` n'est publié qu'après les lectures
+/// obligatoires : un appareil GAIA muet ou étranger n'est jamais annoncé
+/// connecté, puis perdu, à chaque essai.
 fn session<T: Transport>(
     mut headset: Headset<T>,
+    connected: WorkerEvent,
     generation: u64,
     commands: &Receiver<Job>,
     notify: &impl Fn(WorkerEvent),
 ) -> SessionEnd {
     let lost = |e: DeviceError| SessionEnd::Lost(e.to_string());
+    let not_opened = |e: DeviceError| SessionEnd::NotOpened(e.to_string());
 
     if let Err(e) = headset.register_notifications() {
-        return lost(e);
+        return not_opened(e);
     }
     let mut state = match headset.read_state() {
         Ok(s) => s,
-        Err(e) => return lost(e),
+        Err(e) => return not_opened(e),
     };
-    notify(WorkerEvent::State(state));
     let mut eq = match headset.read_eq() {
         Ok(e) => e,
-        Err(e) => return lost(e),
+        Err(e) => return not_opened(e),
     };
+    // Le nom du casque peut être personnel : il ne va pas au journal.
+    if let WorkerEvent::Connected { read_only, .. } = &connected {
+        info!(?read_only, session = generation, "casque connecté");
+    }
+    notify(connected);
+    notify(WorkerEvent::State(state));
     notify(WorkerEvent::Equalizer(eq.clone()));
     let mut paired = match read_paired(&mut headset) {
         Ok(p) => p,
@@ -1317,8 +1338,9 @@ mod tests {
 
     // Parcours du worker sur MockTransport (aucun casque).
     use momentum_core::presets::Preset;
+    use momentum_core::protocol::command::REGISTER_NOTIFICATION;
     use momentum_core::protocol::{CommandId, Frame, VENDOR_SENNHEISER};
-    use momentum_core::transport::MockTransport;
+    use momentum_core::transport::{MockTransport, TransportError};
 
     fn frame(cmd: u16, payload: &[u8]) -> Vec<u8> {
         Frame::new(VENDOR_SENNHEISER, CommandId::new(cmd), payload.to_vec())
@@ -2053,6 +2075,108 @@ mod tests {
         assert_eq!(
             keep_stream_info(&old, fresh).on_head_state,
             fresh.on_head_state
+        );
+    }
+
+    /// Casque factice : répond selon la commande (`None` : refus), ou reste
+    /// muet.
+    struct FakeHeadset {
+        mute: bool,
+        refused: Option<CommandId>,
+        inbox: Vec<Vec<u8>>,
+    }
+
+    impl Transport for FakeHeadset {
+        fn send(&mut self, bytes: &[u8]) -> Result<(), TransportError> {
+            use momentum_core::protocol::command::get;
+            if self.mute {
+                return Ok(());
+            }
+            let command = CommandId::new(u16::from_be_bytes([bytes[6], bytes[7]]));
+            let answer: Option<&[u8]> = match command {
+                c if Some(c) == self.refused => None,
+                REGISTER_NOTIFICATION => Some(&[]),
+                get::BATTERY => Some(&[80]),
+                get::ANC_ENABLED => Some(&[1]),
+                get::NOISE_CONTROL_MODES => Some(&[1, 0, 3, 0, 2, 0]),
+                get::TRANSPARENCY_LEVEL => Some(&[50]),
+                get::EQ_CONFIG => Some(&[1, (-60i8) as u8, 60, 0, 0]),
+                get::EQ_BAND => Some(&[bytes[8], 0]),
+                get::BASS_BOOST => Some(&[0]),
+                _ => None,
+            };
+            self.inbox.push(match answer {
+                Some(payload) => frame(command.response().raw(), payload),
+                None => frame(command.error().raw(), &[1]),
+            });
+            Ok(())
+        }
+
+        fn receive(&mut self, timeout: Duration) -> Result<Vec<u8>, TransportError> {
+            if self.inbox.is_empty() {
+                return Err(TransportError::Timeout(timeout));
+            }
+            Ok(self.inbox.remove(0))
+        }
+    }
+
+    /// Ouvre une session sur `FakeHeadset`, puis quitte.
+    fn open(mute: bool, refused: Option<CommandId>) -> (SessionEnd, Vec<WorkerEvent>) {
+        let mut headset = Headset::new(
+            FakeHeadset {
+                mute,
+                refused,
+                inbox: Vec::new(),
+            },
+            Duration::from_millis(20),
+        );
+        headset.identify();
+        let (tx, rx) = std::sync::mpsc::channel();
+        tx.send(Job::untracked(WorkerCommand::Quit)).unwrap();
+        let events = std::cell::RefCell::new(Vec::new());
+        let connected = WorkerEvent::Connected {
+            name: "Essai".into(),
+            headset_id: "essai".into(),
+            read_only: None,
+            session: 1,
+        };
+        let end = session(headset, connected, 1, &rx, &|e| events.borrow_mut().push(e));
+        (end, events.into_inner())
+    }
+
+    #[test]
+    fn an_unreadable_device_is_never_announced_as_connected() {
+        use momentum_core::protocol::command::get;
+        for (mute, refused) in [
+            (true, None),
+            (false, Some(REGISTER_NOTIFICATION)),
+            (false, Some(get::BATTERY)),
+            (false, Some(get::EQ_CONFIG)),
+        ] {
+            let (end, events) = open(mute, refused);
+            assert!(
+                matches!(end, SessionEnd::NotOpened(_)),
+                "{refused:?} {end:?}"
+            );
+            assert!(events.is_empty(), "{refused:?} {events:?}");
+        }
+    }
+
+    #[test]
+    fn connected_comes_just_before_the_first_state() {
+        let (end, events) = open(false, None);
+        assert!(matches!(end, SessionEnd::Quit), "{end:?}");
+        assert!(
+            matches!(
+                events[..],
+                [
+                    WorkerEvent::Connected { .. },
+                    WorkerEvent::State(_),
+                    WorkerEvent::Equalizer(_),
+                    ..
+                ]
+            ),
+            "{events:?}"
         );
     }
 }

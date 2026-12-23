@@ -4,8 +4,9 @@
 //! la zone de notification reste), sauf après « Quitter ».
 
 use momentum_core::i18n::tr;
-use std::sync::OnceLock;
 use std::sync::atomic::{AtomicBool, AtomicIsize, Ordering};
+use std::sync::{Mutex, OnceLock};
+use std::time::{Duration, Instant};
 
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, RECT, WPARAM};
 use windows::Win32::System::Threading::GetCurrentThreadId;
@@ -350,8 +351,36 @@ pub fn pick_curve_file() -> Option<std::path::PathBuf> {
     }
 }
 
+/// Appui sur l'icône gardé jusqu'au relâchement. L'appui retire déjà le
+/// focus au panneau, donc le ferme : le relâchement seul le rouvrirait.
+pub struct TrayPress(AtomicBool);
+
+/// Appui sur l'icône pendant ce délai après une fermeture par perte de
+/// focus : c'est lui qui a fermé le panneau.
+const CLOSED_BY_PRESS: Duration = Duration::from_millis(300);
+
+impl TrayPress {
+    pub const fn new() -> Self {
+        Self(AtomicBool::new(false))
+    }
+
+    /// Appui : le panneau est ouvert, ou fermé par perte de focus depuis
+    /// `closed_since`.
+    pub fn down(&self, open: bool, closed_since: Option<Duration>) {
+        let on_panel = open || closed_since.is_some_and(|t| t < CLOSED_BY_PRESS);
+        self.0.store(on_panel, Ordering::Relaxed);
+    }
+
+    /// Relâchement : `true` pour ouvrir le panneau, `false` pour le fermer.
+    pub fn up(&self, open: bool) -> bool {
+        !self.0.swap(false, Ordering::Relaxed) && !open
+    }
+}
+
 /// Panneau rapide ouvert (0 : aucun).
 static PANEL: AtomicIsize = AtomicIsize::new(0);
+/// Dernière fermeture du panneau par perte de focus.
+static PANEL_LEFT: Mutex<Option<Instant>> = Mutex::new(None);
 
 fn panel() -> Option<HWND> {
     use windows::Win32::UI::WindowsAndMessaging::IsWindow;
@@ -386,6 +415,12 @@ unsafe extern "system" fn close_when_inactive(
 ) -> LRESULT {
     use windows::Win32::UI::WindowsAndMessaging::{WA_INACTIVE, WM_ACTIVATE};
     if message == WM_ACTIVATE && (wparam.0 & 0xFFFF) as u32 == WA_INACTIVE {
+        // Pas après `close_panel`, qui a déjà oublié la fenêtre.
+        if PANEL.load(Ordering::Acquire) == hwnd.0 as isize
+            && let Ok(mut left) = PANEL_LEFT.lock()
+        {
+            *left = Some(Instant::now());
+        }
         // SAFETY: fenêtre de ce fil ; fermeture différée.
         unsafe {
             let _ = PostMessageW(Some(hwnd), WM_CLOSE, WPARAM(0), LPARAM(0));
@@ -470,6 +505,11 @@ pub fn panel_open() -> bool {
     panel().is_some_and(|h| unsafe { IsWindowVisible(h) }.as_bool())
 }
 
+/// Temps écoulé depuis la fermeture du panneau par perte de focus.
+pub fn panel_left_since() -> Option<Duration> {
+    PANEL_LEFT.lock().ok()?.map(|t| t.elapsed())
+}
+
 /// Ferme le panneau rapide.
 pub fn close_panel() {
     if let Some(hwnd) = panel() {
@@ -483,6 +523,31 @@ pub fn close_panel() {
 
 #[cfg(test)]
 mod tests {
+    use super::TrayPress;
+    use std::time::Duration;
+
+    #[test]
+    fn a_click_on_the_icon_closes_the_panel_without_reopening_it() {
+        let press = TrayPress::new();
+        let ms = |n| Some(Duration::from_millis(n));
+        // L'appui vient de fermer le panneau, même s'il dure.
+        press.down(false, ms(20));
+        assert!(!press.up(false));
+        // La note ne sert qu'une fois : le clic suivant ouvre.
+        press.down(false, ms(1000));
+        assert!(press.up(false));
+        press.down(false, None);
+        assert!(press.up(false));
+        // Encore ouvert à l'appui, fermé avant ou après le relâchement.
+        for open_at_release in [true, false] {
+            press.down(true, None);
+            assert!(!press.up(open_at_release));
+        }
+        // Relâchement sans appui vu.
+        assert!(!press.up(true));
+        assert!(press.up(false));
+    }
+
     /// Lecture réelle de l'API GitHub (réseau) : `cargo test -p momentum-winui -- --ignored`.
     #[test]
     #[ignore = "réseau"]

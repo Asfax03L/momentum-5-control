@@ -234,11 +234,31 @@ pub fn parse_user_presets(text: &str) -> Vec<Preset> {
     presets
 }
 
+/// Commentaires et lignes non reconnues de `text`, à garder quand le fichier
+/// est réécrit. Une ligne non reconnue devient un commentaire : son texte
+/// reste, sans bloquer la sauvegarde des réglages.
+pub fn kept_lines(text: &str) -> String {
+    let mut out = String::new();
+    for line in text.lines().map(str::trim) {
+        if line.is_empty() || line == HEADER || line.starts_with("# topologie = ") {
+            continue;
+        }
+        if line.starts_with('#') {
+            out.push_str(&format!("{line}\n"));
+        } else if parse_user_presets(line).is_empty() {
+            out.push_str(&format!("# ligne non reconnue : {line}\n"));
+        }
+    }
+    out
+}
+
+/// Première ligne de `prereglages.txt`.
+const HEADER: &str =
+    "# Préréglages d'égaliseur de momentum-ctl-win : nom = gains en dixièmes de dB";
+
 /// Écrit les préréglages personnels (les préréglages de l'app sont omis).
 pub fn serialize_user_presets(presets: &[Preset]) -> String {
-    let mut out = String::from(
-        "# Préréglages d'égaliseur de momentum-ctl-win : nom = gains en dixièmes de dB\n",
-    );
+    let mut out = format!("{HEADER}\n");
     for p in presets.iter().filter(|p| !p.builtin) {
         if let Some(topology) = &p.topology {
             let metadata = PresetTopology {
