@@ -7,10 +7,10 @@
 //! puis se ferme sans ouvrir de fenêtre.
 
 use momentum_core::i18n::{tr, trf};
-use std::sync::mpsc;
-use std::time::Duration;
+use std::sync::mpsc::{self, Receiver};
+use std::time::{Duration, Instant};
 
-use momentum_client::{Client, Command, Event};
+use momentum_client::{Client, Command, Event, Snapshot};
 use momentum_core::ui::battery_badge_rgba;
 use windows::Win32::Foundation::HWND;
 use windows::Win32::Graphics::Gdi::{
@@ -36,6 +36,8 @@ const MAX_SCENES: usize = 10;
 /// Attente du service puis du résultat de la scène.
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
 const RESULT_TIMEOUT: Duration = Duration::from_secs(60);
+/// Attente du premier état du casque quand le service vient d'être lancé.
+const FIRST_STATE_TIMEOUT: Duration = Duration::from_secs(15);
 /// Taille de la pastille (icône superposée, 16 × 16 à 100 %).
 const BADGE_SIZE: u32 = 16;
 
@@ -75,12 +77,15 @@ fn submit_scene(name: &str, start_daemon: impl Fn()) -> Result<(), String> {
             }
         }
     });
-    let id = client
-        .submit(&Command::ApplyScene(name.to_string()), 0)
-        .map_err(|e| trf("refusée : {}", &[&e]))?;
-    let deadline = std::time::Instant::now() + RESULT_TIMEOUT;
+    let snapshot = client.snapshot().map_err(|e| e.to_string())?;
+    let id = submit_when_ready(&snapshot, &rx, FIRST_STATE_TIMEOUT, || {
+        client
+            .submit(&Command::ApplyScene(name.to_string()), 0)
+            .map_err(|e| trf("refusée : {}", &[&e]))
+    })?;
+    let deadline = Instant::now() + RESULT_TIMEOUT;
     loop {
-        let left = deadline.saturating_duration_since(std::time::Instant::now());
+        let left = deadline.saturating_duration_since(Instant::now());
         match rx.recv_timeout(left) {
             Ok(Event::Done {
                 id: done, outcome, ..
@@ -97,18 +102,45 @@ fn submit_scene(name: &str, start_daemon: impl Fn()) -> Result<(), String> {
     }
 }
 
+/// Envoie la scène, une seule fois. Service tout juste lancé (ni état ni
+/// problème) : il refuserait la scène tant que le casque n'est pas lu, donc
+/// on attend d'abord `State` ou `NotFound`.
+fn submit_when_ready(
+    snapshot: &Snapshot,
+    events: &Receiver<Event>,
+    timeout: Duration,
+    submit: impl FnOnce() -> Result<u64, String>,
+) -> Result<u64, String> {
+    if snapshot.state.is_none() && snapshot.problem.is_none() {
+        let deadline = Instant::now() + timeout;
+        loop {
+            let left = deadline.saturating_duration_since(Instant::now());
+            match events.recv_timeout(left) {
+                Ok(Event::NotFound(reason)) => {
+                    return Err(trf("Casque introuvable : {}", &[&reason]));
+                }
+                Ok(Event::State(_)) => break,
+                Ok(_) => {}
+                // Délai dépassé : le service donnera sa propre raison.
+                Err(_) => break,
+            }
+        }
+    }
+    submit()
+}
+
 /// Connexion au service, lancé s'il ne répond pas encore.
 fn connect(start_daemon: impl Fn()) -> Result<Client, String> {
     if let Ok(client) = Client::connect() {
         return Ok(client);
     }
     start_daemon();
-    let deadline = std::time::Instant::now() + CONNECT_TIMEOUT;
+    let deadline = Instant::now() + CONNECT_TIMEOUT;
     loop {
         std::thread::sleep(Duration::from_millis(250));
         match Client::connect() {
             Ok(client) => return Ok(client),
-            Err(e) if std::time::Instant::now() >= deadline => {
+            Err(e) if Instant::now() >= deadline => {
                 return Err(trf("service injoignable : {}", &[&e]));
             }
             Err(_) => {}
@@ -227,5 +259,72 @@ unsafe fn badge_icon(level: u8) -> windows::core::Result<HICON> {
         let _ = DeleteObject(HGDIOBJ(color.0));
         let _ = DeleteObject(HGDIOBJ(mask.0));
         icon
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use momentum_core::device::HeadsetState;
+
+    /// Résultat, nombre d'envois et événements encore à lire.
+    fn submit(snapshot: &Snapshot, events: Vec<Event>) -> (Result<u64, String>, usize, usize) {
+        let (tx, rx) = mpsc::channel();
+        for event in events {
+            tx.send(event).unwrap();
+        }
+        let mut sent = 0;
+        let result = submit_when_ready(snapshot, &rx, Duration::from_millis(20), || {
+            sent += 1;
+            Ok(7)
+        });
+        (result, sent, rx.try_iter().count())
+    }
+
+    fn connected() -> Event {
+        Event::Connected {
+            name: "Essai".into(),
+            headset_id: None,
+            read_only: None,
+            session: 1,
+        }
+    }
+
+    #[test]
+    fn a_scene_waits_for_the_first_state_of_a_new_service() {
+        let starting = Snapshot::default();
+        let state = Event::State(HeadsetState::default());
+        assert_eq!(
+            submit(&starting, vec![Event::Searching, connected(), state]),
+            (Ok(7), 1, 0)
+        );
+        // Rien dans le délai : le service donne lui-même sa raison.
+        assert_eq!(
+            submit(&starting, vec![Event::Searching, connected()]),
+            (Ok(7), 1, 0)
+        );
+        let (result, sent, _) = submit(
+            &starting,
+            vec![Event::Searching, Event::NotFound("casque éteint".into())],
+        );
+        assert!(result.unwrap_err().contains("casque éteint"));
+        assert_eq!(sent, 0);
+    }
+
+    #[test]
+    fn a_running_service_answers_at_once() {
+        for snapshot in [
+            Snapshot {
+                state: Some(HeadsetState::default()),
+                ..Snapshot::default()
+            },
+            // Recherche déjà ratée : son refus n'attend pas un nouvel essai.
+            Snapshot {
+                problem: Some("casque introuvable".into()),
+                ..Snapshot::default()
+            },
+        ] {
+            assert_eq!(submit(&snapshot, vec![Event::Searching]), (Ok(7), 1, 1));
+        }
     }
 }
