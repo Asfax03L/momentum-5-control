@@ -264,7 +264,7 @@ pub fn save(editor: &SceneEditor) -> Result<(String, bool), String> {
         changes = found;
         Ok(Some(text))
     })?;
-    let mut message = "Scènes enregistrées (rien n'a été envoyé au casque).".to_string();
+    let mut message = tr("Scènes enregistrées (rien n'a été envoyé au casque).").to_string();
     let mut hotkeys_changed = false;
     if !changes.is_empty() {
         if let Some(p) = paths::panel_file() {

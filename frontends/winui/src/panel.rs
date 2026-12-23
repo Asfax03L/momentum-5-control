@@ -143,6 +143,7 @@ impl Panel {
             read_only,
         )
         .with_system_battery(self.snapshot.system_battery)
+        .with_service_down(self.service_error.is_some())
     }
 
     fn send(&mut self, command: Command) {
@@ -210,6 +211,8 @@ impl Component for Panel {
                         self.snapshot = Snapshot::default();
                         self.service_error = Some(reason);
                     }
+                    // Seule la fenêtre principale lance le service.
+                    Some(Incoming::Starting) => {}
                     None => {}
                 }
                 let writable = self.view_model().writable;

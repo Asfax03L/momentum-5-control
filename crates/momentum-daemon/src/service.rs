@@ -593,7 +593,7 @@ fn pump_with(
                 if from_runner && !outcome.is_success() {
                     momentum_service::desktop::show_toast(
                         "OpenHeadset Control",
-                        &outcome.describe(),
+                        &outcome.describe_localized(),
                     );
                 }
             }

@@ -675,12 +675,12 @@ pub const VALIDATED_FIRMWARE: &str = "6.21.5";
 /// `None` s'ils sont validés. Un micrologiciel illisible n'est pas validé.
 pub fn write_block(model: &str, firmware: Option<&str>) -> Option<String> {
     if !model.starts_with(VALIDATED_MODEL_PREFIX) {
-        return Some(format!("modèle « {model} » non validé"));
+        return Some(trf("modèle « {} » non validé", &[&model]));
     }
     match firmware {
         Some(VALIDATED_FIRMWARE) => None,
-        Some(other) => Some(format!("micrologiciel {other} non validé")),
-        None => Some("micrologiciel illisible".to_string()),
+        Some(other) => Some(trf("micrologiciel {} non validé", &[&other])),
+        None => Some(tr("micrologiciel illisible").to_string()),
     }
 }
 

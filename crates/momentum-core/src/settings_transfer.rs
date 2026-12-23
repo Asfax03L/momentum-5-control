@@ -225,7 +225,7 @@ pub fn export(dir: &Path, destination: &Path, battery: bool) -> Result<String, T
         })?;
     file.write_all(text.as_bytes())?;
     file.sync_all()?;
-    Ok("Réglages exportés ; le fichier existant n'est jamais écrasé.".into())
+    Ok(tr("Réglages exportés ; le fichier existant n'est jamais écrasé.").into())
 }
 
 #[derive(Debug)]
@@ -252,7 +252,7 @@ impl ImportPlan {
     /// existants ne sont jamais écrasés : les déplacer avant un nouvel import.
     pub fn apply(&self) -> Result<String, TransferError> {
         if self.changes.is_empty() {
-            return Ok("Aucun fichier à modifier.".into());
+            return Ok(tr("Aucun fichier à modifier.").into());
         }
         self.check_current()?;
         fs::create_dir_all(&self.dir)?;
@@ -398,15 +398,16 @@ pub fn prepare_import(
     let text = read(source, MAX_ARCHIVE)?.ok_or_else(|| invalid(tr("sauvegarde introuvable")))?;
     let archive = decode(&text)?;
     let mut changes = Vec::new();
-    let mut lines = vec!["Import des réglages locaux (aucun accès au casque) :".to_string()];
+    let mut lines = vec![tr("Import des réglages locaux (aucun accès au casque) :").to_string()];
     for (name, text) in archive.fichiers {
         if name == BATTERY && !battery {
-            lines.push("batterie.csv : ignoré (option explicite requise)".into());
+            lines.push(tr("batterie.csv : ignoré (option explicite requise)").into());
             continue;
         }
         let Some(after) = text else {
-            lines.push(format!(
-                "{name} : absent de la sauvegarde, conservé sur ce PC"
+            lines.push(trf(
+                "{} : absent de la sauvegarde, conservé sur ce PC",
+                &[&name],
             ));
             continue;
         };
@@ -414,18 +415,18 @@ pub fn prepare_import(
         lines.push(format!(
             "{name} : {}",
             if before.as_ref() == Some(&after) {
-                "identique"
+                tr("identique")
             } else if before.is_some() {
-                "remplacer (sauvegarde .ancien)"
+                tr("remplacer (sauvegarde .ancien)")
             } else {
-                "créer"
+                tr("créer")
             }
         ));
         if name == "raccourcis.txt"
             && !hotkeys::parse_config(&after).0.is_empty()
             && cfg!(target_os = "linux")
         {
-            lines.push("Raccourcis conservés au format Windows ; sous KDE, les configurer dans Paramètres système > Raccourcis. Ils ne sont pas enregistrés automatiquement dans KDE.".into());
+            lines.push(tr("Raccourcis conservés au format Windows ; sous KDE, les configurer dans Paramètres système > Raccourcis. Ils ne sont pas enregistrés automatiquement dans KDE.").into());
         }
         if before.as_ref() != Some(&after) {
             changes.push(Change {
@@ -435,7 +436,7 @@ pub fn prepare_import(
             });
         }
     }
-    lines.push("Les autres fichiers et les réglages du casque restent inchangés. Relancer l'interface après import.".into());
+    lines.push(tr("Les autres fichiers et les réglages du casque restent inchangés. Relancer l'interface après import.").into());
     Ok(ImportPlan {
         dir: dir.to_path_buf(),
         changes,

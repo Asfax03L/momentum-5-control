@@ -40,6 +40,7 @@ pub mod qobject {
         #[qproperty(bool, busy)]
         #[qproperty(QString, title)]
         #[qproperty(QString, connection)]
+        #[qproperty(QString, waiting_title)]
         #[qproperty(QString, waiting)]
         #[qproperty(QString, banner)]
         #[qproperty(bool, banner_warning)]
@@ -591,6 +592,7 @@ pub struct HeadsetRust {
     busy: bool,
     title: QString,
     connection: QString,
+    waiting_title: QString,
     waiting: QString,
     banner: QString,
     banner_warning: bool,
@@ -792,6 +794,7 @@ impl Default for HeadsetRust {
             busy: false,
             title: QString::from(tr("MOMENTUM 5")),
             connection: QString::from(tr("Recherche du casque…")),
+            waiting_title: QString::from(tr("En attente du casque")),
             waiting: QString::default(),
             banner: QString::default(),
             banner_warning: false,
@@ -1535,7 +1538,8 @@ impl qobject::Headset {
             problem.as_deref(),
             read_only.as_deref(),
         )
-        .with_system_battery(s.system_battery);
+        .with_system_battery(s.system_battery)
+        .with_service_down(r.service_error.is_some());
         let can_reconnect = r.service_error.is_none() && !r.requests.busy();
         let st = viewmodel::settings_view(s.state.as_ref(), s.info.as_ref(), v.writable);
         let presets = r.all_presets();
@@ -1630,6 +1634,8 @@ impl qobject::Headset {
         h.as_mut().set_can_reconnect(can_reconnect);
         h.as_mut().set_connected(v.connected);
         h.as_mut().set_writable(v.writable && !guided_active);
+        h.as_mut()
+            .set_waiting_title(QString::from(v.waiting_title.as_str()));
         h.as_mut().set_waiting(QString::from(v.waiting.as_str()));
         let banner = if v.banner.is_empty() && demo::requested() {
             tr("Démonstration : données simulées (aucun casque, aucun service)").to_string()

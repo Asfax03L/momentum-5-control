@@ -148,7 +148,9 @@ pub struct MainView {
     /// Vrai pour un incident ou la lecture seule (affiché en rouge) ; faux
     /// pour une simple information (mode audio).
     pub banner_is_warning: bool,
-    /// Message affiché à la place des pages tant qu'aucun état n'est lu.
+    /// Titre et message affichés à la place des pages tant qu'aucun état
+    /// n'est lu.
+    pub waiting_title: String,
     pub waiting: String,
     pub home: Vec<Row>,
     /// Commandes de la page Accueil.
@@ -373,6 +375,32 @@ impl MainView {
         }
         self
     }
+
+    /// Service arrêté ou muet : le casque n'y est pour rien, donc la consigne
+    /// porte sur le service.
+    pub fn with_service_down(mut self, down: bool) -> Self {
+        if down && !self.connected {
+            self.connection = tr("Service injoignable").to_string();
+            self.waiting_title = self.connection.clone();
+            self.waiting = service_hint().to_string();
+        }
+        self
+    }
+}
+
+/// Que faire quand le service ne répond pas, selon ce qui le lance.
+fn service_hint() -> &'static str {
+    if cfg!(windows) {
+        tr(
+            "L'application relance le service d'elle-même. Si ce message reste, terminer « momentum-daemon » dans le Gestionnaire des tâches ; s'il revient, réinstaller l'application.",
+        )
+    } else if std::env::var_os("FLATPAK_ID").is_some() {
+        tr("Quitter l'application, puis la rouvrir : elle relance le service.")
+    } else {
+        tr(
+            "Rouvrir l'application, ou relancer le service : systemctl --user restart momentum-daemon",
+        )
+    }
 }
 
 /// Construit la vue à partir de l'état connu du casque.
@@ -409,6 +437,7 @@ pub fn main_view(
         battery_text: state.map_or("—".to_string(), |s| format!("{} %", s.battery)),
         banner_is_warning: problem.or(read_only).is_some(),
         banner,
+        waiting_title: tr("En attente du casque").to_string(),
         waiting,
         home: state.map(home_rows).unwrap_or_default(),
         controls: state
@@ -600,7 +629,7 @@ pub fn about_rows(app_version: &str, info: Option<&DeviceInfo>) -> Vec<Row> {
     rows.extend([
         row(
             tr("Application"),
-            trf("momentum-ctl-win {}", &[&app_version]),
+            trf("Momentum 5 Control {}", &[&app_version]),
         ),
         row(
             tr("Statut"),
@@ -1392,6 +1421,19 @@ mod tests {
         assert!(v.home.is_empty());
         let v = main_view(Some("MOMENTUM 5"), None, &[], None, None);
         assert_eq!(v.waiting, "Connexion à « MOMENTUM 5 »…");
+    }
+
+    #[test]
+    fn a_silent_service_is_not_blamed_on_the_headset() {
+        let view = |state: Option<&HeadsetState>| main_view(None, state, &[], None, None);
+        let down = view(None).with_service_down(true);
+        assert_eq!(down.connection, "Service injoignable");
+        assert_eq!(down.waiting_title, "Service injoignable");
+        assert!(down.waiting.contains("service") && !down.waiting.contains("Allumez-le"));
+        // Casque absent, ou état déjà lu : rien ne change.
+        assert_eq!(view(None).with_service_down(false), view(None));
+        let read = state();
+        assert_eq!(view(Some(&read)).with_service_down(true), view(Some(&read)));
     }
 
     #[test]

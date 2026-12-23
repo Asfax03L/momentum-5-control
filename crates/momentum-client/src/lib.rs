@@ -246,13 +246,21 @@ impl Snapshot {
             Event::Info(info) => self.info = Some(info.clone()),
             Event::SystemBattery(percent) => self.system_battery = *percent,
             Event::NotFound(reason) => {
-                self.problem = Some(format!("Casque introuvable : {reason}"));
+                self.problem = Some(trf("Casque introuvable : {}", &[reason]));
             }
             Event::Lost(reason) => {
                 self.forget_headset();
-                self.problem = Some(format!("Connexion perdue : {reason}"));
+                self.problem = Some(trf("Connexion perdue : {}", &[reason]));
             }
-            Event::Refused(reason) => self.problem = Some(format!("Réglage refusé : {reason}")),
+            Event::Refused(reason) => {
+                self.problem = Some(trf("Réglage refusé : {}", &[reason]));
+            }
+            // Casque lu : `problem` ne peut être qu'un ancien refus, démenti
+            // par un réglage relu.
+            Event::Done {
+                outcome: Outcome::Applied,
+                ..
+            } if self.state.is_some() => self.problem = None,
             Event::Exported(_) | Event::SceneApplied(_) | Event::Done { .. } => {}
         }
     }
@@ -513,6 +521,32 @@ mod tests {
         });
         assert_eq!(s.session, 2);
         assert!(s.equalizer.is_none() && s.state.is_none());
+    }
+
+    /// Un ancien refus ne reste pas affiché quand les réglages passent.
+    #[test]
+    fn a_confirmed_setting_clears_an_older_refusal_only() {
+        let done = |outcome| Event::Done {
+            id: 1,
+            outcome,
+            details: None,
+        };
+        let refused = Event::Refused("occupé".into());
+        let connected = crate::demo::Demo::new().snapshot();
+        let after = |start: &Snapshot, events: &[Event]| {
+            let mut s = start.clone();
+            events.iter().for_each(|e| s.apply(e));
+            s.problem.is_some()
+        };
+        assert!(!after(
+            &connected,
+            &[refused.clone(), done(Outcome::Applied)]
+        ));
+        let still_refused = done(Outcome::Refused("occupé".into()));
+        assert!(after(&connected, &[refused, still_refused]));
+        // Casque absent : la panne reste annoncée.
+        let lost = Event::Lost("hors de portée".into());
+        assert!(after(&connected, &[lost, done(Outcome::Applied)]));
     }
 
     /// Reconnexion : l'empreinte arrive avec `Connected`, l'état plus tard.

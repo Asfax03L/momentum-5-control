@@ -147,7 +147,7 @@ fn read_list(items: &[(&str, bool)]) -> String {
 /// Texte du diagnostic, déjà expurgé.
 pub fn build(input: &DiagnosticInput) -> String {
     let mut lines = vec![
-        "Diagnostic momentum-ctl-win (expurgé : ni nom, ni adresse, ni numéro de série, ni profil auditif)".to_string(),
+        "Diagnostic Momentum 5 Control (expurgé : ni nom, ni adresse, ni numéro de série, ni profil auditif)".to_string(),
         format!("Application : {}", input.app_version),
         format!(
             "Système : {}",

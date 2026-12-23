@@ -848,8 +848,8 @@ Value {}
 Combinaison non observée ({}, {})
 Combination not observed ({}, {})
 
-momentum-ctl-win {}
-momentum-ctl-win {}
+Momentum 5 Control {}
+Momentum 5 Control {}
 
 {}, heure inconnue
 {}, time unknown
@@ -2950,3 +2950,99 @@ simulated equalizer not reset to flat
 
 choix du préréglage perdu à la relecture
 chosen preset lost after readback
+
+Connexion perdue : {}
+Connection lost: {}
+
+appliqué et relu
+applied and read back
+
+déjà dans cet état
+already in this state
+
+accepté par le casque
+accepted by the headphones
+
+refusé : {}
+refused: {}
+
+non appliqué : {}
+not applied: {}
+
+annulé sans envoi : {}
+cancelled, nothing sent: {}
+
+résultat inconnu : {}
+unknown result: {}
+
+résultat précoce perdu, relire l'état
+early result lost, read the state again
+
+modèle « {} » non validé
+model “{}” not validated
+
+micrologiciel {} non validé
+firmware {} not validated
+
+micrologiciel illisible
+unreadable firmware version
+
+Scènes enregistrées (rien n'a été envoyé au casque).
+Scenes saved (nothing was sent to the headphones).
+
+Réglages exportés ; le fichier existant n'est jamais écrasé.
+Settings exported; an existing file is never overwritten.
+
+Aucun fichier à modifier.
+No file to change.
+
+Import des réglages locaux (aucun accès au casque) :
+Import of local settings (no access to the headphones):
+
+batterie.csv : ignoré (option explicite requise)
+batterie.csv: skipped (explicit option required)
+
+{} : absent de la sauvegarde, conservé sur ce PC
+{}: not in the backup, kept on this PC
+
+identique
+identical
+
+remplacer (sauvegarde .ancien)
+replace (.ancien backup)
+
+créer
+create
+
+Raccourcis conservés au format Windows ; sous KDE, les configurer dans Paramètres système > Raccourcis. Ils ne sont pas enregistrés automatiquement dans KDE.
+Shortcuts kept in Windows format; on KDE, set them in System Settings > Shortcuts. They are not registered in KDE automatically.
+
+Les autres fichiers et les réglages du casque restent inchangés. Relancer l'interface après import.
+Other files and the headphone settings stay unchanged. Restart the app after importing.
+
+Service injoignable
+Service unreachable
+
+L'application relance le service d'elle-même. Si ce message reste, terminer « momentum-daemon » dans le Gestionnaire des tâches ; s'il revient, réinstaller l'application.
+The app restarts the service by itself. If this message stays, end “momentum-daemon” in Task Manager; if it comes back, reinstall the app.
+
+Quitter l'application, puis la rouvrir : elle relance le service.
+Quit the app, then open it again: it restarts the service.
+
+Rouvrir l'application, ou relancer le service : systemctl --user restart momentum-daemon
+Open the app again, or restart the service: systemctl --user restart momentum-daemon
+
+momentum-daemon.exe manque à côté de l'application : la réinstaller
+momentum-daemon.exe is missing next to the app: reinstall it
+
+lancement du service impossible : {}
+cannot start the service: {}
+
+déconnexion d'un appareil sans confirmation
+device disconnected without confirmation
+
+Multipoint coupé sans confirmation
+Multipoint turned off without confirmation
+
+action confirmée sans effet
+confirmed action had no effect
