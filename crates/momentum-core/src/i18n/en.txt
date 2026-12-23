@@ -3067,3 +3067,15 @@ incomplete restore: see the .ancien files
 
 appareil « {} » introuvable dans la liste (liste changée ?)
 device “{}” not found in the list (has it changed?)
+
+connexion perdue
+connection lost
+
+échange interrompu pendant une scène
+exchange interrupted during a scene
+
+la liste des appareils a changé, réessayer
+the device list has changed, try again
+
+délai dépassé pendant l'export
+timed out during the export

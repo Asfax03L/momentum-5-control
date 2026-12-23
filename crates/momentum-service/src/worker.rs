@@ -287,7 +287,7 @@ pub fn run(commands: Receiver<Job>, notify: impl Fn(WorkerEvent)) {
                         warn!(%reason, "connexion perdue");
                         notify(WorkerEvent::Lost(reason));
                         // Rien de l'ancienne connexion n'est rejoué.
-                        if cancel_pending(&commands, &notify, "connexion perdue") {
+                        if cancel_pending(&commands, &notify, tr("connexion perdue")) {
                             return;
                         }
                     }
@@ -863,7 +863,7 @@ fn run_batch<T: Transport>(
                     finish_all(notify, vec![pending], None);
                     return Err(abort(
                         0,
-                        "échange interrompu pendant une scène".to_string(),
+                        tr("échange interrompu pendant une scène").to_string(),
                         &sent,
                         &mut jobs,
                     ));
@@ -874,7 +874,7 @@ fn run_batch<T: Transport>(
             }
             WorkerCommand::ToggleConnection { device, connect } => {
                 let Some(current) = paired.iter().find(|d| d.same_device(&device)) else {
-                    let reason = "la liste des appareils a changé, réessaie".to_string();
+                    let reason = tr("la liste des appareils a changé, réessayer").to_string();
                     notify(WorkerEvent::Refused(reason.clone()));
                     finish(notify, id, Outcome::Refused(reason), None);
                     continue;
@@ -900,7 +900,7 @@ fn run_batch<T: Transport>(
                 if headset.client().is_desynchronized() {
                     return Err(abort(
                         id,
-                        "délai dépassé pendant l'export".to_string(),
+                        tr("délai dépassé pendant l'export").to_string(),
                         &sent,
                         &mut jobs,
                     ));
