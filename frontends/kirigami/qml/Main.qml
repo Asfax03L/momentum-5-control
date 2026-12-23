@@ -428,6 +428,11 @@ Kirigami.ApplicationWindow {
                     return root.essaiEchec("appareil simulé non connecté par le bouton")
                 }
                 console.info("essai interface : appareil appairé connecté par son bouton")
+                root.pageStack.replace(aboutPage)
+                const version = root.essaiChercher(root.pageStack.currentItem, "apropos-version")
+                if (!version || headset.appVersion() === "" || version.text.indexOf(headset.appVersion()) < 0)
+                    return root.essaiEchec("version de l'application absente d'À propos")
+                console.info("essai interface : version " + headset.appVersion() + " affichée dans À propos")
                 console.info("ESSAI INTERFACE RÉUSSI")
                 Qt.exit(0)
             }
@@ -2502,7 +2507,8 @@ Kirigami.ApplicationWindow {
             Kirigami.FormLayout {
                 QQC2.Label {
                     Kirigami.FormData.label: headset.tr("Application :")
-                    text: headset.tr("OpenHeadset Control (client Kirigami)")
+                    objectName: "apropos-version"
+                    text: headset.tr("OpenHeadset Control (client Kirigami)") + " " + headset.appVersion()
                 }
                 QQC2.Label {
                     Kirigami.FormData.label: headset.tr("Casque :")

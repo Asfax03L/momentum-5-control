@@ -452,6 +452,9 @@ pub mod qobject {
         fn confirm_settings(self: Pin<&mut Headset>);
         #[qinvokable]
         fn cancel_settings(self: Pin<&mut Headset>);
+        /// Version de l'application, pour « À propos ».
+        #[qinvokable]
+        fn app_version(self: &Headset) -> QString;
         /// Diagnostic expurgé à copier dans un rapport.
         #[qinvokable]
         fn diagnostic(self: &Headset) -> QString;
@@ -2539,6 +2542,10 @@ impl qobject::Headset {
         self.as_mut().set_update_enabled(enabled);
         self.as_mut().set_update_text(QString::default());
         self.as_mut().set_update_url(QString::default());
+    }
+
+    fn app_version(&self) -> QString {
+        QString::from(env!("CARGO_PKG_VERSION"))
     }
 
     fn update_check_url(&self) -> QString {
