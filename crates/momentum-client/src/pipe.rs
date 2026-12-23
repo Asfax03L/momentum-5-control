@@ -27,16 +27,18 @@ fn call(request: &Request) -> Result<Reply, ClientError> {
 }
 
 /// Événements suivant `seq`, avec le nouveau numéro ; `pause` précède chaque
-/// essai. Une erreur passagère fait redemander les mêmes événements : le
+/// essai et rend `false` si l'écoute doit s'arrêter. Une erreur passagère fait redemander les mêmes événements : le
 /// service les garde, et les relire est sans effet. `None` : fin de l'écoute
 /// (service disparu, ou événements perdus).
 fn next_events(
     seq: u64,
-    pause: impl Fn(),
+    pause: impl Fn() -> bool,
     mut call: impl FnMut(&Request) -> Result<Reply, ClientError>,
 ) -> Option<(u64, Vec<Event>)> {
     for _ in 0..=POLL_RETRIES {
-        pause();
+        if !pause() {
+            return None;
+        }
         match call(&Request::Events { after: Some(seq) }) {
             Ok(Reply::Events {
                 reset: false,
@@ -102,6 +104,16 @@ impl Client {
     /// si le service disparaît ou si des événements ont été perdus : relire
     /// alors l'état avec [`Client::snapshot`].
     pub fn events(&self) -> Result<impl Iterator<Item = Event> + use<>, ClientError> {
+        self.events_until(|| false)
+    }
+
+    /// Comme [`Self::events`], et s'arrête aussi entre deux relèves dès que
+    /// `stopped` est vrai : une interface fermée n'attend pas l'événement
+    /// suivant pour libérer son fil.
+    pub fn events_until<F: Fn() -> bool>(
+        &self,
+        stopped: F,
+    ) -> Result<impl Iterator<Item = Event> + use<F>, ClientError> {
         let mut seq = match call(&Request::Events { after: None })? {
             Reply::Events { seq, .. } => seq,
             other => return Err(unexpected(other)),
@@ -112,7 +124,11 @@ impl Client {
                 if let Some(event) = pending.pop_front() {
                     return Some(event);
                 }
-                let (last, events) = next_events(seq, || std::thread::sleep(POLL), call)?;
+                let pause = || {
+                    std::thread::sleep(POLL);
+                    !stopped()
+                };
+                let (last, events) = next_events(seq, pause, call)?;
                 seq = last;
                 pending.extend(events);
             }
@@ -130,7 +146,7 @@ mod tests {
         let mut calls = 0;
         let found = next_events(
             4,
-            || {},
+            || true,
             |request| {
                 calls += 1;
                 // Toujours le même numéro : aucun événement sauté.
@@ -164,7 +180,7 @@ mod tests {
             let mut calls = 0;
             let found = next_events(
                 4,
-                || {},
+                || true,
                 |_| {
                     calls += 1;
                     if lost_service {
@@ -179,5 +195,15 @@ mod tests {
             );
             assert_eq!((found, calls), (None, 1));
         }
+    }
+
+    #[test]
+    fn a_stopped_listening_asks_nothing_more() {
+        let found = next_events(
+            4,
+            || false,
+            |_| -> Result<Reply, ClientError> { panic!("requête après l'arrêt") },
+        );
+        assert_eq!(found, None);
     }
 }

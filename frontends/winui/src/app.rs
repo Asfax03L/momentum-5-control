@@ -2,6 +2,8 @@
 
 use momentum_core::home_presentation::{self, Availability, availability, headset_summary};
 use momentum_core::i18n::{tr, trf};
+use std::ops::ControlFlow;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
@@ -422,6 +424,7 @@ struct Root {
     confirm: Option<Confirm>,
     commands: Sender<(Command, u64)>,
     incoming: Arc<Mutex<Receiver<Incoming>>>,
+    _listening: Listening,
     user_presets: Vec<Preset>,
     /// Saisies de la page Égaliseur et résultat de la dernière action.
     new_preset_name: String,
@@ -535,51 +538,100 @@ fn demo_hub() -> &'static DemoHub {
 /// Récepteur des messages du service, partagé avec le fil d'écoute.
 pub(crate) type IncomingRx = Arc<Mutex<Receiver<Incoming>>>;
 
-fn spawn_listener(launch_daemon: bool) -> (Sender<Incoming>, IncomingRx) {
+/// Écoute du service par une fenêtre : sa fin de vie arrête le fil d'écoute
+/// et réveille la tâche qui attend le message suivant.
+pub(crate) struct Listening {
+    stop: Arc<AtomicBool>,
+    wake: Sender<Incoming>,
+}
+
+impl Drop for Listening {
+    fn drop(&mut self) {
+        self.stop.store(true, Ordering::Relaxed);
+        // Un message quelconque : la tâche en attente rend le récepteur.
+        let _ = self.wake.send(Incoming::Error(String::new()));
+    }
+}
+
+fn spawn_listener(launch_daemon: bool) -> (Listening, IncomingRx) {
     let (in_tx, in_rx) = mpsc::channel::<Incoming>();
-    let feedback = in_tx.clone();
+    let listening = Listening {
+        stop: Arc::default(),
+        wake: in_tx.clone(),
+    };
     if demo::requested() {
         if let Ok(mut hub) = demo_hub().lock() {
             let _ = in_tx.send(Incoming::Snapshot(hub.0.snapshot()));
             hub.1.push(in_tx);
         }
-        return (feedback, Arc::new(Mutex::new(in_rx)));
+        return (listening, Arc::new(Mutex::new(in_rx)));
     }
+    let stop = Arc::clone(&listening.stop);
     std::thread::spawn(move || {
-        let mut launched: Option<Instant> = None;
-        loop {
-            match follow_service(&in_tx) {
-                Ok(()) => {}
-                Err(ClientError::NoService)
-                    if launch_daemon && launched.is_none_or(|t| t.elapsed() > DAEMON_RELAUNCH) =>
-                {
-                    launched = Some(Instant::now());
-                    start_daemon();
-                    if in_tx
-                        .send(Incoming::Error(tr("démarrage du service…").into()))
-                        .is_err()
-                    {
-                        return;
-                    }
+        let launch: Option<&dyn Fn()> = if launch_daemon {
+            Some(&start_daemon)
+        } else {
+            None
+        };
+        listen_loop(
+            &in_tx,
+            &stop,
+            launch,
+            |tx| follow_service(tx, &stop),
+            std::thread::sleep,
+        );
+    });
+    (listening, Arc::new(Mutex::new(in_rx)))
+}
+
+/// Suit le service (`follow`) et le recontacte tant que la fenêtre existe ;
+/// `launch` le lance s'il manque. Se termine quand la fenêtre est partie.
+fn listen_loop(
+    tx: &Sender<Incoming>,
+    stop: &AtomicBool,
+    launch: Option<&dyn Fn()>,
+    mut follow: impl FnMut(&Sender<Incoming>) -> Result<ControlFlow<()>, ClientError>,
+    mut pause: impl FnMut(Duration),
+) {
+    let mut launched: Option<Instant> = None;
+    while !stop.load(Ordering::Relaxed) {
+        match follow(tx) {
+            Ok(ControlFlow::Break(())) => return,
+            Ok(ControlFlow::Continue(())) => {}
+            Err(ClientError::NoService)
+                if launch.is_some() && launched.is_none_or(|t| t.elapsed() > DAEMON_RELAUNCH) =>
+            {
+                launched = Some(Instant::now());
+                if let Some(launch) = launch {
+                    launch();
                 }
-                Err(e) => {
-                    if in_tx.send(Incoming::Error(e.to_string())).is_err() {
-                        return;
-                    }
+                if tx
+                    .send(Incoming::Error(tr("démarrage du service…").into()))
+                    .is_err()
+                {
+                    return;
                 }
             }
-            std::thread::sleep(RETRY);
+            Err(e) => {
+                if tx.send(Incoming::Error(e.to_string())).is_err() {
+                    return;
+                }
+            }
         }
-    });
-    (feedback, Arc::new(Mutex::new(in_rx)))
+        pause(RETRY);
+    }
 }
 
 /// Écoute du service et fil d'envoi des demandes, reliés : le numéro de
 /// chaque demande (ou son refus immédiat) revient par le même récepteur que
 /// les événements. Une demande porte la connexion vue par l'interface.
-pub(crate) fn spawn_service(launch_daemon: bool) -> (IncomingRx, Sender<(Command, u64)>) {
-    let (feedback, incoming) = spawn_listener(launch_daemon);
-    (incoming, spawn_sender(feedback))
+/// L'écoute dure autant que [`Listening`], à garder avec la fenêtre.
+pub(crate) fn spawn_service(
+    launch_daemon: bool,
+) -> (Listening, IncomingRx, Sender<(Command, u64)>) {
+    let (listening, incoming) = spawn_listener(launch_daemon);
+    let commands = spawn_sender(listening.wake.clone());
+    (listening, incoming, commands)
 }
 
 /// Fil d'envoi des demandes au service.
@@ -590,9 +642,8 @@ fn spawn_sender(feedback: Sender<Incoming>) -> Sender<(Command, u64)> {
             let mut last_id = 0;
             for (command, _) in rx {
                 last_id += 1;
-                if feedback.send(Incoming::Submitted(last_id)).is_err() {
-                    return;
-                }
+                // Fenêtre déjà fermée : ses dernières demandes partent quand même.
+                let _ = feedback.send(Incoming::Submitted(last_id));
                 // Délai d'un vrai casque : l'interface montre son envoi.
                 std::thread::sleep(Duration::from_millis(450));
                 if let Ok(mut hub) = demo_hub().lock() {
@@ -621,33 +672,54 @@ fn spawn_sender(feedback: Sender<Incoming>) -> Sender<(Command, u64)> {
         return tx;
     }
     std::thread::spawn(move || {
-        for (command, session) in rx {
-            let reply = match Client.submit(&command, session) {
-                Ok(id) => Incoming::Submitted(id),
-                Err(e) => Incoming::Rejected(e.to_string()),
-            };
-            if feedback.send(reply).is_err() {
-                return;
-            }
-        }
+        send_all(rx, &feedback, |command, session| {
+            Client.submit(command, session)
+        });
     });
     tx
 }
 
-/// Lit l'état du service puis relaie ses événements jusqu'à une erreur.
-fn follow_service(tx: &Sender<Incoming>) -> Result<(), ClientError> {
-    let client = Client::connect()?;
-    let events = client.events()?;
-    let snapshot = client.snapshot()?;
-    if tx.send(Incoming::Snapshot(snapshot)).is_err() {
-        return Ok(());
+/// Envoie chaque demande de la file, même celles qui restent quand la
+/// fenêtre vient de se fermer.
+fn send_all(
+    requests: Receiver<(Command, u64)>,
+    feedback: &Sender<Incoming>,
+    submit: impl Fn(&Command, u64) -> Result<u64, ClientError>,
+) {
+    for (command, session) in requests {
+        let reply = match submit(&command, session) {
+            Ok(id) => Incoming::Submitted(id),
+            Err(e) => Incoming::Rejected(e.to_string()),
+        };
+        let _ = feedback.send(reply);
     }
-    for event in events {
-        if tx.send(Incoming::Event(event)).is_err() {
-            break;
+}
+
+/// Lit l'état du service puis relaie ses événements jusqu'à une erreur
+/// (`Continue`) ou la fermeture de la fenêtre (`Break`).
+fn follow_service(
+    tx: &Sender<Incoming>,
+    stop: &Arc<AtomicBool>,
+) -> Result<ControlFlow<()>, ClientError> {
+    let client = Client::connect()?;
+    let stop = Arc::clone(stop);
+    let events = client.events_until(move || stop.load(Ordering::Relaxed))?;
+    let snapshot = client.snapshot()?;
+    Ok(relay(tx, snapshot, events))
+}
+
+fn relay(
+    tx: &Sender<Incoming>,
+    snapshot: Snapshot,
+    events: impl Iterator<Item = Event>,
+) -> ControlFlow<()> {
+    let messages = std::iter::once(Incoming::Snapshot(snapshot)).chain(events.map(Incoming::Event));
+    for message in messages {
+        if tx.send(message).is_err() {
+            return ControlFlow::Break(());
         }
     }
-    Ok(())
+    ControlFlow::Continue(())
 }
 
 impl Root {
@@ -1216,7 +1288,7 @@ impl Component for Root {
     type Message = Msg;
 
     fn create(_input: &(), context: &ComponentContext<Self>) -> Self {
-        let (in_rx, tx) = spawn_service(true);
+        let (listening, in_rx, tx) = spawn_service(true);
 
         // `--page son` : page ouverte au lancement (accueil par défaut).
         let page = std::env::args()
@@ -1272,6 +1344,7 @@ impl Component for Root {
             confirm: None,
             commands: tx,
             incoming: in_rx,
+            _listening: listening,
             user_presets: paths::load_user_presets(),
             new_preset_name: String::new(),
             gains_text: String::new(),
@@ -4504,5 +4577,68 @@ mod tests {
             details: None,
         }));
         assert!(!requests.busy());
+    }
+
+    #[test]
+    fn a_closed_window_ends_its_listening() {
+        // Récepteur détruit : le relais le dit, et la boucle s'arrête.
+        let (tx, rx) = mpsc::channel();
+        drop(rx);
+        let mut pauses = 0;
+        listen_loop(
+            &tx,
+            &AtomicBool::new(false),
+            None,
+            |tx| Ok(relay(tx, Snapshot::default(), std::iter::empty())),
+            |_| {
+                pauses += 1;
+                assert!(pauses < 5, "écoute sans fin");
+            },
+        );
+        assert_eq!(pauses, 0);
+    }
+
+    #[test]
+    fn closing_a_window_stops_a_silent_listening() {
+        // Aucun événement : la fermeture réveille la tâche en attente et
+        // termine le fil d'écoute.
+        let (tx, rx) = mpsc::channel();
+        let listening = Listening {
+            stop: Arc::default(),
+            wake: tx.clone(),
+        };
+        let stop = Arc::clone(&listening.stop);
+        drop(listening);
+        assert!(rx.try_recv().is_ok());
+        let mut pauses = 0;
+        listen_loop(
+            &tx,
+            &stop,
+            None,
+            |_| Ok(ControlFlow::Continue(())),
+            |_| {
+                pauses += 1;
+                assert!(pauses < 5, "écoute sans fin");
+            },
+        );
+    }
+
+    #[test]
+    fn requests_left_by_a_closed_window_are_all_sent() {
+        let (tx, rx) = mpsc::channel();
+        let (feedback, answers) = mpsc::channel();
+        drop(answers);
+        tx.send((Command::SetAntiWind(true), 1)).unwrap();
+        tx.send((Command::SetLevel(80), 1)).unwrap();
+        drop(tx);
+        let sent = std::cell::RefCell::new(Vec::new());
+        send_all(rx, &feedback, |command, _| {
+            sent.borrow_mut().push(command.clone());
+            Ok(1)
+        });
+        assert_eq!(
+            sent.into_inner(),
+            [Command::SetAntiWind(true), Command::SetLevel(80)]
+        );
     }
 }

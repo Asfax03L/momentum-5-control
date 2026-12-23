@@ -18,7 +18,7 @@ use momentum_core::quick_panel::PanelPrefs;
 use momentum_core::{hotkeys, paths, viewmodel};
 use windows_reactor::*;
 
-use crate::app::{Incoming, Requests, spawn_service};
+use crate::app::{Incoming, Listening, Requests, spawn_service};
 use crate::desktop;
 
 const SETTLE: Duration = Duration::from_millis(350);
@@ -47,6 +47,8 @@ pub struct Panel {
     busy: bool,
     requests: Requests,
     incoming: Arc<Mutex<Receiver<Incoming>>>,
+    /// Le panneau fermé, plus rien n'interroge le service pour lui.
+    _listening: Listening,
     commands: Sender<(Command, u64)>,
     pending_level: Option<u8>,
     edits: u64,
@@ -107,13 +109,14 @@ impl Component for Panel {
     type Message = PanelMsg;
 
     fn create(_input: &(), context: &ComponentContext<Self>) -> Self {
-        let (incoming, commands) = spawn_service(false);
+        let (listening, incoming, commands) = spawn_service(false);
         let panel = Self {
             snapshot: Snapshot::default(),
             service_error: None,
             busy: false,
             requests: Requests::default(),
             incoming,
+            _listening: listening,
             commands,
             pending_level: None,
             edits: 0,
