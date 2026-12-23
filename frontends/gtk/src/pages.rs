@@ -28,6 +28,7 @@ use momentum_core::preset_choice::PresetChoice;
 use momentum_core::presets::{self, AbCompare, Preset};
 use momentum_core::quick_panel::PanelPrefs;
 use momentum_core::settings_transfer::{self, ImportPlan};
+use momentum_core::ui::band_label;
 use momentum_core::viewmodel::{self, AUDIO_MODES, AUTO_OFF_LABELS, PROMPT_MODES, SIDETONE_LABELS};
 
 use crate::pipewire;
@@ -340,6 +341,23 @@ pub struct Extras {
     updating: RefCell<Rc<Cell<bool>>>,
 }
 
+/// Demande confirmation, puis agit ; fermer la boîte ou annuler ne fait rien.
+fn confirm(
+    parent: &impl IsA<gtk::Widget>,
+    heading: &str,
+    body: &str,
+    action: &str,
+    confirmed: impl Fn() + 'static,
+) {
+    let dialog = adw::AlertDialog::new(Some(heading), Some(body));
+    dialog.add_responses(&[("annuler", tr("Annuler")), ("confirmer", action)]);
+    dialog.set_response_appearance("confirmer", adw::ResponseAppearance::Destructive);
+    dialog.set_default_response(Some("annuler"));
+    dialog.set_close_response("annuler");
+    dialog.connect_response(Some("confirmer"), move |_, _| confirmed());
+    dialog.present(Some(parent));
+}
+
 fn group(title: &str) -> adw::PreferencesGroup {
     adw::PreferencesGroup::builder().title(title).build()
 }
@@ -564,6 +582,8 @@ impl Extras {
         prompt_volume.set_hexpand(true);
         prompt_volume.set_width_request(200);
         prompt_volume.set_draw_value(true);
+        prompt_volume
+            .update_property(&[gtk::accessible::Property::Label(tr("Volume des invites"))]);
         let volume_row = adw::ActionRow::builder()
             .title(tr("Volume des invites"))
             .build();
@@ -903,13 +923,45 @@ impl Extras {
         };
         switch(&self.head_tracking, Command::SetHeadTracking);
         switch(&self.touch, Command::SetTouchControls);
-        switch(&self.multipoint, Command::SetMultipoint);
         switch(&self.bass, Command::SetBassBoost);
         switch(&self.smart_pause, Command::SetSmartPause);
         switch(&self.auto_answer, Command::SetAutoAnswer);
         switch(&self.comfort, Command::SetComfortCall);
         switch(&self.transparency_pause, Command::SetTransparencyPause);
         switch(&self.protection, Command::SetBatteryProtection);
+        {
+            let send = send.clone();
+            let updating = updating.clone();
+            self.multipoint.connect_active_notify(move |row| {
+                if updating.get() {
+                    return;
+                }
+                if row.is_active() {
+                    send(Command::SetMultipoint(true));
+                    return;
+                }
+                // L'interrupteur garde la valeur du casque jusqu'à sa
+                // relecture. Après ce signal seulement : le remettre ici
+                // ferait repartir le basculement en cours.
+                let shown = row.clone();
+                let updating = updating.clone();
+                glib::idle_add_local_once(move || {
+                    let before = updating.replace(true);
+                    shown.set_active(true);
+                    updating.set(before);
+                });
+                let send = send.clone();
+                confirm(
+                    row,
+                    tr("Couper le Multipoint ?"),
+                    tr("Sans Multipoint, le casque ne garde qu'un appareil : l'autre est déconnecté."),
+                    tr("Couper le Multipoint"),
+                    move || {
+                        send(Command::SetMultipoint(false));
+                    },
+                );
+            });
+        }
 
         let combo = |row: &adw::ComboRow, make: Rc<dyn Fn(usize) -> Option<Command>>| {
             let send = send.clone();
@@ -1072,6 +1124,16 @@ impl Extras {
         if let Some(button) = button {
             button.emit_clicked();
         }
+    }
+
+    /// Essai de l'interface : coupe le Multipoint comme par un clic.
+    pub fn switch_multipoint_off(&self) {
+        self.multipoint.set_active(false);
+    }
+
+    /// Essai de l'interface : Multipoint tel qu'affiché.
+    pub fn multipoint_shown(&self) -> bool {
+        self.multipoint.is_active()
     }
 
     /// Essai de l'interface : règle une bande, en dB, comme avec la souris.
@@ -1938,16 +2000,11 @@ impl Extras {
             let send = send.clone();
             let notify = notify.clone();
             button.connect_clicked(move |button| {
-                let dialog = adw::AlertDialog::new(Some(heading), Some(body));
-                dialog.add_responses(&[("annuler", tr("Annuler")), ("effacer", tr("Effacer"))]);
-                dialog.set_response_appearance("effacer", adw::ResponseAppearance::Destructive);
-                dialog.set_default_response(Some("annuler"));
-                dialog.set_close_response("annuler");
                 let this = this.clone();
                 let send = send.clone();
                 let notify = notify.clone();
                 let command = command.clone();
-                dialog.connect_response(Some("effacer"), move |_, _| {
+                confirm(button, heading, body, tr("Effacer"), move || {
                     send(command.clone());
                     notify(done.to_string());
                     let this = this.clone();
@@ -1958,7 +2015,6 @@ impl Extras {
                         },
                     );
                 });
-                dialog.present(Some(button));
             });
         }
         {
@@ -2271,9 +2327,12 @@ impl Extras {
             scale.set_hexpand(true);
             scale.set_width_request(220);
             scale.set_draw_value(true);
-            let row = adw::ActionRow::builder()
-                .title(trf("Bande {}", &[&(usize::from(band) + 1)]))
-                .build();
+            let label = band_label(usize::from(band), count);
+            scale.update_property(&[gtk::accessible::Property::Label(&trf(
+                "Bande {}",
+                &[&label],
+            ))]);
+            let row = adw::ActionRow::builder().title(label).build();
             row.add_suffix(&scale);
             self.band_group.add(&row);
             let edited = edited.clone();
@@ -2313,18 +2372,35 @@ impl Extras {
             let send = send.clone();
             let name = line.name.clone();
             let connect = line.connect;
-            let device = s
-                .connections
-                .get(index)
-                .map(|c| c.id.clone())
-                .filter(|id| !id.is_empty());
-            button.connect_clicked(move |_| {
-                send(Command::ToggleConnection {
-                    index,
-                    name: name.clone(),
-                    connect,
-                    device: device.clone(),
-                });
+            let command = Command::ToggleConnection {
+                index,
+                name: name.clone(),
+                connect,
+                device: s
+                    .connections
+                    .get(index)
+                    .map(|c| c.id.clone())
+                    .filter(|id| !id.is_empty()),
+            };
+            button.connect_clicked(move |button| {
+                if connect {
+                    send(command.clone());
+                    return;
+                }
+                let send = send.clone();
+                let command = command.clone();
+                confirm(
+                    button,
+                    tr("Déconnecter cet appareil ?"),
+                    &trf(
+                        "Le casque coupe sa liaison avec « {} ». Il reste appairé : « Connecter » la rétablit.",
+                        &[&name],
+                    ),
+                    tr("Déconnecter"),
+                    move || {
+                        send(command.clone());
+                    },
+                );
             });
             row.add_suffix(&button);
             self.devices.append(&row);
