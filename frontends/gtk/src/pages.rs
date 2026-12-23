@@ -963,7 +963,7 @@ impl Extras {
         }
         self.connect_presets(send, notify);
         self.connect_files(send, notify);
-        self.connect_scene_capture(notify);
+        self.connect_scene_saves(send, notify);
         self.connect_about(notify, updating);
         self.connect_application(notify);
         self.connect_panel(notify);
@@ -1060,6 +1060,22 @@ impl Extras {
         if let Some(scale) = scale {
             scale.set_value(db);
         }
+    }
+
+    /// Essai de l'interface : capture une scène puis la supprime dans
+    /// l'éditeur ; vrai si les deux listes de la page suivent à chaque fois.
+    pub fn scene_lists_follow_saves(&self) -> bool {
+        const NAME: &str = "Essai interface";
+        let counts = || {
+            let rows = (0..).map_while(|i| self.scenes.row_at_index(i)).count();
+            (rows, self.panel_scene_rows.borrow().len())
+        };
+        let (rows, panel_rows) = counts();
+        self.scene_capture.set_text(NAME);
+        self.scene_capture.emit_by_name::<()>("apply", &[]);
+        let added = counts() == (rows + 1, panel_rows + 1);
+        self.scene_panel.delete_scene(NAME);
+        added && counts() == (rows, panel_rows)
     }
 
     /// Recopie l'assistant EQ dans ses contrôles.
@@ -1246,8 +1262,32 @@ impl Extras {
         }
     }
 
-    fn connect_scene_capture(self: &Rc<Self>, notify: &Notify) {
+    /// Scènes enregistrées depuis cette page (capture ou éditeur) : la liste,
+    /// le contenu du panneau et le panneau rapide suivent aussitôt.
+    fn scenes_changed(self: &Rc<Self>, send: &Send, notify: &Notify) {
+        self.reload_scenes(send);
+        // Un renommage ou une suppression a pu changer `panneau.txt`.
+        self.reload_panel(notify);
+        let changed = self.panel_changed.borrow().clone();
+        if let Some(changed) = changed {
+            changed();
+        }
+    }
+
+    fn connect_scene_saves(self: &Rc<Self>, send: &Send, notify: &Notify) {
+        {
+            // Référence faible : `Extras` possède déjà l'éditeur.
+            let this = Rc::downgrade(self);
+            let send = send.clone();
+            let notify = notify.clone();
+            self.scene_panel.on_saved(Rc::new(move || {
+                if let Some(this) = this.upgrade() {
+                    this.scenes_changed(&send, &notify);
+                }
+            }));
+        }
         let this = self.clone();
+        let send = send.clone();
         let notify = notify.clone();
         self.scene_capture.connect_apply(move |row| {
             let snapshot = this.snapshot.borrow().clone();
@@ -1276,6 +1316,7 @@ impl Extras {
                     if !this.scene_panel.dirty() {
                         this.scene_panel.reload(None);
                     }
+                    this.scenes_changed(&send, &notify);
                     notify(trf(
                         "Scène « {} » enregistrée (rien n'a été envoyé au casque).",
                         &[&scene.name],

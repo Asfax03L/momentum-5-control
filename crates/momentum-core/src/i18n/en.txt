@@ -2935,3 +2935,6 @@ simulated device not connected by its button
 
 bandes réglées de suite non relues
 bands set in quick succession not read back
+
+listes de scènes non mises à jour
+scene lists not updated

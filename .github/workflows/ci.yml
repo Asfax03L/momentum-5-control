@@ -248,13 +248,15 @@ jobs:
           sleep 1
           for langue in fr en; do
             set +e
-            OPENHEADSET_LANG=$langue GDK_BACKEND=broadway BROADWAY_DISPLAY=:5 timeout 60 dbus-run-session -- \
+            XDG_DATA_HOME=$(mktemp -d) OPENHEADSET_LANG=$langue GDK_BACKEND=broadway BROADWAY_DISPLAY=:5 timeout 60 dbus-run-session -- \
               target/debug/momentum-gtk --demo --essai-interface > "essai-interface-$langue.log" 2>&1
             code=$?
             set -e
             cat "essai-interface-$langue.log"
             test "$code" -eq 0
             grep -q "ESSAI INTERFACE RÉUSSI" "essai-interface-$langue.log"
+            # Seulement avec un dossier de données temporaire.
+            grep -q "listes de scènes à jour" "essai-interface-$langue.log"
           done
       # Assistant de premier lancement, dans les deux langues : chaque étape
       # a un titre et un texte, « Terminer » le ferme.

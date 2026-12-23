@@ -1036,6 +1036,13 @@ fn follow_service(
     ))
 }
 
+/// Données dans le dossier temporaire du système, jamais celles de
+/// l'utilisateur : l'essai de l'interface peut alors écrire scènes et
+/// préréglages.
+fn temporary_data() -> bool {
+    momentum_core::paths::data_dir().is_some_and(|dir| dir.starts_with(std::env::temp_dir()))
+}
+
 /// Gains saisis par l'essai de l'interface, et leur valeur en dixièmes de dB.
 const GAINS_TEXT: &str = "1 ; -0,5 ; 0 ; 0 ; 0 ; 0 ; 0 ; -1";
 const GAINS_WANTED: [i8; 8] = [10, -5, 0, 0, 0, 0, 0, -10];
@@ -1227,6 +1234,15 @@ fn self_test(
                     .is_some_and(|eq| eq.gains.starts_with(&[30, -20]));
                 if read {
                     eprintln!("essai interface : deux bandes réglées de suite relues");
+                    // Scènes : essai qui écrit, dans un dossier temporaire
+                    // seulement (`XDG_DATA_HOME` de la CI).
+                    if temporary_data() {
+                        widgets.extras.stack.set_visible_child_name("scenes");
+                        if !widgets.extras.scene_lists_follow_saves() {
+                            return fail(tr("listes de scènes non mises à jour"));
+                        }
+                        eprintln!("essai interface : listes de scènes à jour sans changer de page");
+                    }
                     eprintln!("ESSAI INTERFACE RÉUSSI");
                     app.quit();
                     return glib::ControlFlow::Break;
