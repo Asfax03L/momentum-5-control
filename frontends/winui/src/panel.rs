@@ -212,13 +212,12 @@ impl Component for Panel {
                 }
             }
             PanelMsg::Scene(name) => self.send(Command::ApplyScene(name)),
-            PanelMsg::Media(action) => {
-                // Hors du thread de l'interface : la réponse du système peut tarder.
-                context.spawn_background(move |_| {
-                    let result = media::send(action);
-                    PanelMsg::MediaDone(result.err())
-                });
-            }
+            PanelMsg::Media(action) => match media::prepare(action) {
+                Ok(work) => {
+                    context.spawn_background(move |_| PanelMsg::MediaDone(work().err()));
+                }
+                Err(reason) => self.media_problem = Some(reason),
+            },
             PanelMsg::MediaDone(problem) => self.media_problem = problem,
             PanelMsg::OpenWindow => {
                 desktop::show();

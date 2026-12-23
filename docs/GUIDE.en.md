@@ -112,7 +112,7 @@ curve active. [Workflow, recovery and limits (French)](historique/LOT3-ASSISTANT
   play or pause, next track).
 - **Right click**: full menu (modes, scenes, equalizer, PC media players
   and **sleep timer**, Quit). The timer (15 min to 2 h) pauses every media
-  player on the PC when it ends; it does not touch the headphones. On
+  player on the PC when it ends. You can cancel until the timer starts the pause operation. Cancellation cannot undo a pause already in progress. The timer leaves the headphones unchanged. On
   Windows these are the players shown in the volume flyout; on Linux, those
   that publish MPRIS. From the command line:
   `ctl media lecture|suivant|precedent|pause` and `ctl minuterie 30`.
@@ -148,7 +148,7 @@ An accessibility problem is a bug: please report it (section 8).
 
 Settings > backup: export scenes, presets, shortcuts, panel and appearance
 to a JSON file, then review it before importing it on another PC. The
-battery history is only included on request. No hearing profile and no
+battery history is only included on request. The backup includes scene rules with the network and program names you entered. Review these before sharing the file. No hearing profile and no
 device identifier is exported.
 
 ## 8. Report a problem
@@ -211,7 +211,7 @@ It holds `scenes.txt`, `prereglages.txt`, `raccourcis.txt`, `panneau.txt`,
   (`steam.exe`, `firefox`) or when the PC joins a network (Wi-Fi or network
   profile name). Except for the connection trigger, the headphones must
   already be connected. The service checks programs and networks every 20
-  seconds and neither keeps nor logs their names; a program already open
+  seconds. Between checks, it keeps only configured names and their matches in memory, without logging them. A program already open
   or a network already joined when the service starts triggers nothing. In
   the Flatpak only programs inside the sandbox are visible, so the program
   trigger does not work there. One scene per trigger; only validated

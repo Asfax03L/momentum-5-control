@@ -106,6 +106,8 @@ Avec `--json`, `man`, `completions`, l'aide et la version sont encapsulés
 dans un objet `version`, `type`, `contenu`. Pour installer directement un
 script de complétion ou un manuel, utiliser les commandes sans `--json`.
 
+Avec `ctl --device NOM`, le nom partiel doit désigner un seul casque en connexion directe. Le service vérifie le nom et la session du casque courant, y compris pour les essais et la capture de scène. Un filtre vide ou incompatible est refusé sans repli direct. La reconnexion système et le codec ne prennent pas ce filtre en charge.
+
 ### Suite d'essais sur le casque
 
 Avant chaque publication, `ctl essais` rejoue les essais faits à la main :
@@ -114,7 +116,7 @@ Smart Pause, réponse automatique, appels confortables, pause en
 transparence, extinction,
 invites, volume des invites, Speech Clarity), une autre valeur est écrite
 et relue, puis la valeur d'origine est remise et relue. La première
-anomalie arrête la suite, après une tentative de remise. Jamais : nom,
+anomalie arrête la suite. Une réponse incertaine ou un changement de connexion interdit tout nouvel envoi. Vérifiez alors la valeur d’origine. Jamais : nom,
 multipoint, connexions, profil personnalisé, langue, priorité du mode
 audio. Service requis.
 

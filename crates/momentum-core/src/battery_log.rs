@@ -443,13 +443,32 @@ pub fn usage(log: &BatteryLog, journal: &crate::journal::Journal, since: u64) ->
     let mut totals: std::collections::BTreeMap<crate::journal::NoiseKind, u64> =
         std::collections::BTreeMap::new();
     let mut connected = 0;
-    for segment in log.segments(since) {
+    use crate::journal::Event;
+    for segment in log.segments(0) {
         for pair in segment.windows(2) {
-            let (t0, t1) = (pair[0].0, pair[1].0);
-            let span = t1.saturating_sub(t0);
-            connected += span;
-            if let Some(mode) = journal.noise_at(t0) {
-                *totals.entry(mode).or_default() += span;
+            let (mut start, end) = (pair[0].0.max(since), pair[1].0);
+            if start >= end {
+                continue;
+            }
+            connected += end - start;
+            let mut mode = journal.noise_at(start);
+            for entry in journal.entries() {
+                if entry.time <= pair[0].0.max(since) || entry.time >= end {
+                    continue;
+                }
+                let next = match entry.event {
+                    Event::Noise(k) => Some(k),
+                    Event::Lost => None,
+                    _ => continue,
+                };
+                if let Some(k) = mode {
+                    *totals.entry(k).or_default() += entry.time.saturating_sub(start);
+                }
+                mode = next;
+                start = start.max(entry.time);
+            }
+            if let Some(k) = mode {
+                *totals.entry(k).or_default() += end - start;
             }
         }
     }
@@ -481,7 +500,7 @@ pub fn usage_lines(log: &BatteryLog, journal: &crate::journal::Journal, now: u64
     for (mode, seconds) in &month.by_mode {
         let percent = (*seconds as f32 * 100.0 / known as f32).round();
         lines.push(trf(
-            "{} : {} % du temps ({} h)",
+            "{} : {} % du temps où le mode est connu ({} h)",
             &[&mode.label(), &percent, &decimal(*seconds as f32 / 3600.0)],
         ));
     }
@@ -491,6 +510,45 @@ pub fn usage_lines(log: &BatteryLog, journal: &crate::journal::Journal, now: u64
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn audit_usage_splits_intervals_at_mode_and_window() {
+        use crate::journal::{Event, Journal, NoiseKind};
+        let mut log = BatteryLog::default();
+        log.record(1000, 80);
+        log.record(1900, 79);
+        let mut journal = Journal::default();
+        journal.record(1000, Event::Noise(NoiseKind::Adaptive));
+        journal.record(1300, Event::Noise(NoiseKind::Custom));
+        let result = usage(&log, &journal, 0);
+        assert!(result.by_mode.contains(&(NoiseKind::Adaptive, 300)));
+        assert!(result.by_mode.contains(&(NoiseKind::Custom, 600)));
+        assert_eq!(usage(&log, &journal, 1300).connected, 600);
+        assert_eq!(usage(&log, &journal, 1900).connected, 0);
+    }
+
+    #[test]
+    fn mode_shares_exclude_unknown_time_and_split_multiple_changes() {
+        use crate::journal::{Event, Journal, NoiseKind};
+        let mut log = BatteryLog::default();
+        log.record(1000, 80);
+        log.record(1900, 79);
+        let mut journal = Journal::default();
+        assert_eq!(usage_lines(&log, &journal, 1900).len(), 1);
+        for (t, mode) in [
+            (1100, NoiseKind::Off),
+            (1200, NoiseKind::Adaptive),
+            (1600, NoiseKind::Off),
+        ] {
+            journal.record(t, Event::Noise(mode));
+        }
+        let measured = usage(&log, &journal, 0);
+        assert_eq!(measured.connected, 900);
+        assert_eq!(measured.by_mode.iter().map(|(_, s)| s).sum::<u64>(), 800);
+        let lines = usage_lines(&log, &journal, 1900);
+        assert_eq!(lines.iter().filter(|l| l.contains("50 %")).count(), 2);
+        assert_eq!(usage(&log, &journal, 1200).connected, 700);
+    }
 
     #[test]
     fn usage_counts_connected_time_and_noise_share() {

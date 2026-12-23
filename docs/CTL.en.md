@@ -58,7 +58,9 @@ With `--json`, `man`, `completions`, help and version output are wrapped in `ver
 
 ### Headset test suite
 
-Before a release, `ctl essais` repeats qualified checks for level, wind reduction, EQ band 1, bass boost, touch, Smart Pause, auto-answer, comfort calls, pause in transparency, auto-off, prompts, prompt volume and Speech Clarity. It writes and reads another value, then restores and reads the original value. The first anomaly stops the run after a restoration attempt. This suite excludes name, Multipoint, connections, personalized audio profile, prompt language, and audio-mode priority. It requires the service.
+With `ctl --device NAME`, a partial name must identify just one headset in direct mode. Service mode checks the current headset name and session, including tests and scene capture. Empty or mismatched filters fail without direct fallback. System reconnection and codec commands do not support this filter.
+
+Before a release, `ctl essais` repeats qualified checks for level, wind reduction, EQ band 1, bass boost, touch, Smart Pause, auto-answer, comfort calls, pause in transparency, auto-off, prompts, prompt volume and Speech Clarity. It writes and reads another value, then restores and reads the original value. The first anomaly stops the run. An uncertain reply or a session change prevents further writes. Check the original value manually. This suite excludes name, Multipoint, connections, personalized audio profile, prompt language, and audio-mode priority. It requires the service.
 
 ```bash
 ctl essais --simulation

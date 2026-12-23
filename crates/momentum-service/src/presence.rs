@@ -9,9 +9,16 @@
 //!   connexions actives de NetworkManager (bus système). Dans le Flatpak,
 //!   seuls les processus du bac à sable sont visibles.
 
+#[derive(Debug)]
+pub enum ObservationError {
+    Unavailable,
+    Partial,
+}
+pub type Observation = Result<Vec<String>, ObservationError>;
+
 /// Noms des programmes en cours (`firefox.exe`, `firefox`…), sans doublon.
 #[cfg(windows)]
-pub fn running_programs() -> Vec<String> {
+pub fn running_programs() -> Observation {
     use windows::Win32::Foundation::CloseHandle;
     use windows::Win32::System::Diagnostics::ToolHelp::{
         CreateToolhelp32Snapshot, PROCESSENTRY32W, Process32FirstW, Process32NextW,
@@ -22,37 +29,43 @@ pub fn running_programs() -> Vec<String> {
     // structure est initialisée avec sa taille, comme l'exige l'API.
     unsafe {
         let Ok(snapshot) = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) else {
-            return list;
+            return Err(ObservationError::Unavailable);
         };
         let mut entry = PROCESSENTRY32W {
             dwSize: std::mem::size_of::<PROCESSENTRY32W>() as u32,
             ..Default::default()
         };
-        let mut ok = Process32FirstW(snapshot, &mut entry).is_ok();
-        while ok {
+        let mut status = Process32FirstW(snapshot, &mut entry);
+        while status.is_ok() {
             let len = entry
                 .szExeFile
                 .iter()
                 .position(|&c| c == 0)
                 .unwrap_or(entry.szExeFile.len());
             list.push(String::from_utf16_lossy(&entry.szExeFile[..len]));
-            ok = Process32NextW(snapshot, &mut entry).is_ok();
+            status = Process32NextW(snapshot, &mut entry);
         }
         let _ = CloseHandle(snapshot);
+        if status.is_err_and(|e| {
+            e.code() != windows::Win32::Foundation::ERROR_NO_MORE_FILES.to_hresult()
+        }) {
+            return Err(ObservationError::Partial);
+        }
     }
     list.sort_unstable();
     list.dedup();
-    list
+    Ok(list)
 }
 
 /// Noms des programmes en cours (`firefox`…), sans doublon.
 #[cfg(target_os = "linux")]
-pub fn running_programs() -> Vec<String> {
+pub fn running_programs() -> Observation {
     let mut list = Vec::new();
     let Ok(dir) = std::fs::read_dir("/proc") else {
-        return list;
+        return Err(ObservationError::Unavailable);
     };
-    for entry in dir.flatten() {
+    for entry in dir {
+        let entry = entry.map_err(|_| ObservationError::Partial)?;
         let path = entry.path();
         let is_pid = path
             .file_name()
@@ -75,16 +88,18 @@ pub fn running_programs() -> Vec<String> {
         });
         if let Some(name) = name.filter(|n| !n.is_empty()) {
             list.push(name);
+        } else if path.exists() {
+            return Err(ObservationError::Partial);
         }
     }
     list.sort_unstable();
     list.dedup();
-    list
+    Ok(list)
 }
 
 /// Noms des réseaux connectés (profils réseau de Windows).
 #[cfg(windows)]
-pub fn network_names() -> Vec<String> {
+pub fn network_names() -> Observation {
     use windows::Win32::Networking::NetworkListManager::{
         INetwork, INetworkListManager, NLM_ENUM_NETWORK_CONNECTED, NetworkListManager,
     };
@@ -100,51 +115,58 @@ pub fn network_names() -> Vec<String> {
         let Ok(manager) =
             CoCreateInstance::<_, INetworkListManager>(&NetworkListManager, None, CLSCTX_ALL)
         else {
-            return names;
+            return Err(ObservationError::Unavailable);
         };
         let Ok(networks) = manager.GetNetworks(NLM_ENUM_NETWORK_CONNECTED) else {
-            return names;
+            return Err(ObservationError::Unavailable);
         };
         loop {
             let mut item: [Option<INetwork>; 1] = [None];
             let mut fetched = 0u32;
-            if networks.Next(&mut item, Some(&mut fetched)).is_err() || fetched == 0 {
+            networks
+                .Next(&mut item, Some(&mut fetched))
+                .map_err(|_| ObservationError::Partial)?;
+            if fetched == 0 {
                 break;
             }
-            if let Some(name) = item[0].as_ref().and_then(|n| n.GetName().ok()) {
-                names.push(name.to_string());
-            }
+            let name = item[0]
+                .as_ref()
+                .and_then(|n| n.GetName().ok())
+                .ok_or(ObservationError::Partial)?;
+            names.push(name.to_string());
         }
     }
-    names
+    Ok(names)
 }
 
 /// Noms des connexions actives de NetworkManager (en général le nom du
-/// Wi-Fi) ; vide si NetworkManager ne répond pas.
+/// Wi-Fi) ; une erreur ne signifie pas une déconnexion.
 #[cfg(target_os = "linux")]
-pub fn network_names() -> Vec<String> {
+pub fn network_names() -> Observation {
     use dbus::blocking::Connection;
     use dbus::blocking::stdintf::org_freedesktop_dbus::Properties;
     use std::time::Duration;
 
     const NM: &str = "org.freedesktop.NetworkManager";
     let timeout = Duration::from_secs(2);
-    let read = || -> Result<Vec<String>, dbus::Error> {
-        let connection = Connection::new_system()?;
+    let read = || -> Observation {
+        let connection = Connection::new_system().map_err(|_| ObservationError::Unavailable)?;
         let manager = connection.with_proxy(NM, "/org/freedesktop/NetworkManager", timeout);
-        let active: Vec<dbus::Path<'static>> = manager.get(NM, "ActiveConnections")?;
+        let active: Vec<dbus::Path<'static>> = manager
+            .get(NM, "ActiveConnections")
+            .map_err(|_| ObservationError::Unavailable)?;
         let mut names = Vec::new();
         for path in active {
             let proxy = connection.with_proxy(NM, path, timeout);
-            if let Ok(id) =
-                proxy.get::<String>("org.freedesktop.NetworkManager.Connection.Active", "Id")
-            {
-                names.push(id);
-            }
+            names.push(
+                proxy
+                    .get::<String>("org.freedesktop.NetworkManager.Connection.Active", "Id")
+                    .map_err(|_| ObservationError::Partial)?,
+            );
         }
         Ok(names)
     };
-    read().unwrap_or_default()
+    read()
 }
 
 #[cfg(test)]
@@ -155,13 +177,13 @@ mod tests {
     fn the_test_program_itself_is_listed() {
         let own = std::env::current_exe().unwrap();
         let own = own.file_name().unwrap().to_string_lossy().to_lowercase();
-        let programs = running_programs();
+        let programs = running_programs().unwrap();
         assert!(
             programs.iter().any(|p| p.to_lowercase() == own),
             "{own} absent de {} programmes",
             programs.len()
         );
-        // Sans réseau ni NetworkManager : liste vide, jamais d'erreur.
+        // Le fournisseur peut être indisponible sur le poste de test.
         let _ = network_names();
     }
 }

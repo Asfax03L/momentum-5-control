@@ -1808,7 +1808,7 @@ Kirigami.ApplicationWindow {
                 Kirigami.InlineMessage {
                     Layout.fillWidth: true
                     visible: headset.sceneResult !== ""
-                    type: headset.sceneResultOk ? Kirigami.MessageType.Positive : Kirigami.MessageType.Warning
+                    type: headset.scenePending ? Kirigami.MessageType.Information : (headset.sceneResultOk ? Kirigami.MessageType.Positive : Kirigami.MessageType.Warning)
                     text: headset.sceneResult
                 }
                 QQC2.Label {

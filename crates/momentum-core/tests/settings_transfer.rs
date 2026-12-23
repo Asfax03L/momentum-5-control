@@ -54,6 +54,35 @@ fn texts(dir: &Path) -> Vec<(String, Vec<u8>)> {
 }
 
 #[test]
+fn backup_round_trip_keeps_private_rules_without_showing_them_in_the_summary() {
+    use momentum_core::scenes::{Trigger, parse_scenes};
+    let temp = Temp::new();
+    let source = temp.0.join("source");
+    let dest = temp.0.join("destination");
+    fs::create_dir(&source).unwrap();
+    fs::create_dir(&dest).unwrap();
+    let file = "[A]\nbruit=arret\nauto=application:ProgrammeFictif.exe\n[B]\nbruit=adaptatif\nauto=reseau:ReseauFictif\n";
+    fs::write(source.join("scenes.txt"), file).unwrap();
+    let archive = temp.0.join("portable.json");
+    export(&source, &archive, false).unwrap();
+    let plan = prepare_import(&dest, &archive, false).unwrap();
+    assert!(!plan.summary().contains("Fictif"));
+    plan.apply().unwrap();
+    let restored = fs::read_to_string(dest.join("scenes.txt")).unwrap();
+    assert_eq!(restored, file);
+    let (scenes, errors) = parse_scenes(&restored);
+    assert!(errors.is_empty());
+    assert_eq!(
+        scenes[0].auto,
+        Some(Trigger::App("ProgrammeFictif.exe".into()))
+    );
+    assert_eq!(
+        scenes[1].auto,
+        Some(Trigger::Network("ReseauFictif".into()))
+    );
+}
+
+#[test]
 fn round_trip_preserves_text_and_keeps_old_files() {
     let temp = Temp::new();
     let original = example();

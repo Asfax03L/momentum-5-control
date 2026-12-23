@@ -16,6 +16,7 @@ struct Data {
     outcome: Outcome,
     commands: Vec<momentum_client::Command>,
     scene_state: HeadsetState,
+    apply_anti_wind: bool,
 }
 
 struct Fake(Arc<Mutex<Data>>);
@@ -44,6 +45,11 @@ impl Fake {
         let scene = matches!(command, momentum_client::Command::ApplyScene(_));
         let (outcome, scene_state) = {
             let mut data = self.0.lock().unwrap();
+            if data.apply_anti_wind
+                && let momentum_client::Command::SetAntiWind(value) = &command
+            {
+                data.snapshot.state.as_mut().unwrap().noise.anti_wind = *value;
+            }
             data.commands.push(command);
             (data.outcome.clone(), data.scene_state)
         };
@@ -59,6 +65,15 @@ impl Fake {
             }),
         )
         .await?;
+        if scene {
+            let eq = {
+                let mut data = self.0.lock().unwrap();
+                data.snapshot.state = Some(scene_state);
+                data.snapshot.equalizer.clone().unwrap()
+            };
+            Self::event(&emitter, &emit(Event::Equalizer(eq))).await?;
+            Self::event(&emitter, &emit(Event::State(scene_state))).await?;
+        }
         Self::event(
             &emitter,
             &emit(Event::Done {
@@ -68,11 +83,7 @@ impl Fake {
             }),
         )
         .await?;
-        if scene {
-            // Le snapshot reste volontairement ancien : seul cet événement
-            // porte la relecture publiée après Done, comme dans le worker.
-            Self::event(&emitter, &emit(Event::State(scene_state))).await?;
-        }
+
         Ok(7)
     }
 
@@ -92,6 +103,7 @@ impl Bus {
         let data = Arc::new(Mutex::new(Data {
             snapshot: Snapshot {
                 session: 1,
+                device_name: Some("Test A".into()),
                 state: Some(HeadsetState {
                     battery: 70,
                     ..HeadsetState::default()
@@ -116,6 +128,7 @@ impl Bus {
             },
             outcome: Outcome::Applied,
             commands: Vec::new(),
+            apply_anti_wind: false,
             scene_state: HeadsetState {
                 battery: 71,
                 noise: NoiseState {
@@ -395,12 +408,41 @@ fn scene_attend_la_relecture_et_acquittement_ne_fabrique_pas_un_etat() {
     assert!(output.status.success(), "{output:?}");
     assert_eq!(value["etat"]["batterie"], 71);
     assert_eq!(value["etat"]["bruit"]["niveau"], 42);
+    assert_eq!(
+        value["etat"]["egaliseur"]["gains_dixiemes_db"],
+        json!(vec![0; 8])
+    );
+    for (outcome, code) in [
+        (Outcome::NotApplied("divergence".into()), 2),
+        (Outcome::Unknown("perte".into()), 3),
+        (Outcome::Acknowledged, 3),
+    ] {
+        bus.data.lock().unwrap().outcome = outcome;
+        let output = bus.ctl(&["--json", "scene", "Travail"]);
+        assert_eq!(output.status.code(), Some(code));
+        assert_eq!(one_object(&output)["ok"], false);
+    }
+    assert_eq!(bus.data.lock().unwrap().commands.len(), 4);
     bus.data.lock().unwrap().outcome = Outcome::Acknowledged;
     let output = bus.ctl(&["--json", "connecter", "1"]);
     let value = one_object(&output);
     assert!(output.status.success());
     assert_eq!(value["resultat"], "accepté par le casque");
     assert!(value["etat"]["connexions"].is_null());
+}
+
+#[test]
+fn wrong_device_never_submits() {
+    let bus = Bus::new();
+    for args in [
+        vec!["--device", "B", "niveau", "42", "--json"],
+        vec!["--device", "B", "essais", "--json"],
+    ] {
+        let output = bus.ctl(&args);
+        assert!(!output.status.success());
+        assert_eq!(one_object(&output)["ok"], false);
+        assert!(bus.data.lock().unwrap().commands.is_empty());
+    }
 }
 
 #[test]
@@ -462,7 +504,7 @@ fn reconnect_submits_while_disconnected_and_waits_for_its_own_done() {
 }
 
 #[test]
-fn essais_simulation_sends_nothing_and_a_wrong_readback_stops_after_a_restore_attempt() {
+fn essais_simulation_sends_nothing_and_an_unchanged_value_needs_no_restore() {
     let bus = Bus::new();
     // Simulation : plan seulement.
     let output = bus.ctl(&["--json", "essais", "--simulation"]);
@@ -478,12 +520,30 @@ fn essais_simulation_sends_nothing_and_a_wrong_readback_stops_after_a_restore_at
     assert_eq!(output.status.code(), Some(1));
     assert!(bus.data.lock().unwrap().commands.is_empty());
     // Le faux service acquitte sans rien changer : la relecture montre
-    // l'ancienne valeur, la suite s'arrête après une tentative de remise.
+    // la valeur initiale, donc on s'arrête sans la réécrire.
     let output = bus.ctl(&["--json", "essais", "--liste", "anti-vent,tactile"]);
     assert_eq!(output.status.code(), Some(1));
     let result = one_object(&output);
     assert_eq!(result["ok"], false);
+    assert!(result["essais"][0]["statut"]["echec"].is_string());
+    assert_eq!(result["essais"][0]["remis"], true);
     assert_eq!(result["essais"][1]["statut"], "non_lance");
+    assert_eq!(
+        bus.data.lock().unwrap().commands,
+        [momentum_client::Command::SetAntiWind(true)]
+    );
+}
+
+#[test]
+fn essais_restores_a_confirmed_change_once() {
+    let bus = Bus::new();
+    bus.data.lock().unwrap().apply_anti_wind = true;
+    let output = bus.ctl(&["--json", "essais", "--liste", "anti-vent"]);
+    assert!(output.status.success(), "{output:?}");
+    let result = one_object(&output);
+    assert_eq!(result["ok"], true);
+    assert_eq!(result["essais"][0]["statut"], "reussi");
+    assert_eq!(result["essais"][0]["remis"], true);
     let commands = bus.data.lock().unwrap().commands.clone();
     assert_eq!(
         commands,

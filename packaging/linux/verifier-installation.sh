@@ -42,6 +42,15 @@ case "$family" in
         fi
         DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
             "$package" binutils
+        # À version égale, apt peut garder l'ancien binaire.
+        if [ -n "$previous" ] && [ "$(dpkg-deb -f "$previous" Version)" = "$(dpkg-deb -f "$package" Version)" ]; then
+            echo "Réinstallation du candidat à version identique"
+            dpkg -i "$package"
+        fi
+        dpkg-deb -x "$package" "$test_root/candidat"
+        for exe in ctl momentum-daemon momentum-kirigami momentum-gtk; do
+            test "$(sha256sum "/usr/bin/$exe" | cut -d' ' -f1)" = "$(sha256sum "$test_root/candidat/usr/bin/$exe" | cut -d' ' -f1)"
+        done
         dpkg-query -L openheadset-control > "$test_root/contenu"
         ;;
     rpm)
@@ -54,7 +63,18 @@ case "$family" in
             dnf install -y "$previous"
             echo "version précédente : $(/usr/bin/ctl --version)"
         fi
-        dnf install -y "$package" binutils
+        if [ -n "$previous" ] && [ "$(rpm -qp "$previous")" = "$(rpm -qp "$package")" ]; then
+            echo "Réinstallation du candidat à version identique"
+            dnf install -y binutils
+            dnf reinstall -y "$package"
+        else
+            dnf install -y "$package" binutils
+        fi
+        rpm -qp --dump "$package" > "$test_root/empreintes-rpm"
+        for exe in ctl momentum-daemon momentum-kirigami momentum-gtk; do
+            expected=$(awk -v path="/usr/bin/$exe" '$1 == path { print $4 }' "$test_root/empreintes-rpm")
+            test "$(sha256sum "/usr/bin/$exe" | cut -d' ' -f1)" = "$expected"
+        done
         rpm -ql openheadset-control > "$test_root/contenu"
         ;;
     pacman)
@@ -111,6 +131,15 @@ grep -qx 'Exec=/usr/bin/momentum-daemon' /usr/share/dbus-1/services/org.openhead
 test -s /usr/share/plasma/plasmoids/org.openheadset.control.plasmoid/metadata.json
 test -s /usr/share/plasma/plasmoids/org.openheadset.control.plasmoid/contents/ui/main.qml
 grep -q 'momentum-kirigami.desktop' /usr/share/metainfo/io.github.asfax03l.openheadset-control.metainfo.xml
+# Démarrage à froid par le fichier D-Bus du paquet installé. Le bus de
+# session est privé et le bus système absent, comme pour le Flatpak.
+DBUS_SYSTEM_BUS_ADDRESS="unix:path=$test_root/sans-bus-systeme" \
+    timeout --kill-after=5s 25s dbus-run-session -- sh -ec '
+        /usr/bin/ctl --service-requis --json etat > "$1"
+    ' ohc "$test_root/etat.json"
+grep -Fxq '{"version":1,"connecte":false}' "$test_root/etat.json"
+echo "Activation D-Bus du paquet réussie sans casque"
+sha256sum -c "$test_root/temoin.sha256"
 # Charger réellement QML et ses modules, sans casque ni écran, en démonstration.
 result=0
 QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software QT_QUICK_CONTROLS_STYLE=org.kde.desktop \

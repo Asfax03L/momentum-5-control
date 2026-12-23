@@ -156,7 +156,11 @@ fn build(app: &adw::Application, exit: Rc<Cell<i32>>) {
                     .discard(momentum_client::edits::SliderKey::Level);
             }
             state.slider_edits.submitted(&command);
-            state.requests.sent();
+            if matches!(command, Command::ApplyScene(_)) {
+                state.requests.sent_scene();
+            } else {
+                state.requests.sent();
+            }
             widgets.spinner.set_spinning(true);
             true
         })

@@ -23,6 +23,52 @@ fn level_readback(level: u8) -> MockTransport {
 }
 
 #[test]
+fn scene_directe_conserve_les_codes_et_les_valeurs_relues() {
+    use momentum_core::{
+        device::{EqState, HeadsetState},
+        presets::builtin_presets,
+        scenes::{Scene, SceneReport},
+    };
+    let scene = Scene {
+        equalizer: Some("Neutre".into()),
+        anti_wind: Some(false),
+        ..Default::default()
+    };
+    let report = SceneReport {
+        scene: "Test".into(),
+        applied: vec!["EQ".into()],
+        failed: None,
+        skipped: vec![],
+    };
+    for json in [true, false] {
+        for (wind, band, lost, expected) in [
+            (false, 0, false, 0),
+            (true, 0, false, 2),
+            (false, 1, false, 2),
+            (false, 0, true, 3),
+        ] {
+            let mut state = HeadsetState::default();
+            state.noise.anti_wind = wind;
+            let mut eq = EqState {
+                min_gain: -60,
+                max_gain: 60,
+                gains: vec![0; 8],
+                bass_boost: false,
+            };
+            eq.gains[7] = band;
+            let read = (!lost).then_some((state, Some(eq.clone())));
+            let mut out = Output::new(json);
+            let result =
+                app::finish_direct_scene(&mut out, &scene, &builtin_presets(8), &report, read);
+            assert_eq!(out.exit_code, expected);
+            assert_eq!(result.is_ok(), expected == 0);
+            assert_eq!(out.readback.equalizer, (!lost).then_some(eq));
+            assert!(report.is_complete());
+        }
+    }
+}
+
+#[test]
 fn format_json_ne_change_ni_les_trames_ni_la_relecture() {
     let mut traces = Vec::new();
     for json in [false, true] {
