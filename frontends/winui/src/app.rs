@@ -740,6 +740,11 @@ fn relay(
     ControlFlow::Continue(())
 }
 
+/// Batterie affichée en titre de sa page : toujours celle de l'état courant.
+fn battery_heading(snapshot: &Snapshot) -> String {
+    viewmodel::battery_text(snapshot.state.map(|s| s.battery))
+}
+
 impl Root {
     fn note_incident(&mut self, message: String) {
         self.incidents.push((unix_now(), message));
@@ -1505,11 +1510,13 @@ impl Component for Root {
                                     }
                                 });
                             }
-                            // Nouvelle mesure : la courbe suit, page ouverte.
-                            Event::State(_) if self.page == Page::Battery => self.reload_battery(),
                             _ => {}
                         }
                         self.snapshot.apply(&e);
+                        // Nouvelle mesure : la courbe suit, page ouverte.
+                        if matches!(e, Event::State(_)) && self.page == Page::Battery {
+                            self.reload_battery();
+                        }
                         self.service_error = None;
                     }
                     Some(Incoming::Error(reason)) => {
@@ -4206,7 +4213,7 @@ impl Root {
                 small(tr("Le niveau de batterie et l'état de charge sont deux informations distinctes.")),
             ))),
             card(
-                &trf("Batterie : {}", &[&page.view.current]),
+                &trf("Batterie : {}", &[&battery_heading(&self.snapshot)]),
                 StackPanel::new().spacing(10.0).children((
                     RadioButtons::new()
                         .items_source(viewmodel::BATTERY_SPANS.iter().map(|(label, _)| tr(label)))
@@ -4704,5 +4711,23 @@ mod tests {
         );
         assert_eq!(launches.get(), 1);
         assert_eq!(pauses, [Duration::from_millis(250); 2]);
+    }
+
+    #[test]
+    fn the_battery_page_shows_the_state_just_received() {
+        let mut snapshot = Snapshot::default();
+        let mut after = |event: Event| {
+            snapshot.apply(&event);
+            battery_heading(&snapshot)
+        };
+        let state = |battery| {
+            Event::State(momentum_core::device::HeadsetState {
+                battery,
+                ..Default::default()
+            })
+        };
+        assert_eq!(after(state(80)), "80 %");
+        assert_eq!(after(state(70)), "70 %");
+        assert_eq!(after(Event::Lost("essai".into())), "non connecté");
     }
 }
