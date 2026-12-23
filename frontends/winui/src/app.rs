@@ -652,6 +652,12 @@ pub(crate) fn spawn_service(
     (listening, incoming, commands)
 }
 
+/// Demande qui choisit elle-même le mode de bruit : une valeur du curseur ANC
+/// en attente ne doit pas partir après elle.
+pub(crate) fn replaces_level(command: &Command) -> bool {
+    matches!(command, Command::SetMode(_) | Command::ApplyScene(_))
+}
+
 /// Fil d'envoi des demandes au service.
 fn spawn_sender(feedback: Sender<Incoming>) -> Sender<(Command, u64)> {
     let (tx, rx) = mpsc::channel::<(Command, u64)>();
@@ -1183,7 +1189,7 @@ impl Root {
     }
 
     fn send_raw(&mut self, command: Command) -> bool {
-        if matches!(command, Command::SetMode(_)) {
+        if replaces_level(&command) {
             self.slider_edits.discard(SliderKey::Level);
         }
         if matches!(command, Command::SetEqGains(_) | Command::SetEqFlat) {
