@@ -255,12 +255,6 @@ impl Snapshot {
             Event::Refused(reason) => {
                 self.problem = Some(trf("Réglage refusé : {}", &[reason]));
             }
-            // Casque lu : `problem` ne peut être qu'un ancien refus, démenti
-            // par un réglage relu.
-            Event::Done {
-                outcome: Outcome::Applied,
-                ..
-            } if self.state.is_some() => self.problem = None,
             Event::Exported(_) | Event::SceneApplied(_) | Event::Done { .. } => {}
         }
     }
@@ -523,30 +517,24 @@ mod tests {
         assert!(s.equalizer.is_none() && s.state.is_none());
     }
 
-    /// Un ancien refus ne reste pas affiché quand les réglages passent.
+    /// Deux demandes du même lot : le service publie les refus avant les
+    /// réussites, qui ne doivent pas les cacher.
     #[test]
-    fn a_confirmed_setting_clears_an_older_refusal_only() {
-        let done = |outcome| Event::Done {
-            id: 1,
+    fn a_success_does_not_hide_the_refusal_of_another_request() {
+        let done = |id, outcome| Event::Done {
+            id,
             outcome,
             details: None,
         };
-        let refused = Event::Refused("occupé".into());
-        let connected = crate::demo::Demo::new().snapshot();
-        let after = |start: &Snapshot, events: &[Event]| {
-            let mut s = start.clone();
-            events.iter().for_each(|e| s.apply(e));
-            s.problem.is_some()
-        };
-        assert!(!after(
-            &connected,
-            &[refused.clone(), done(Outcome::Applied)]
-        ));
-        let still_refused = done(Outcome::Refused("occupé".into()));
-        assert!(after(&connected, &[refused, still_refused]));
-        // Casque absent : la panne reste annoncée.
-        let lost = Event::Lost("hors de portée".into());
-        assert!(after(&connected, &[lost, done(Outcome::Applied)]));
+        let mut s = crate::demo::Demo::new().snapshot();
+        for event in [
+            Event::Refused("occupé".into()),
+            done(1, Outcome::Refused("occupé".into())),
+            done(2, Outcome::Applied),
+        ] {
+            s.apply(&event);
+        }
+        assert!(s.problem.is_some());
     }
 
     /// Reconnexion : l'empreinte arrive avec `Connected`, l'état plus tard.

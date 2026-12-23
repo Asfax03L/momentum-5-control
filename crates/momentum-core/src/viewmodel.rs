@@ -398,7 +398,7 @@ fn service_hint() -> &'static str {
         tr("Quitter l'application, puis la rouvrir : elle relance le service.")
     } else {
         tr(
-            "Rouvrir l'application, ou relancer le service : systemctl --user restart momentum-daemon",
+            "Quitter l'application, puis la rouvrir, ou relancer le service : systemctl --user restart momentum-daemon",
         )
     }
 }

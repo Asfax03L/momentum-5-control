@@ -13,7 +13,7 @@ use momentum_client::edits::{SliderKey, read_value};
 use momentum_client::service_start::StartPolicy;
 use momentum_client::sound_check::{Action as GuidedAction, GuidedEq};
 use momentum_client::tracker::Tracker;
-use momentum_client::{Client, ClientError, Command, Event, Outcome, Snapshot};
+use momentum_client::{Client, ClientError, Command, Event, Snapshot};
 use momentum_core::device::NoiseModeRequest;
 use momentum_core::viewmodel::{self, NOISE_MODES};
 
@@ -169,6 +169,8 @@ fn build(app: &adw::Application, exit: Rc<Cell<i32>>) {
             } else {
                 state.requests.sent();
             }
+            // Un ancien refus ne reste pas affiché (comme KDE et WinUI).
+            state.snapshot.problem = None;
             widgets.spinner.set_spinning(true);
             true
         })
@@ -956,13 +958,7 @@ fn spawn_service() -> (Sender<(Command, u64)>, Receiver<Incoming>) {
                     let _ = to_window.send(Incoming::Submitted(id));
                     // Délai d'un vrai casque : l'interface montre l'envoi.
                     std::thread::sleep(Duration::from_millis(450));
-                    let mut events = simulated.apply(command);
-                    events.push(Event::Done {
-                        id,
-                        outcome: Outcome::Applied,
-                        details: None,
-                    });
-                    for event in events {
+                    for event in simulated.answer(id, command) {
                         let _ = to_window.send(Incoming::Event(event));
                     }
                 }

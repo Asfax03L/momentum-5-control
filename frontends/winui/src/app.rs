@@ -12,7 +12,7 @@ use momentum_client::demo::{self, Demo};
 use momentum_client::edits::{SliderEdits, SliderKey};
 use momentum_client::sound_check::{Action as GuidedAction, GuidedEq};
 use momentum_client::tracker::Tracker;
-use momentum_client::{Client, ClientError, Command, Event, Outcome, Snapshot};
+use momentum_client::{Client, ClientError, Command, Event, Snapshot};
 use momentum_core::alerts::NotificationPrefs;
 use momentum_core::assistant::{self, Platform, StepAction};
 use momentum_core::audio_check::WindowsAudio;
@@ -429,6 +429,8 @@ struct Root {
     service_error: Option<String>,
     /// `service_error` ne dit qu'un démarrage en cours.
     service_starting: bool,
+    /// Dernière panne du service notée au diagnostic, jusqu'à son retour.
+    service_incident: Option<String>,
     reconnect_notice: Option<String>,
     busy: bool,
     requests: Requests,
@@ -682,20 +684,7 @@ fn spawn_sender(feedback: Sender<Incoming>) -> Sender<(Command, u64)> {
                 // Délai d'un vrai casque : l'interface montre son envoi.
                 std::thread::sleep(Duration::from_millis(450));
                 if let Ok(mut hub) = demo_hub().lock() {
-                    let outcome = if command == Command::ReconnectHeadset {
-                        Outcome::SystemRequested(
-                            tr("Démonstration : reconnexion simulée, aucun accès Bluetooth.")
-                                .into(),
-                        )
-                    } else {
-                        Outcome::Applied
-                    };
-                    let mut events = hub.0.apply(command);
-                    events.push(Event::Done {
-                        id: last_id,
-                        outcome,
-                        details: None,
-                    });
+                    let events = hub.0.answer(last_id, command);
                     hub.1.retain(|sub| {
                         events
                             .iter()
@@ -762,15 +751,28 @@ fn battery_heading(snapshot: &Snapshot) -> String {
     viewmodel::battery_text(snapshot.state.map(|s| s.battery))
 }
 
+/// Vrai si cette panne du service est à noter au diagnostic : jamais un simple
+/// démarrage, et une seule fois par raison jusqu'au retour du service. Un
+/// service qui s'arrête aussitôt lancé alterne les deux toutes les 30 s.
+fn notes_service_incident(noted: &mut Option<String>, reason: &str, starting: bool) -> bool {
+    if starting || noted.as_deref() == Some(reason) {
+        return false;
+    }
+    *noted = Some(reason.to_string());
+    true
+}
+
 impl Root {
     /// Service sans réponse ; `starting` : cette interface vient de le lancer.
     fn service_lost(&mut self, reason: String, starting: bool) {
-        if self.service_error.as_ref() != Some(&reason) {
+        if notes_service_incident(&mut self.service_incident, &reason, starting) {
             self.note_incident(trf("service : {}", &[&reason]));
         }
         self.snapshot = Snapshot::default();
         self.service_error = Some(reason);
-        self.service_starting = starting;
+        // Après une panne, un nouveau lancement ne fait pas disparaître la
+        // consigne : le précédent n'a pas suffi.
+        self.service_starting = starting && self.service_incident.is_none();
     }
 
     fn note_incident(&mut self, message: String) {
@@ -1402,6 +1404,7 @@ impl Component for Root {
             snapshot: Snapshot::default(),
             service_error: None,
             service_starting: false,
+            service_incident: None,
             reconnect_notice: None,
             busy: false,
             requests: Requests::default(),
@@ -1528,6 +1531,7 @@ impl Component for Root {
                             self.snapshot.problem = failure;
                         }
                         self.service_error = None;
+                        self.service_incident = None;
                     }
                     Some(Incoming::Submitted(_) | Incoming::Rejected(_)) => {}
                     Some(Incoming::Event(e)) => {
@@ -4619,6 +4623,7 @@ impl Root {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use momentum_client::Outcome;
 
     fn snapshot() -> Incoming {
         Incoming::Snapshot(Snapshot::default())
@@ -4759,6 +4764,23 @@ mod tests {
         );
         assert_eq!(launches.get(), 1);
         assert_eq!(pauses, [Duration::from_millis(250); 2]);
+    }
+
+    #[test]
+    fn a_service_that_stops_at_once_is_noted_once() {
+        let mut noted = None;
+        let mut incidents = 0;
+        // Dix relances : « démarrage », puis « absent ».
+        for _ in 0..10 {
+            for (reason, starting) in [("démarrage", true), ("absent", false)] {
+                incidents += usize::from(notes_service_incident(&mut noted, reason, starting));
+            }
+        }
+        assert_eq!(incidents, 1);
+        // Une autre raison, ou la même après un retour, est une autre panne.
+        assert!(notes_service_incident(&mut noted, "muet", false));
+        noted = None;
+        assert!(notes_service_incident(&mut noted, "muet", false));
     }
 
     #[test]

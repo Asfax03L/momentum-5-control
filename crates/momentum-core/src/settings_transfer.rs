@@ -294,16 +294,16 @@ impl ImportPlan {
                 return Err(invalid(format!(
                     "{error} ; {}",
                     if restored {
-                        "textes précédents restaurés ; sauvegardes .ancien conservées"
+                        tr("textes précédents restaurés ; sauvegardes .ancien conservées")
                     } else {
-                        "restauration incomplète : consulter les fichiers .ancien"
+                        tr("restauration incomplète : consulter les fichiers .ancien")
                     }
                 )));
             }
         }
-        Ok(format!(
+        Ok(trf(
             "{} fichier(s) importé(s). Les anciens textes sont conservés en .ancien. Relancer l'interface pour recharger tous les réglages.",
-            self.changes.len()
+            &[&self.changes.len()],
         ))
     }
 

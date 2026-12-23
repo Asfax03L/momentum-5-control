@@ -3029,8 +3029,8 @@ The app restarts the service by itself. If this message stays, end “momentum-d
 Quitter l'application, puis la rouvrir : elle relance le service.
 Quit the app, then open it again: it restarts the service.
 
-Rouvrir l'application, ou relancer le service : systemctl --user restart momentum-daemon
-Open the app again, or restart the service: systemctl --user restart momentum-daemon
+Quitter l'application, puis la rouvrir, ou relancer le service : systemctl --user restart momentum-daemon
+Quit the app and open it again, or restart the service: systemctl --user restart momentum-daemon
 
 momentum-daemon.exe manque à côté de l'application : la réinstaller
 momentum-daemon.exe is missing next to the app: reinstall it
@@ -3046,3 +3046,24 @@ Multipoint turned off without confirmation
 
 action confirmée sans effet
 confirmed action had no effect
+
+Raccourcis non mis à jour (fichier illisible : {}).
+Shortcuts not updated (unreadable file: {}).
+
+Raccourcis mis à jour.
+Shortcuts updated.
+
+Raccourcis non mis à jour : {}.
+Shortcuts not updated: {}.
+
+textes précédents restaurés ; sauvegardes .ancien conservées
+previous texts restored; .ancien backups kept
+
+restauration incomplète : consulter les fichiers .ancien
+incomplete restore: see the .ancien files
+
+{} fichier(s) importé(s). Les anciens textes sont conservés en .ancien. Relancer l'interface pour recharger tous les réglages.
+{} file(s) imported. The previous texts are kept as .ancien. Restart the app to reload every setting.
+
+appareil « {} » introuvable dans la liste (liste changée ?)
+device “{}” not found in the list (has it changed?)

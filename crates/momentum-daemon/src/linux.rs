@@ -1,7 +1,7 @@
 //! Transport Linux : bus de session D-Bus, nom `org.openheadset.Control`,
 //! interface `org.openheadset.Control1` sur `/org/openheadset/Control`.
 
-use momentum_core::i18n::tr;
+use momentum_core::i18n::{tr, trf};
 use std::sync::mpsc::{self, Sender};
 use std::sync::{Arc, Mutex};
 
@@ -177,7 +177,7 @@ impl Runner {
         if let Err(reason) = result {
             momentum_service::desktop::show_toast(
                 "OpenHeadset Control",
-                &format!("refusé : {reason}"),
+                &trf("refusé : {}", &[&reason]),
             );
         }
     }

@@ -497,7 +497,7 @@ use momentum_client::edits::{SliderEdits, SliderKey};
 use momentum_client::service_start::StartPolicy;
 use momentum_client::sound_check::{Action as GuidedAction, GuidedEq};
 use momentum_client::tracker::Tracker;
-use momentum_client::{Command, Event, Outcome, Snapshot};
+use momentum_client::{Command, Event, Snapshot};
 use momentum_core::battery_log::BatteryLog;
 use momentum_core::device::{
     AUTO_OFF_CHOICES, NoiseModeRequest, PromptMode, SIDETONE_LEVELS, check_name,
@@ -1036,21 +1036,7 @@ impl cxx_qt::Initialize for qobject::Headset {
                         let _ = qt_thread.queue(move |headset| headset.on_submitted(last_id));
                         // Délai d'un vrai casque : l'interface montre son envoi.
                         std::thread::sleep(Duration::from_millis(450));
-                        let outcome = if command == Command::ReconnectHeadset {
-                            Outcome::SystemRequested(
-                                tr("Démonstration : reconnexion simulée, aucun accès Bluetooth.")
-                                    .into(),
-                            )
-                        } else {
-                            Outcome::Applied
-                        };
-                        let mut events = simulated.apply(command);
-                        events.push(Event::Done {
-                            id: last_id,
-                            outcome,
-                            details: None,
-                        });
-                        for event in events {
+                        for event in simulated.answer(last_id, command) {
                             let _ = qt_thread.queue(move |headset| headset.on_event(event));
                         }
                     }
