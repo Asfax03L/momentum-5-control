@@ -1248,7 +1248,7 @@ dependencies = [
 
 [[package]]
 name = "momentum-cli"
-version = "1.8.0"
+version = "1.9.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -1265,7 +1265,7 @@ dependencies = [
 
 [[package]]
 name = "momentum-client"
-version = "1.8.0"
+version = "1.9.0"
 dependencies = [
  "futures-core",
  "momentum-core",
@@ -1278,7 +1278,7 @@ dependencies = [
 
 [[package]]
 name = "momentum-core"
-version = "1.8.0"
+version = "1.9.0"
 dependencies = [
  "bluer",
  "futures",
@@ -1293,7 +1293,7 @@ dependencies = [
 
 [[package]]
 name = "momentum-daemon"
-version = "1.8.0"
+version = "1.9.0"
 dependencies = [
  "anyhow",
  "momentum-client",
@@ -1307,7 +1307,7 @@ dependencies = [
 
 [[package]]
 name = "momentum-gtk"
-version = "1.8.0"
+version = "1.9.0"
 dependencies = [
  "futures-core",
  "gtk4",
@@ -1321,7 +1321,7 @@ dependencies = [
 
 [[package]]
 name = "momentum-kirigami"
-version = "1.8.0"
+version = "1.9.0"
 dependencies = [
  "cxx",
  "cxx-qt",
@@ -1339,7 +1339,7 @@ dependencies = [
 
 [[package]]
 name = "momentum-service"
-version = "1.8.0"
+version = "1.9.0"
 dependencies = [
  "dbus",
  "libc",
@@ -1350,7 +1350,7 @@ dependencies = [
 
 [[package]]
 name = "momentum-winui"
-version = "1.8.0"
+version = "1.9.0"
 dependencies = [
  "embed-resource",
  "momentum-client",

@@ -25,7 +25,8 @@ permissions:
   contents: read
 
 env:
-  # Référence historique puis dernière stable (réinstallation à version égale).
+  # Référence historique puis dernière stable publiée : la mise à jour est
+  # essayée depuis chacune (réinstallation si les numéros sont égaux).
   REFERENCES: "v0.13.0 v1.8.0"
   GH_TOKEN: ${{ github.token }}
 
