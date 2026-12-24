@@ -59,10 +59,12 @@ provenance ([VERIFIER.md](VERIFIER.md)).
 
 ### « Windows App Runtime 2 introuvable ».
 
-L'interface WinUI en dépend. L'installer depuis
+L'interface WinUI en dépend, en version 2.4.0.0 ou plus récente. L'installer depuis
 <https://aka.ms/windowsappsdk/2.7/latest/windowsappruntimeinstall-x64.exe>
 ou avec `winget install Microsoft.WindowsAppRuntime.2`, puis relancer
-l'installateur.
+l'installateur. Il demande aussi le
+[redistribuable Microsoft Visual C++ v14 x64](https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist)
+et indique s'il manque.
 
 ### Comment changer la langue ?
 
@@ -99,9 +101,10 @@ réduction de bruit, anti-vent et scènes.
 
 ### Est-il sur Flathub, winget, l'AUR ?
 
-Pas encore : les soumissions sont préparées
-([SOUMISSIONS.md](SOUMISSIONS.md)). En attendant, les fichiers de la page
-Releases (installateur, Flatpak, `.deb`, `.rpm`, `PKGBUILD`).
+Non. Les soumissions à Flathub et à winget sont abandonnées, et rien n'est
+publié sur l'AUR ([détails](SOUMISSIONS.md)). Utiliser les fichiers de la page
+Releases (installateur, Flatpak, `.deb`, `.rpm`, archive Linux). Pour Arch, un
+`PKGBUILD` est dans le dépôt (`packaging/aur/`).
 
 ### Que garantit la version 1.0 ?
 

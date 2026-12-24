@@ -21,19 +21,20 @@ Windows (SmartScreen peut toujours demander une confirmation).
 
 ## Empreinte
 
-Linux, dans le dossier du téléchargement :
+Dans ces commandes, remplacer `vX.Y.Z` par la version téléchargée. Linux, dans
+le dossier du téléchargement :
 
 ```bash
-sha256sum -c openheadset-control-v0.11.0-linux-x86_64.tar.gz.sha256
+sha256sum -c openheadset-control-vX.Y.Z-linux-x86_64.tar.gz.sha256
 ```
 
 Windows (PowerShell) : comparer les deux valeurs affichées.
 
 ```powershell
-Get-FileHash openheadset-control-v0.11.0-windows-x86_64.zip -Algorithm SHA256
+Get-FileHash openheadset-control-vX.Y.Z-windows-x86_64.zip -Algorithm SHA256
 ```
 ```powershell
-Get-Content openheadset-control-v0.11.0-windows-x86_64.zip.sha256
+Get-Content openheadset-control-vX.Y.Z-windows-x86_64.zip.sha256
 ```
 
 ## Provenance
@@ -41,7 +42,7 @@ Get-Content openheadset-control-v0.11.0-windows-x86_64.zip.sha256
 Avec l'outil `gh` de GitHub (une connexion à GitHub est demandée) :
 
 ```bash
-gh attestation verify openheadset-control-v1.7.0-linux-x86_64.tar.gz --repo Asfax03L/momentum-5-control
+gh attestation verify openheadset-control-vX.Y.Z-linux-x86_64.tar.gz --repo Asfax03L/momentum-5-control
 ```
 
 La réponse indique le dépôt, le workflow et la révision qui ont produit le
@@ -51,7 +52,7 @@ attestations existent à partir de la v0.11.0.
 ## Inventaire des dépendances
 
 ```bash
-tar -xzf openheadset-control-v0.11.0-sbom-cyclonedx.tar.gz
+tar -xzf openheadset-control-vX.Y.Z-sbom-cyclonedx.tar.gz
 ```
 
 Les fichiers `*.cdx.json` se lisent avec tout outil CycloneDX (par exemple

@@ -90,6 +90,6 @@ Consigner pour chaque ligne l'heure, le SHA ou le nom de l'artefact, l'OS, le bu
 
 ## Vérification documentaire après publication
 
-- [ ] Ouvrir la release publique et comparer sa version et sa date aux premières lignes des feuilles de route FR et EN.
-- [ ] Depuis le rapport du candidat dans chaque langue, suivre le lien vers le tag publié. Conserver les résultats et le commit propres à chaque essai.
+- [ ] Ouvrir la publication et comparer sa version et sa date aux premières lignes des feuilles de route FR et EN.
+- [ ] Depuis le rapport du candidat dans chaque langue, suivre le lien vers l'étiquette publiée. Conserver les résultats et le commit propres à chaque essai.
 - [ ] Comparer les plateformes du tableau de téléchargement public aux guides d’installation FR/EN. Pour la [1.8.0](https://github.com/Asfax03L/momentum-5-control/releases/tag/v1.8.0), le tableau Windows doit indiquer Windows 11 x64 qualifié et préciser que Windows 10 et ARM64 restent à qualifier.

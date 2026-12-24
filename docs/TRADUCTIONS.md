@@ -1,6 +1,6 @@
 # Inventaire des traductions
 
-État au 29 novembre 2026. À la racine, les pages anglaises sont les fichiers sans suffixe et les pages françaises portent `.fr.md`. Dans docs/, l'anglais porte `.en.md`. Les références historiques et les preuves françaises conservent leurs adresses et leur contenu.
+État au 24 décembre 2026. À la racine, les pages anglaises sont les fichiers sans suffixe et les pages françaises portent `.fr.md`. Dans docs/, l'anglais porte `.en.md`. Les références historiques et les preuves françaises conservent leurs adresses et leur contenu.
 
 | Surface | Couverture | Vérification et suite |
 |---|---|---|

@@ -2,6 +2,8 @@
 
 [Français](#français) · [English](#english)
 
+Brouillon du 29 novembre 2026, écrit avant la publication de la [v1.8.0](https://github.com/Asfax03L/momentum-5-control/releases/tag/v1.8.0). Draft written before v1.8.0 was published.
+
 ## Français
 
 ### En bref

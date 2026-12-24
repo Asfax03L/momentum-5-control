@@ -59,7 +59,7 @@ On Debian or Ubuntu, install with `sudo apt install ./FILE.deb`.
 
 ### Arch {#arch}
 
-Follow the [documented Arch method](https://github.com/Asfax03L/momentum-5-control/blob/main/docs/SOUMISSIONS.md#aur) to build a package. The repository contains a PKGBUILD. You can also use the Linux archive.
+Follow the [documented Arch method](https://github.com/Asfax03L/momentum-5-control/blob/main/docs/SOUMISSIONS.en.md#aur) to build a package. The repository contains a PKGBUILD. You can also use the Linux archive.
 
 ### Other Linux distribution {#linux}
 
@@ -70,7 +70,7 @@ Extract the archive and follow the user installer instructions. The guide lists 
 <p data-paquet="archive" hidden></p>
 
 - [Detailed installation guide](https://github.com/Asfax03L/momentum-5-control/blob/main/docs/INSTALLATION.en.md)
-- [Verify SHA-256 checksums, the SBOM and build provenance](https://github.com/Asfax03L/momentum-5-control/blob/main/docs/VERIFIER.md)
+- [Verify SHA-256 checksums, the SBOM and build provenance](https://github.com/Asfax03L/momentum-5-control/blob/main/docs/VERIFIER.en.md)
 
 ## Experimental versions
 

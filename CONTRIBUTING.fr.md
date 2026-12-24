@@ -14,7 +14,7 @@ les fonctions.
 - **Lecture seule par défaut.** Une écriture n'est ajoutée qu'après avoir
   été capturée dans l'application officielle, puis rejouée et relue sur le
   casque. Les écritures sont réservées au modèle et au micrologiciel sur
-  lesquels elles ont été vérifiées (voir le tableau de compatibilité du
+  lesquels elles ont été vérifiées (voir le
   [tableau de compatibilité](docs/COMPATIBILITE.md)).
 - **Jamais** : mise à jour du micrologiciel (DFU), réinitialisation d'usine,
   balayage d'identifiants de commande, options de développeur, suppression

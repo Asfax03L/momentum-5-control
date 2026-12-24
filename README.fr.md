@@ -103,7 +103,7 @@ aide beaucoup.
 
 ## Ligne de commande
 
-Tout ce que font les interfaces se fait aussi depuis un terminal :
+L'essentiel des réglages se fait aussi depuis un terminal :
 
 ```bash
 ctl etat                 # état : batterie, mode de bruit, codec…
@@ -113,7 +113,7 @@ ctl scene Travail        # appliquer une scène
 ctl --json etat          # un seul objet JSON, pour les scripts
 ```
 
-Liste complète : [docs/CTL.md](docs/CTL.md), ou `ctl --help`.
+Toutes les commandes : [docs/CTL.md](docs/CTL.md), ou `ctl --help`.
 
 ## Documentation
 

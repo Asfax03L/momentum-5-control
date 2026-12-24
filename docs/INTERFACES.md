@@ -14,7 +14,8 @@ seul la connexion au casque :
   thème Plasma, Wayland natif) ;
 - **GNOME** : `momentum-gtk`, en GTK 4 / libadwaita : mêmes pages que le client
   KDE, avec panneau rapide et raccourcis globaux (1.7.0) ; depuis la 1.8, les
-  mêmes fonctions que le client KDE, sauf l'avis de nouvelle version ; essayé avec le casque
+  mêmes fonctions que le client KDE, sauf l'avis de nouvelle version et la
+  minuterie de sommeil (`ctl minuterie`) ; essayé avec le casque
   sur un vrai bureau KDE Plasma, pas encore sous GNOME lui-même ([`docs/PARITE.md`](PARITE.md)).
 
 S'y ajoutent `ctl`, le widget Plasma, la recherche KRunner, la liste de
@@ -77,7 +78,8 @@ fictives).
 - **Batterie** : courbe sur 24 h, 7 ou 30 jours (fichier local
   `batterie.csv`, export CSV, effacement confirmé) ; les périodes sans
   mesure restent vides, et ni état de charge, ni santé, ni cycles ne sont
-  inventés.
+  inventés. « Utilisation » (1.9.0) : heures de connexion à ce PC et part de
+  chaque mode de bruit.
 - **Connexion et audio** : état de la liaison, heure des dernières lectures
   et vérification de la sortie audio du système en lecture seule : Windows,
   ou PipeWire sous KDE (profil Bluetooth, codec et sortie par défaut du
@@ -119,13 +121,13 @@ kpackagetool6 --type Plasma/Applet --install plasma/org.openheadset.control.plas
 ## Icône de la zone de notification
 
 - **Clic gauche** : sous Windows, panneau rapide près de l'horloge
-  (batterie, modes de bruit, curseur, profil, scènes ; contenu choisi dans
-  les Paramètres) ; sous KDE, le même panneau (contenu choisi dans la page
+  (batterie, modes de bruit, curseur, profil, scènes et, depuis la 1.9.0,
+  boutons des lecteurs du PC ; contenu choisi dans les Paramètres) ; sous KDE, le même panneau (contenu choisi dans la page
   Scènes), placé par KWin.
 - **Clic droit** : mode de bruit, curseur ANC ↔ transparence en 5 crans,
   anti-vent, audio spatial, Speech Clarity, profil personnalisé,
-  Égaliseur…, réglages du casque, scènes, lancement à l'ouverture de
-  session, Quitter.
+  Égaliseur…, réglages du casque, scènes, lecteurs du PC et minuterie de
+  sommeil (1.9.0), lancement à l'ouverture de session, Quitter.
 - **Infobulle et couleur** : nom du casque, batterie, mode actuel ; bleu =
   ANC, vert d'eau = adaptatif, orange = transparence, gris clair =
   désactivé, gris = déconnecté.
@@ -154,7 +156,9 @@ de −6 à +6 dB), Amplification des basses et « Remettre à plat ». Chaque
 gain est relu après l'envoi : la fenêtre affiche toujours l'état réel du
 casque et suit aussi les changements faits sur le téléphone. Les
 préréglages de l'app (Rock, Jazz…) n'existent que dans l'app : pour le
-casque, un préréglage n'est qu'une suite de 8 gains.
+casque, un préréglage n'est qu'une suite de 8 gains. « Importer une courbe… »
+accepte aussi un profil AutoEq ou Equalizer APO depuis la 1.9.0
+([guide](GUIDE.md)).
 
 ## Scènes
 
@@ -183,7 +187,10 @@ l'icône, raccourcis, `ctl scene <nom>`.
 
 Depuis la 1.1, une scène peut s'appliquer seule : `auto = connexion` (à
 chaque connexion du casque) ou `auto = 08:30` (chaque jour à cette heure,
-si le casque est connecté), une scène par déclenchement ; liste
+si le casque est connecté). Depuis la 1.9.0 aussi : `auto = application:steam.exe`
+(au lancement d'un programme) ou `auto = reseau:Nom du Wi-Fi` (quand le PC
+rejoint ce réseau), casque déjà connecté ; le déclenchement par programme ne
+fonctionne pas dans le Flatpak. Une scène par déclenchement ; liste
 « Automatique » de l'éditeur. Le service note chaque application dans le
 journal des événements, et signale une scène automatique incomplète.
 
@@ -277,7 +284,8 @@ En cas d'échec ou de délai dépassé, vérifier les paramètres Bluetooth avan
 de réessayer ; aucune répétition automatique de cette action. Aucun
 appairage ni réglage explicite de profil, routage ou casque n’est modifié. La connexion
 Bluetooth elle-même peut activer les profils auto-connectables du système.
-Essai de reconnexion sur matériel : à valider par le mainteneur.
+Essayé sous Windows 11 le 29/11/2026 : « Connecter » a échoué ; éteindre puis
+rallumer le casque a rétabli la liaison ([essai W03](ESSAI-SAMSUNG-1.8.0.md)).
 
 ## `ctl` et le service
 

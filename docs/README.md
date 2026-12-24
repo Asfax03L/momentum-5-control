@@ -15,7 +15,7 @@
 
 | Document | Français | English |
 |---|---|---|
-| Qualification du candidat / Candidate qualification | [Bilan et checklist](QUALIFICATION-STABLE.md) | [Summary and checklist](QUALIFICATION-STABLE.en.md) |
+| Qualification du candidat / Candidate qualification | [Bilan et liste de contrôle](QUALIFICATION-STABLE.md) | [Summary and checklist](QUALIFICATION-STABLE.en.md) |
 | Essais matériels et isolés / Hardware and isolated tests | [Observations](ESSAI-SAMSUNG-1.8.0.md) | [Test results](ESSAI-SAMSUNG-1.8.0.en.md) |
 
 [Fichiers publiés / Published files · v1.8.0](https://github.com/Asfax03L/momentum-5-control/releases/tag/v1.8.0)

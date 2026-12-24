@@ -98,7 +98,7 @@ helps a lot.
 
 ## Command line
 
-Everything the apps do is also available from a terminal:
+Most settings are also available from a terminal:
 
 ```bash
 ctl etat                 # state: battery, noise mode, codec…
@@ -108,7 +108,7 @@ ctl scene Travail        # apply a scene
 ctl --json etat          # one JSON object, for scripts
 ```
 
-The command names are French words. The full list:
+The command names are French words. All commands:
 [CLI reference](docs/CTL.en.md), or `ctl --help`.
 
 ## Documentation
@@ -121,12 +121,12 @@ The command names are French words. The full list:
 | Installation | [INSTALLATION.en.md](docs/INSTALLATION.en.md) | [INSTALLATION.md](docs/INSTALLATION.md) |
 | Compatibility | [COMPATIBILITE.en.md](docs/COMPATIBILITE.en.md) | [COMPATIBILITE.md](docs/COMPATIBILITE.md) |
 | Contributing | [CONTRIBUTING.md](CONTRIBUTING.md) | [CONTRIBUTING.fr.md](CONTRIBUTING.fr.md) |
-| Security policy | [SECURITY.md](SECURITY.md) | [SECURITY.fr.md](SECURITY.fr.md) |
+| Security | [SECURITY.md](SECURITY.md) · [Security design](docs/SECURITE.en.md) | [SECURITY.fr.md](SECURITY.fr.md) · [SECURITE.md](docs/SECURITE.md) |
 | The apps, page by page | [Interface guide](docs/INTERFACES.en.md) | [INTERFACES.md](docs/INTERFACES.md) |
 | Linux: Flatpak, packages, service, Waybar | [Linux guide](docs/LINUX.en.md) | [LINUX.md](docs/LINUX.md) |
 | Command line | [CLI reference](docs/CTL.en.md) | [CTL.md](docs/CTL.md) |
 | Protocol notes for the MOMENTUM 5 | [MOMENTUM 5](docs/MOMENTUM5.en.md) | [MOMENTUM5.md](docs/MOMENTUM5.md) |
-| Architecture and developer guide | [Architecture](docs/ARCHITECTURE.en.md) · [Developer guide](docs/DEVELOPPEMENT.en.md) | [Architecture](docs/ARCHITECTURE.md) · [Guide développeur](docs/DEVELOPPEMENT.md) |
+| Architecture and developer guide | [Architecture](docs/ARCHITECTURE.en.md) · [Developer guide](docs/DEVELOPPEMENT.en.md) · [Feature parity](docs/PARITE.en.md) | [Architecture](docs/ARCHITECTURE.md) · [Guide développeur](docs/DEVELOPPEMENT.md) · [Parité](docs/PARITE.md) |
 | Versioning and release verification | [Versioning](docs/VERSIONS.en.md) · [Verification](docs/VERIFIER.en.md) | [Versions](docs/VERSIONS.md) · [Vérification](docs/VERIFIER.md) |
 | Changelog and roadmap | [Roadmap](docs/ROADMAP.en.md) | [CHANGELOG.md](CHANGELOG.md) · [ROADMAP.md](docs/ROADMAP.md) |
 

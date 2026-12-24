@@ -10,7 +10,7 @@ update, no factory reset.
 
 ## 1. Install
 
-### Windows 10/11
+### Windows 11
 
 1. Download the installer
    `openheadset-control-vX.Y.Z-windows-x86_64-installateur.exe` from the
@@ -18,9 +18,11 @@ update, no factory reset.
 2. Run it: per-user installation, no administrator rights. The executables
    are not signed: SmartScreen may ask for confirmation (“More info” > “Run
    anyway”).
-3. The interface needs **Windows App Runtime 2**. If it is missing, the
-   installer stops without changing anything and gives the runtime's
-   address (or `winget install Microsoft.WindowsAppRuntime.2`).
+3. The interface needs **Windows App Runtime 2 x64** (2.4.0.0 or later) and
+   the **Visual C++ v14 x64 Redistributable**. If one is missing, the
+   installer stops without changing anything and tells you
+   ([where to get them](INSTALLATION.en.md)). Windows 10 and ARM64 still need
+   qualification.
 
 Uninstall: Settings > Apps. Checking a download's authenticity:
 [Verify a release file](VERIFIER.en.md).
@@ -31,7 +33,7 @@ Uninstall: Settings > Apps. Checking a download's authenticity:
   `flatpak install --user openheadset-control-vX.Y.Z-x86_64.flatpak`.
 - **Debian, Ubuntu**: `sudo apt install ./openheadset-control_X.Y.Z-1_amd64.deb`.
 - **Fedora**: `sudo dnf install ./openheadset-control-X.Y.Z-1.x86_64.rpm`.
-- **Arch**: `PKGBUILD` attached to the releases.
+- **Arch**: `PKGBUILD` in the repository (`packaging/aur/`), or the archive.
 - **Script**: `./installer-linux.sh` from the `.tar.gz` archive, no `sudo`.
 
 Do not install the Flatpak and a package at the same time: only one service
@@ -90,7 +92,7 @@ While moving a slider, the requested value is distinguished from the latest
 readback. Reconnecting cancels older gestures; adjust the control again
 after the connection returns.
 
-### Guided EQ assistant (1.4, Windows and KDE)
+### Guided EQ assistant (1.4; GNOME since 1.6)
 
 In Equalizer, select graphic mode, then **Start comparisons**. Choose Less,
 Reference or More for bass, midrange and treble, waiting for each readback
@@ -205,7 +207,7 @@ It holds `scenes.txt`, `prereglages.txt`, `raccourcis.txt`, `panneau.txt`,
   this PC (`journal.csv`), without device names or addresses. Can be
   exported and cleared, never sent.
 - **Notifications of your choice** (Settings): low battery, connection lost
-  and restored, and the new **headphones on without sound** (no playback
+  and restored, and **headphones on without sound** (no playback
   reported for 30 minutes, off by default).
 - **Automatic scenes** (scene editor, “Automatic” list): when the
   headphones connect, every day at a given time, when a program starts

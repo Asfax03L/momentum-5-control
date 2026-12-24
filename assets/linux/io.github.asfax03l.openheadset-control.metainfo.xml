@@ -77,8 +77,8 @@
   <releases>
     <release version="1.9.0" date="2026-12-24">
       <description>
-        <p>New headphone setting: pause in transparency. The quick panel controls the media players of the PC, and a sleep timer pauses them. AutoEq and Equalizer APO profiles can be imported. Scenes can run when a program starts or on a network. Noise settings are confirmed about three times faster, and a stopped service shows immediately.</p>
-        <p xml:lang="fr">Nouveau réglage du casque : pause en transparence. Le panneau rapide commande les lecteurs multimédias du PC et une minuterie de sommeil les met en pause. Les profils AutoEq et Equalizer APO s’importent. Une scène peut se lancer avec un programme ou sur un réseau. Les réglages de bruit se confirment environ trois fois plus vite, et un arrêt du service se voit tout de suite.</p>
+        <p>New headphone setting: pause in transparency. The quick panel controls the media players of the PC, and a sleep timer pauses them. AutoEq and Equalizer APO profiles can be imported. Scenes can run on a network or, outside the Flatpak, when a program starts. Noise settings are confirmed about three times faster, and a stopped service shows immediately.</p>
+        <p xml:lang="fr">Nouveau réglage du casque : pause en transparence. Le panneau rapide commande les lecteurs multimédias du PC et une minuterie de sommeil les met en pause. Les profils AutoEq et Equalizer APO s’importent. Une scène peut se lancer sur un réseau ou, hors du Flatpak, avec un programme. Les réglages de bruit se confirment environ trois fois plus vite, et un arrêt du service se voit tout de suite.</p>
       </description>
     </release>
     <release version="1.8.0" date="2026-11-29">

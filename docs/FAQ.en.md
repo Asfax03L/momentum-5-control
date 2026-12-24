@@ -11,7 +11,7 @@ documentation and captures of the official app
 
 ### Which headphones are supported?
 
-The Sennheiser MOMENTUM 5 (and its tested firmware: see the compatibility
+The Sennheiser MOMENTUM 5 (and its tested firmware: see the
 [compatibility table](COMPATIBILITE.en.md)). Other models
 are not supported; the repository's “Compatibilité” form lets you report a
 test.
@@ -58,10 +58,12 @@ checksum and provenance attestation ([verification guide](VERIFIER.en.md)).
 
 ### “Windows App Runtime 2 not found”.
 
-The WinUI interface depends on it. Install it from
+The WinUI interface depends on it, version 2.4.0.0 or later. Install it from
 <https://aka.ms/windowsappsdk/2.7/latest/windowsappruntimeinstall-x64.exe>
 or with `winget install Microsoft.WindowsAppRuntime.2`, then run the
-installer again.
+installer again. It also requires the
+[Microsoft Visual C++ v14 x64 Redistributable](https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist)
+and tells you if it is missing.
 
 ### How do I change the language?
 
@@ -97,8 +99,9 @@ cancelling, anti-wind and scenes.
 
 ### Is it on Flathub, winget, the AUR?
 
-Not yet: the submissions are prepared ([distribution submissions](SOUMISSIONS.en.md)). Use the [download center](https://asfax03l.github.io/momentum-5-control/en/download.html) for the available files (installer, Flatpak,
-`.deb`, `.rpm`, `PKGBUILD`).
+No. The Flathub and winget submissions were dropped, and nothing is published on the AUR ([details](SOUMISSIONS.en.md)). Use the [download center](https://asfax03l.github.io/momentum-5-control/en/download.html) for the available files (installer, Flatpak,
+`.deb`, `.rpm`, Linux archive). For Arch, a `PKGBUILD` is in the repository
+(`packaging/aur/`).
 
 ### What does version 1.0 guarantee?
 

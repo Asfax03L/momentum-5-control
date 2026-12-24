@@ -2,9 +2,9 @@
 
 [Français](ROADMAP.md)
 
-Latest stable: [v1.9.0](https://github.com/Asfax03L/momentum-5-control/releases/tag/v1.9.0), 24 December 2026. It brings pause in transparency, PC-side features and reliability work. The former 1.8 and 1.9 milestones described below shipped together in [v1.8.0](https://github.com/Asfax03L/momentum-5-control/releases/tag/v1.8.0). See the [changelog](../CHANGELOG.md).
+Latest stable: [v1.9.0](https://github.com/Asfax03L/momentum-5-control/releases/tag/v1.9.0), 24 December 2026. It brings pause in transparency, PC-side features and reliability fixes. The former 1.8 and 1.9 milestones described below shipped together in [v1.8.0](https://github.com/Asfax03L/momentum-5-control/releases/tag/v1.8.0). See the [changelog](../CHANGELOG.md).
 
-**Checks still open on 24 December 2026.** Reconnect from Windows Bluetooth Settings, service startup in Windows Sandbox, physical reconnect on Bazzite, a GNOME desktop session, Narrator and Orca listening tests, and Decky in game mode ([1.8.0 candidate report](ESSAI-SAMSUNG-1.8.0.en.md)). For 1.9.0, also the headset on KDE and GNOME, MPRIS players, and a scene triggered by a network change.
+**Checks still open on 24 December 2026.** Reconnect from Windows Bluetooth Settings, physical reconnect on Bazzite, a GNOME desktop session, Narrator and Orca listening tests, and Decky in game mode ([1.8.0 candidate report](ESSAI-SAMSUNG-1.8.0.en.md)). For 1.9.0, also the headset on KDE and GNOME, MPRIS players, and a scene triggered by a network change.
 
 ## Qualification rules
 
@@ -19,7 +19,7 @@ Latest stable: [v1.9.0](https://github.com/Asfax03L/momentum-5-control/releases/
 |---|---|
 | MOMENTUM 5 firmware 6.21.5 | Features that pass through the headset are read. Safe writes are listed in [compatibility](COMPATIBILITE.en.md). |
 | Windows 11 and KDE Plasma | WinUI and Kirigami were tested with the headset. KDE also offers the widget and KRunner integration. |
-| GNOME | Same pages and features as KDE except the update notice. Tried with the headset on KDE Plasma. GNOME desktop testing remains. |
+| GNOME | Same pages and features as KDE except the update notice and the sleep timer. Tried with the headset on KDE Plasma. GNOME desktop testing remains. |
 | CLI, Waybar and Decky | `ctl` is available. Decky was tested outside game mode. |
 | Distribution | Windows installer, Flatpak, DEB, RPM, AUR preparation and archives, with build provenance and SBOM. |
 

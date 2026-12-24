@@ -2,9 +2,9 @@
 
 [English](ROADMAP.en.md)
 
-Dernière stable : [v1.9.0](https://github.com/Asfax03L/momentum-5-control/releases/tag/v1.9.0), 24 décembre 2026. Elle apporte la pause en transparence, des fonctions côté PC et un chantier de fiabilité. Les anciens jalons 1.8 et 1.9 décrits plus bas ont été livrés ensemble dans la [v1.8.0](https://github.com/Asfax03L/momentum-5-control/releases/tag/v1.8.0). Les changements figurent dans le [journal des versions](../CHANGELOG.md).
+Dernière stable : [v1.9.0](https://github.com/Asfax03L/momentum-5-control/releases/tag/v1.9.0), 24 décembre 2026. Elle apporte la pause en transparence, des fonctions côté PC et des corrections de fiabilité. Les anciens jalons 1.8 et 1.9 décrits plus bas ont été livrés ensemble dans la [v1.8.0](https://github.com/Asfax03L/momentum-5-control/releases/tag/v1.8.0). Les changements figurent dans le [journal des versions](../CHANGELOG.md).
 
-**Essais encore ouverts au 24 décembre 2026.** Reconnexion depuis les paramètres Bluetooth de Windows, démarrage du service en Windows Sandbox, reconnexion physique sous Bazzite, session GNOME, écoute avec Narrateur et Orca et mode jeu Decky ([rapport du candidat 1.8.0](ESSAI-SAMSUNG-1.8.0.md)). S'y ajoutent pour la 1.9.0 le casque sous KDE et GNOME, les lecteurs MPRIS et une scène déclenchée par un changement de réseau.
+**Essais encore ouverts au 24 décembre 2026.** Reconnexion depuis les paramètres Bluetooth de Windows, reconnexion physique sous Bazzite, session GNOME, écoute avec Narrateur et Orca et mode jeu Decky ([rapport du candidat 1.8.0](ESSAI-SAMSUNG-1.8.0.md)). S'y ajoutent pour la 1.9.0 le casque sous KDE et GNOME, les lecteurs MPRIS et une scène déclenchée par un changement de réseau.
 
 ## Règles qui ne changent pas
 
@@ -26,7 +26,7 @@ Dernière stable : [v1.9.0](https://github.com/Asfax03L/momentum-5-control/relea
 | Protocole du MOMENTUM 5 (micrologiciel 6.21.5) | Toutes les fonctions de Smart Control Plus qui passent par le casque sont lues ; celles qui sont sûres sont validées en écriture ([compatibilité](COMPATIBILITE.md)) |
 | Windows 11 (WinUI 3) | Complet, essayé sur le casque |
 | KDE Plasma (Kirigami, widget, KRunner) | Complet, essayé sur le casque |
-| GNOME (libadwaita) | Mêmes pages et mêmes fonctions que KDE, sauf l'avis de nouvelle version ; essayé avec le casque sur un bureau KDE Plasma, pas encore sous GNOME lui-même |
+| GNOME (libadwaita) | Mêmes pages et mêmes fonctions que KDE, sauf l'avis de nouvelle version et la minuterie de sommeil ; essayé avec le casque sur un bureau KDE Plasma, pas encore sous GNOME lui-même |
 | Ligne de commande, Waybar, Decky | `ctl` complet ; Decky essayé hors du mode jeu |
 | Distribution | Installateur Windows, Flatpak, `.deb`, `.rpm`, AUR (non soumis), archive ; publications attestées avec SBOM |
 
