@@ -391,9 +391,9 @@ pub fn parse_gains_db(text: &str, bands: usize, min: i8, max: i8) -> Result<Vec<
                 .map(|v| v * 10.0)
                 .filter(|t| (t - t.round()).abs() < 1e-6)
                 .ok_or_else(|| {
-                    format!(
-                        "bande {} : « {raw} » n'est pas un gain en dB (une décimale au plus)",
-                        i + 1
+                    trf(
+                        "bande {} : « {} » n'est pas un gain en dB (une décimale au plus)",
+                        &[&(i + 1), raw],
                     )
                 })?;
             let (lo, hi) = (f64::from(min), f64::from(max));

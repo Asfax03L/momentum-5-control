@@ -238,8 +238,13 @@ mod tests {
 
     /// Textes passés à `tr("…")` ou `trf("…"` dans les fichiers donnés.
     pub(crate) fn texts_in(source: &str) -> Vec<String> {
+        texts_after(source, &["tr(", "trf("])
+    }
+
+    /// Textes qui suivent l'un de ces appels.
+    fn texts_after(source: &str, markers: &[&str]) -> Vec<String> {
         let mut found = Vec::new();
-        for marker in ["tr(", "trf("] {
+        for marker in markers {
             let mut rest = source;
             while let Some(i) = rest.find(marker) {
                 // « str( » ou « attr( » ne sont pas des appels de traduction.
@@ -292,8 +297,27 @@ mod tests {
         ];
         let mut missing: Vec<&str> = lists.iter().flat_map(|l| l.iter().copied()).collect();
         missing.extend(v::BATTERY_SPANS.iter().map(|(label, _)| *label));
+        missing.extend(crate::ui::LEVEL_PRESETS.iter().map(|(_, label)| *label));
+        missing.push(crate::scenes::ALREADY_SELECTED_NOTE);
         missing.retain(|t| !known.contains(*t));
         assert!(missing.is_empty(), "choix sans traduction : {missing:?}");
+    }
+
+    /// Étape nommée par une erreur du transport (« lecture RFCOMM »…) : elle
+    /// suit « Connexion perdue » dans le bandeau, traduite à l'affichage.
+    #[test]
+    fn every_transport_step_is_translated() {
+        let known: std::collections::HashSet<String> =
+            catalogue_entries().into_iter().map(|(fr, _)| fr).collect();
+        for source in [
+            include_str!("transport/windows_rfcomm.rs"),
+            include_str!("transport/bluez_rfcomm.rs"),
+        ] {
+            let steps = texts_after(source, &["os(", "io(", "bt(", "wait(", "bounded("]);
+            assert!(steps.len() > 5, "relevé incomplet : {steps:?}");
+            let missing: Vec<_> = steps.iter().filter(|t| !known.contains(*t)).collect();
+            assert!(missing.is_empty(), "étapes sans traduction : {missing:?}");
+        }
     }
 
     #[test]

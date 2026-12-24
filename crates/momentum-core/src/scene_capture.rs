@@ -1,6 +1,6 @@
 //! Enregistrement local d'une scène capturée, sans commande au service ou au casque.
 
-use crate::i18n::tr;
+use crate::i18n::{tr, trf};
 use std::fs;
 use std::path::Path;
 
@@ -22,7 +22,7 @@ pub fn save_current(
     let mut captured = scenes::from_state(name, state, eq)?;
     bind_capture(&mut captured, eq, identity)?;
     let dir = paths::data_dir()
-        .ok_or_else(|| CaptureError::File("dossier des données introuvable".into()))?;
+        .ok_or_else(|| CaptureError::File(tr("dossier des données introuvable").into()))?;
     save_in(&dir, &captured, replace)?;
     Ok(captured.scene)
 }
@@ -61,14 +61,14 @@ pub fn update_scene_text(text: &str, scene: &Scene, replace: bool) -> Result<Str
     scenes::check_scene(scene).map_err(CaptureError::State)?;
     let (list, errors) = scenes::parse_scenes(text);
     if !errors.is_empty() {
-        return Err(CaptureError::File(format!(
+        return Err(CaptureError::File(trf(
             "scenes.txt invalide : {}",
-            errors.join(" ; ")
+            &[&errors.join(" ; ")],
         )));
     }
     let existing = scenes::find(&list, &scene.name);
     if existing.is_some() && !replace {
-        return Err(CaptureError::Exists(format!("la scène « {} »", scene.name)));
+        return Err(CaptureError::Exists(trf("la scène « {} »", &[&scene.name])));
     }
     let mut scene = scene.clone();
     if scene.auto.is_none() {
@@ -82,7 +82,7 @@ pub fn update_scene_text(text: &str, scene: &Scene, replace: bool) -> Result<Str
     let mut lines = formatted.lines().skip_while(|line| !line.starts_with('['));
     let title = lines
         .next()
-        .ok_or_else(|| CaptureError::State("scène vide".into()))?;
+        .ok_or_else(|| CaptureError::State(tr("scène vide").into()))?;
     let mut values: Vec<(&str, &str)> = lines.filter_map(|line| line.split_once('=')).collect();
     let newline = if text.contains("\r\n") { "\r\n" } else { "\n" };
     let mut start = None;
@@ -154,14 +154,14 @@ fn update_preset_text(text: &str, preset: &Preset, replace: bool) -> Result<Stri
     };
     let count = text.lines().filter(|line| matches(line)).count();
     if count > 0 && !replace {
-        return Err(CaptureError::Exists(format!(
+        return Err(CaptureError::Exists(trf(
             "le préréglage « {} »",
-            preset.name
+            &[&preset.name],
         )));
     }
     if count > 1 {
         return Err(CaptureError::File(
-            "plusieurs préréglages portent ce nom dans prereglages.txt".into(),
+            tr("plusieurs préréglages portent ce nom dans prereglages.txt").into(),
         ));
     }
     let newline = if text.contains("\r\n") { "\r\n" } else { "\n" };
@@ -239,8 +239,9 @@ fn save_in(dir: &Path, captured: &CapturedScene, replace: bool) -> Result<(), Ca
                 _ => Err(tr("prereglages.txt a changé entre-temps").into()),
             };
             if let Err(restore_error) = restored {
-                return Err(CaptureError::File(format!(
-                    "{error} ; préréglage non restauré : {restore_error}"
+                return Err(CaptureError::File(trf(
+                    "{} ; préréglage non restauré : {}",
+                    &[&error, &restore_error],
                 )));
             }
         }

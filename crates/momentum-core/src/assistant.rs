@@ -111,8 +111,8 @@ pub fn should_show(demo: bool) -> bool {
 
 /// Note que l'assistant a été vu (terminé ou passé).
 pub fn mark_seen() -> std::io::Result<()> {
-    let path =
-        marker_file().ok_or_else(|| std::io::Error::other("dossier des données introuvable"))?;
+    let path = marker_file()
+        .ok_or_else(|| std::io::Error::other(tr("dossier des données introuvable")))?;
     crate::paths::write_user_file(
         &path,
         "# Assistant de premier lancement déjà vu (supprimer ce fichier pour le revoir)\n",

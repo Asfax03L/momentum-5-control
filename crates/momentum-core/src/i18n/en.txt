@@ -3079,3 +3079,213 @@ the device list has changed, try again
 
 délai dépassé pendant l'export
 timed out during the export
+
+plus de 16 caractères
+more than 16 characters
+
+seuls les caractères ASCII sans accent sont acceptés
+only ASCII characters without accents are accepted
+
+espace au début ou à la fin
+space at the start or the end
+
+ligne ignorée : « {} »
+line ignored: “{}”
+
+bande {} : « {} » n'est pas un gain en dB (une décimale au plus)
+band {}: “{}” is not a gain in dB (one decimal at most)
+
+courbe d'égaliseur absente ou hors limites
+equalizer curve missing or out of range
+
+niveau hors limites (0 à 100)
+level out of range (0 to 100)
+
+{} (non tenté)
+{} (not attempted)
+
+déjà sélectionné à la lecture, rien n'a été écrit
+already selected when read, nothing was written
+
+scenes.txt invalide : {}
+invalid scenes.txt: {}
+
+la scène « {} »
+the scene “{}”
+
+le préréglage « {} »
+the preset “{}”
+
+plusieurs préréglages portent ce nom dans prereglages.txt
+several presets have this name in prereglages.txt
+
+{} ; préréglage non restauré : {}
+{}; preset not restored: {}
+
+scenes.txt contient des erreurs : l'enregistrement est désactivé pour ne rien perdre. Corrigez le fichier, puis rechargez. {}
+scenes.txt contains errors: saving is turned off so that nothing is lost. Fix the file, then reload. {}
+
+Nouvelle scène
+New scene
+
+ANC léger
+Light ANC
+
+Neutre
+Neutral
+
+Transparence légère
+Light transparency
+
+Demande Bluetooth exécutée par BlueZ. Attendre la connexion du service ; la connexion audio reste à vérifier.
+Bluetooth request carried out by BlueZ. Wait for the service to connect; the audio connection still has to be checked.
+
+Paramètres Bluetooth ouverts : sélectionner le casque et cliquer sur Connecter. Windows ne fournit pas ici de reconnexion audio automatique fiable ; aucune connexion n'est confirmée.
+Bluetooth settings opened: select the headphones and click Connect. Windows offers no reliable automatic audio reconnection here; no connection is confirmed.
+
+SID de l'utilisateur : {}
+user SID: {}
+
+pas de réponse du service après {}
+no answer from the service after {}
+
+ouverture du canal du service : {}
+opening the service channel: {}
+
+envoi au canal : {}
+sending to the channel: {}
+
+lecture du canal : {}
+reading the channel: {}
+
+réponse trop longue
+reply too long
+
+réponse inattendue du service : {}
+unexpected reply from the service: {}
+
+requête illisible : {}
+unreadable request: {}
+
+sélecteur d'appareils appairés
+paired device selector
+
+énumération des appareils appairés
+listing the paired devices
+
+taille de la liste
+list size
+
+ouverture de l'appareil
+opening the device
+
+services RFCOMM
+RFCOMM services
+
+attributs SDP
+SDP attributes
+
+liste des services RFCOMM
+RFCOMM service list
+
+lecture du nom d'hôte du service
+reading the service host name
+
+lecture du nom de service RFCOMM
+reading the RFCOMM service name
+
+création du StreamSocket
+creating the StreamSocket
+
+connexion RFCOMM (StreamSocket::ConnectAsync)
+RFCOMM connection (StreamSocket::ConnectAsync)
+
+ouverture du flux d'entrée
+opening the input stream
+
+création du DataReader
+creating the DataReader
+
+configuration du DataReader
+configuring the DataReader
+
+ouverture du flux de sortie
+opening the output stream
+
+création du DataWriter
+creating the DataWriter
+
+écriture dans le DataWriter
+writing to the DataWriter
+
+envoi RFCOMM (StoreAsync)
+RFCOMM send (StoreAsync)
+
+lecture RFCOMM (LoadAsync)
+RFCOMM read (LoadAsync)
+
+attente de la lecture RFCOMM
+waiting for the RFCOMM read
+
+lecture du DataReader
+reading the DataReader
+
+lecture RFCOMM
+RFCOMM read
+
+démarrage du runtime Tokio
+starting the Tokio runtime
+
+recherche du casque
+searching for the headphones
+
+connexion à BlueZ
+connecting to BlueZ
+
+liste des appareils
+device list
+
+services
+services
+
+batterie du casque
+headphone battery
+
+connexion RFCOMM
+RFCOMM connection
+
+ouverture du canal RFCOMM
+opening the RFCOMM channel
+
+enregistrement du profil GAIA
+registering the GAIA profile
+
+acceptation du canal GAIA
+accepting the GAIA channel
+
+envoi de la trame
+sending the frame
+
+lecture du canal RFCOMM
+reading the RFCOMM channel
+
+adaptateur Bluetooth
+Bluetooth adapter
+
+appareil
+device
+
+appairage
+pairing
+
+connexion
+connection
+
+nom de l'appareil
+device name
+
+batterie
+battery
+
+ConnectProfile GAIA
+GAIA ConnectProfile

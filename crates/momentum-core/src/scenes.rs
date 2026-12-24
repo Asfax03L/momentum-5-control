@@ -341,7 +341,7 @@ pub fn from_state(
             let name = crate::presets::validate_name(&name).map_err(CaptureError::Name)?;
             if eq.gains.is_empty() || eq.gains.iter().any(|&g| eq.check_gain(g).is_err()) {
                 return Err(CaptureError::State(
-                    "courbe d'égaliseur absente ou hors limites".into(),
+                    tr("courbe d'égaliseur absente ou hors limites").into(),
                 ));
             }
             scene.equalizer = Some(name.clone());
@@ -360,7 +360,9 @@ pub fn from_state(
     check_scene(&scene).map_err(CaptureError::State)?;
     // check_scene ne reçoit normalement que des valeurs déjà bornées par le formulaire.
     if scene.level.is_some_and(|level| level > 100) {
-        return Err(CaptureError::State("niveau hors limites (0 à 100)".into()));
+        return Err(CaptureError::State(
+            tr("niveau hors limites (0 à 100)").into(),
+        ));
     }
     Ok(CapturedScene { scene, preset })
 }
@@ -813,7 +815,11 @@ impl SceneReport {
         if let Some((step, reason)) = &self.failed {
             out.push(format!("  ✗ {step} : {reason}"));
         }
-        out.extend(self.skipped.iter().map(|s| format!("  – {s} (non tenté)")));
+        out.extend(
+            self.skipped
+                .iter()
+                .map(|s| format!("  – {}", trf("{} (non tenté)", &[s]))),
+        );
         out.join("\n")
     }
 }
@@ -842,12 +848,14 @@ fn apply_step<T: Transport>(
             // relevé sur le M5) : mode relu d'abord (`0804`), rien n'est
             // écrit s'il est déjà le bon.
             if headset.audio_mode().map_err(err)? == target {
-                return Ok(Some(ALREADY_SELECTED_NOTE));
+                return Ok(Some(tr(ALREADY_SELECTED_NOTE)));
             }
             headset.set_speech_clarity(speech).map_err(err)
         }
         Step::Sound(SceneSound::Profile) => match headset.select_sound_profile() {
-            Ok(ProfileSelection::AlreadySelectedAtRead) => return Ok(Some(ALREADY_SELECTED_NOTE)),
+            Ok(ProfileSelection::AlreadySelectedAtRead) => {
+                return Ok(Some(tr(ALREADY_SELECTED_NOTE)));
+            }
             Ok(ProfileSelection::WriteAcknowledged) => Ok(()),
             Err(e) => Err(err(e)),
         },

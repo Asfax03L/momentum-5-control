@@ -232,7 +232,7 @@ pub fn tray_menu(state: Option<&HeadsetState>, ctx: &MenuContext) -> Vec<MenuEnt
                 .iter()
                 .map(|&(level, name)| {
                     check(
-                        &format!("{name} ({level} %)"),
+                        &format!("{} ({level} %)", tr(name)),
                         MenuAction::Level(level),
                         matches!(mode, Some(M5NoiseMode::Custom { level: l }) if l == level),
                         writable,

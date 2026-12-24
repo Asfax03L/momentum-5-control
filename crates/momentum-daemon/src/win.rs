@@ -8,6 +8,7 @@ use std::sync::{Arc, Mutex};
 
 use anyhow::Context;
 use momentum_client::wire::{self, EventLog, Reply, Request};
+use momentum_core::i18n::{tr, trf};
 use momentum_core::pipe::PipeServer;
 use momentum_service::worker::Job;
 
@@ -22,9 +23,9 @@ fn handle(
 ) -> Reply {
     let request: Request = match serde_json::from_str(line) {
         Ok(r) => r,
-        Err(e) => return Reply::Error(format!("requête illisible : {e}")),
+        Err(e) => return Reply::Error(trf("requête illisible : {}", &[&e])),
     };
-    let unavailable = || Reply::Error("état du service inaccessible".to_string());
+    let unavailable = || Reply::Error(tr("état du service inaccessible").to_string());
     match request {
         Request::Snapshot => {
             // Numéro lu avant l'état : un événement de l'intervalle sera
