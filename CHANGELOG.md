@@ -21,7 +21,7 @@ refuse de publier sans elles) :
 - **Import AutoEq ou Equalizer APO** : un profil de correction téléchargé est ramené aux huit bandes du casque.
 - **Scènes automatiques** : une scène peut aussi se lancer quand un programme démarre ou quand le PC rejoint un réseau.
 - **Utilisation du casque** (page Batterie) : heures de connexion à ce PC et part de chaque mode de bruit, calculées avec les données déjà gardées sur le PC.
-- **Plus rapide** : le curseur ANC, le mode de bruit et l'anti-vent se confirment environ trois fois plus vite (0,25 s au lieu de 0,8 s, mesuré sous Windows).
+- **Plus rapide** : le curseur ANC, le mode de bruit et l'anti-vent se confirment environ trois fois plus vite (0,25 s au lieu de 0,8 s). Sous Windows, les réglages du casque sont utilisables 1,7 s après l'ouverture de l'application, au lieu de 3,2 s.
 - **Plus fiable** : une scène n'est annoncée « appliquée » qu'après relecture du casque. Sous Windows, le panneau rapide ne surcharge plus le service quand on l'ouvre souvent. Sous KDE et GNOME, un arrêt du service se voit tout de suite.
 - **Interface en anglais** : les messages et les refus ne restent plus en français, et le bouton « Connect » d'un appareil appairé fonctionne sous KDE et GNOME.
 - **GNOME** : une confirmation est demandée avant de couper le Multipoint ou de déconnecter un appareil, et chaque curseur a un nom pour les lecteurs d'écran.
@@ -44,7 +44,7 @@ Les réglages, scènes, préréglages et historiques sont conservés. Le service
 Facultatif, où trouver les nouveautés :
 
 - **Pause en transparence** : page Paramètres.
-- **Boutons de lecture** : affichés d'office dans le panneau rapide. Pour les masquer, « Lecteurs du PC (lecture, pistes) », page Paramètres sous Windows, page Scènes sous KDE et GNOME.
+- **Boutons de lecture** : affichés d'office dans le panneau rapide. Pour les masquer, « Lecteurs du PC (lecture, pistes) », page Paramètres sous Windows, page Scènes sous KDE et GNOME. Quand plusieurs lecteurs sont ouverts, les boutons commandent celui que Windows met en avant, ou celui qui joue sous Linux ; la minuterie les met tous en pause.
 - **Import AutoEq** : page Égaliseur, « Importer une courbe… » (sous GNOME : page Mon son, « Courbe (fichier) »). Prendre le profil du MOMENTUM 5, pas celui d'un autre casque.
 - **Scènes automatiques** : éditeur de scènes, liste « Automatique ». Le casque doit déjà être connecté. Un programme déjà ouvert ou un réseau déjà rejoint au démarrage du service ne déclenche rien.
 
@@ -53,9 +53,11 @@ Facultatif, où trouver les nouveautés :
 **Essayé sur le casque** (MOMENTUM 5 M5AEBT, micrologiciel 6.21.5, Windows 11, binaires 1.9.0, le 24/12/2026) :
 
 - `ctl essais` : 14 réglages sur 14 écrits, relus, puis remis à leur valeur d'origine et relus, dont la pause en transparence.
+- L'interface Windows a lancé son service, lu les réglages, puis basculé la pause en transparence dans les deux sens : l'écran et le casque ont donné la même valeur à chaque fois.
 - Une scène liée à un programme s'est appliquée 11 secondes après son lancement (le service regarde toutes les 20 secondes). Le nom du programme n'a été écrit ni dans le journal ni dans l'historique.
-- `ctl media` et `ctl minuterie` ont commandé un vrai lecteur Windows : pause, reprise, puis pause au bout d'une minute.
+- `ctl media` et `ctl minuterie` ont commandé un vrai lecteur Windows : pause, reprise, puis pause au bout d'une minute. Le bouton du panneau rapide l'a aussi mis en pause.
 - Curseur ANC, de la demande à la confirmation, le 23/12/2026 sur le même code : médiane de 807 ms avant, 251 et 274 ms après (dix essais par série).
+- Réglages utilisables après l'ouverture de l'application : 3,3 et 3,1 s avec la 1.8.0, 1,8 et 1,6 s avec la 1.9.0 (deux essais par version, même PC).
 
 **Vérifié automatiquement, sans casque** : tests sous Windows et Linux ; interfaces Windows, KDE et GNOME ouvertes en démonstration, en français et en anglais ; mise à jour depuis la 1.8.0 et la 0.13.0 par l'installateur Windows, le `.deb` (Debian 13, Ubuntu 26.04) et le `.rpm` (Fedora 43 et 44) ; installation sur Arch Linux.
 
@@ -83,7 +85,7 @@ Facultatif, où trouver les nouveautés :
 - **AutoEq and Equalizer APO import:** a downloaded correction profile is mapped to the eight bands of the headphones.
 - **Automatic scenes:** a scene can also run when a program starts or when the PC joins a network.
 - **Headphone usage** (Battery page): hours connected to this PC and share of each noise mode, computed from data already kept on the PC.
-- **Faster:** the ANC slider, noise mode and anti-wind are confirmed about three times faster (0.25 s instead of 0.8 s, measured on Windows).
+- **Faster:** the ANC slider, noise mode and anti-wind are confirmed about three times faster (0.25 s instead of 0.8 s). On Windows, the headphone settings can be used 1.7 s after opening the app, instead of 3.2 s.
 - **More reliable:** a scene is reported as applied only after the headphones have been read back. On Windows, opening the quick panel often no longer overloads the service. On KDE and GNOME, a stopped service shows immediately.
 - **English interface:** messages and refusals no longer stay in French, and the “Connect” button of a paired device works on KDE and GNOME.
 - **GNOME:** a confirmation is required before turning Multipoint off or disconnecting a device, and each slider has a name for screen readers.
@@ -106,7 +108,7 @@ Settings, scenes, presets and history are kept. The service and the app must be 
 Optional, where to find the new features:
 
 - **Pause in transparency:** Settings page.
-- **Playback buttons:** shown in the quick panel by default. To hide them, turn off “PC media players (play, tracks)” on the Settings page on Windows, or on the Scenes page on KDE and GNOME.
+- **Playback buttons:** shown in the quick panel by default. To hide them, turn off “PC media players (play, tracks)” on the Settings page on Windows, or on the Scenes page on KDE and GNOME. When several players are open, the buttons control the one Windows puts forward, or the one playing on Linux; the timer pauses them all.
 - **AutoEq import:** Equalizer page, “Import a curve…” (on GNOME: My sound page, “Curve (file)”). Use the MOMENTUM 5 profile, not one made for other headphones.
 - **Automatic scenes:** scene editor, “Automatic” list. The headphones must already be connected. A program already running or a network already joined when the service starts triggers nothing.
 
@@ -115,9 +117,11 @@ Optional, where to find the new features:
 **Tested on the headphones** (MOMENTUM 5 M5AEBT, firmware 6.21.5, Windows 11, 1.9.0 binaries, 24 December 2026):
 
 - `ctl essais`: 14 out of 14 settings written, read back, then restored and read back again, including pause in transparency.
+- The Windows app started its service, read the settings, then switched pause in transparency both ways: the screen and the headphones gave the same value each time.
 - A scene tied to a program was applied 11 seconds after the program started (the service checks every 20 seconds). The program name was written neither to the event log nor to the history.
-- `ctl media` and `ctl minuterie` controlled a real Windows player: pause, resume, then pause after one minute.
+- `ctl media` and `ctl minuterie` controlled a real Windows player: pause, resume, then pause after one minute. The quick panel button also paused it.
 - ANC slider, from request to confirmation, on 23 December 2026 with the same code: median 807 ms before, 251 and 274 ms after (ten tries per series).
+- Settings ready after opening the app: 3.3 and 3.1 s with 1.8.0, 1.8 and 1.6 s with 1.9.0 (two tries per version, same PC).
 
 **Checked automatically, without headphones:** tests on Windows and Linux; Windows, KDE and GNOME apps opened in demo mode, in French and English; update from 1.8.0 and 0.13.0 with the Windows installer, the `.deb` (Debian 13, Ubuntu 26.04) and the `.rpm` (Fedora 43 and 44); installation on Arch Linux.
 

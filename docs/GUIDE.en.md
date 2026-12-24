@@ -114,7 +114,8 @@ curve active. [Workflow, recovery and limits (French)](historique/LOT3-ASSISTANT
   and **sleep timer**, Quit). The timer (15 min to 2 h) pauses every media
   player on the PC when it ends. You can cancel until the timer starts the pause operation. Cancellation cannot undo a pause already in progress. The timer leaves the headphones unchanged. On
   Windows these are the players shown in the volume flyout; on Linux, those
-  that publish MPRIS. From the command line:
+  that publish MPRIS. When several are open, the buttons control the one Windows
+  puts forward, or the one playing on Linux. From the command line:
   `ctl media lecture|suivant|precedent|pause` and `ctl minuterie 30`.
 - **Global shortcuts**: Ctrl+Alt+N next noise mode, Ctrl+Alt+P custom
   profile or equalizer, Ctrl+Alt+M open the window; a scene can have its
