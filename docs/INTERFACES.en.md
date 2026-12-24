@@ -2,7 +2,7 @@
 
 [Français](INTERFACES.md)
 
-See the [user guide](GUIDE.en.md) for step-by-step instructions. WinUI 3 on Windows (`momentum-winui`), Qt 6/Kirigami on KDE Plasma (`momentum-kirigami`), and GTK 4/libadwaita on GNOME (`momentum-gtk`) are native clients of `momentum-daemon`, which owns the headset connection. The GNOME client gained quick panel and global shortcuts in 1.7 and most KDE features in 1.9, with the version notice still pending. The headset was tested using the GTK client on Plasma. See [feature parity](PARITE.en.md) for the remaining GNOME desktop checks.
+See the [user guide](GUIDE.en.md) for step-by-step instructions. WinUI 3 on Windows (`momentum-winui`), Qt 6/Kirigami on KDE Plasma (`momentum-kirigami`), and GTK 4/libadwaita on GNOME (`momentum-gtk`) are native clients of `momentum-daemon`, which owns the headset connection. The GNOME client gained quick panel and global shortcuts in 1.7 and most KDE features in 1.8, with the version notice still pending. The headset was tested using the GTK client on Plasma. See [feature parity](PARITE.en.md) for the remaining GNOME desktop checks.
 
 `ctl`, the Plasma widget, KRunner, Windows tray shortcuts and the Decky game-mode extension use the same service. The three desktops share `scenes.txt`, `raccourcis.txt`, `prereglages.txt`, `panneau.txt`, `apparence.txt` and `batterie.csv`.
 

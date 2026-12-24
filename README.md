@@ -53,17 +53,17 @@ WinUI in English: [demonstration gallery](docs/CAPTURES-WINUI.en.md). [Interface
 | | |
 |---|---|
 | 🎧 **Noise** | Adaptive, Custom and Off modes, ANC ↔ transparency slider, anti-wind, spatial audio and head tracking |
-| 🎚️ **Sound** | 8-band equalizer, bass boost, presets, curve import and export, A/B comparison, guided EQ assistant, Speech Clarity, personal sound profile |
-| 🎬 **Scenes** | A set of settings applied in one click, by a keyboard shortcut, when the headphones connect, or at a fixed time |
-| 🔋 **Battery** | Level, 30-day chart, measured battery life, “low battery” and “100 % while plugged in” notices |
+| 🎚️ **Sound** | 8-band equalizer, bass boost, presets, curve import (AutoEq included) and export, A/B comparison, guided EQ assistant, Speech Clarity, personal sound profile |
+| 🎬 **Scenes** | A set of settings applied in one click, by a keyboard shortcut, when the headphones connect, at a fixed time, when a program starts or on a network |
+| 🔋 **Battery** | Level, 30-day chart, measured battery life, usage time, “low battery” and “100 % while plugged in” notices |
 | 📞 **Calls and comfort** | Smart Pause, pause in transparency, auto-answer, comfort calls, sidetone, voice prompts, auto power-off, battery protection, headphones name |
 | 🔗 **Connections** | Devices paired with the headphones, Multipoint, reconnection, Bluetooth codec choice on Linux |
-| 🖥️ **Desktop** | Tray icon and quick panel, global shortcuts, Plasma widget, KRunner search, Waybar module, Decky plugin for game mode, `ctl` command line |
+| 🖥️ **Desktop** | Tray icon and quick panel, PC media players and sleep timer, global shortcuts, Plasma widget, KRunner search, Waybar module, Decky plugin for game mode, `ctl` command line |
 | 🌍 **Languages** | English and French, in every app |
 
 ## Install
 
-Release 1.8.0 files use the `openheadset-control` prefix. On Windows, look for **OpenHeadset Control** in the Start menu.
+Published files use the `openheadset-control` prefix. On Windows, look for **OpenHeadset Control** in the Start menu.
 
 Choose your operating system in the [download center](https://asfax03l.github.io/momentum-5-control/en/download.html), or browse all files on the [latest stable release](https://github.com/Asfax03L/momentum-5-control/releases/latest).
 Each file comes with a SHA-256 checksum and a provenance attestation. See the [verification guide](docs/VERIFIER.en.md).

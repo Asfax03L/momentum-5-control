@@ -15,14 +15,14 @@
       as an alternative to the mobile app: noise cancellation, ANC ↔
       transparency slider, wind reduction, spatial audio, 8-band equalizer
       and presets, scenes, battery history, global shortcuts and a system
-      tray icon. The interface is in French.
+      tray icon. The interface is available in English and French.
     </p>
     <p xml:lang="fr">
       Contrôle léger du casque Sennheiser MOMENTUM 5 depuis le bureau, en
       alternative à l'application mobile : réduction de bruit, curseur ANC ↔
       transparence, anti-vent, audio spatial, égaliseur 8 bandes et
       préréglages, scènes, historique de la batterie, raccourcis globaux et
-      icône de la zone de notification.
+      icône de la zone de notification. Interface en français et en anglais.
     </p>
     <p>
       Unofficial project, not affiliated with Sennheiser or Sonova. Only
@@ -75,6 +75,12 @@
     <control>keyboard</control>
   </supports>
   <releases>
+    <release version="1.9.0" date="2026-12-24">
+      <description>
+        <p>New headphone setting: pause in transparency. The quick panel controls the media players of the PC, and a sleep timer pauses them. AutoEq and Equalizer APO profiles can be imported. Scenes can run when a program starts or on a network. Noise settings are confirmed about three times faster, and a stopped service shows immediately.</p>
+        <p xml:lang="fr">Nouveau réglage du casque : pause en transparence. Le panneau rapide commande les lecteurs multimédias du PC et une minuterie de sommeil les met en pause. Les profils AutoEq et Equalizer APO s’importent. Une scène peut se lancer avec un programme ou sur un réseau. Les réglages de bruit se confirment environ trois fois plus vite, et un arrêt du service se voit tout de suite.</p>
+      </description>
+    </release>
     <release version="1.8.0" date="2026-11-29">
       <description>
         <p>KDE and GNOME show wearing state and explain unavailable settings. The GNOME client adds a first-run assistant, text entry for equalizer gains, Equalizer APO export and settings backups. The Flatpak API is ready when D-Bus confirms service activation.</p>

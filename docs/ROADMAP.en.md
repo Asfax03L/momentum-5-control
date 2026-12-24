@@ -2,9 +2,9 @@
 
 [Français](ROADMAP.md)
 
-Stable release: [v1.8.0](https://github.com/Asfax03L/momentum-5-control/releases/tag/v1.8.0), published on 29 November 2026. It includes the completed work from the former 1.8 and 1.9 milestones. See the [changelog](../CHANGELOG.md).
+Latest stable: [v1.9.0](https://github.com/Asfax03L/momentum-5-control/releases/tag/v1.9.0), 24 December 2026. It brings pause in transparency, PC-side features and reliability work. The former 1.8 and 1.9 milestones described below shipped together in [v1.8.0](https://github.com/Asfax03L/momentum-5-control/releases/tag/v1.8.0). See the [changelog](../CHANGELOG.md).
 
-**Checks still open on 11 December 2026.** Reconnect from Windows Bluetooth Settings, service startup in Windows Sandbox, physical reconnect on Bazzite, a GNOME desktop session, Narrator and Orca listening tests, and Decky in game mode. See the [candidate report](ESSAI-SAMSUNG-1.8.0.en.md) for environments and results.
+**Checks still open on 24 December 2026.** Reconnect from Windows Bluetooth Settings, service startup in Windows Sandbox, physical reconnect on Bazzite, a GNOME desktop session, Narrator and Orca listening tests, and Decky in game mode ([1.8.0 candidate report](ESSAI-SAMSUNG-1.8.0.en.md)). For 1.9.0, also the headset on KDE and GNOME, MPRIS players, and a scene triggered by a network change.
 
 ## Qualification rules
 
@@ -23,7 +23,7 @@ Stable release: [v1.8.0](https://github.com/Asfax03L/momentum-5-control/releases
 | CLI, Waybar and Decky | `ctl` is available. Decky was tested outside game mode. |
 | Distribution | Windows installer, Flatpak, DEB, RPM, AUR preparation and archives, with build provenance and SBOM. |
 
-## 1.8 headset checks and session robustness
+## Former 1.8 milestone: headset checks and session robustness
 
 | Work | Evidence and outstanding checks |
 |---|---|
@@ -35,7 +35,7 @@ Stable release: [v1.8.0](https://github.com/Asfax03L/momentum-5-control/releases
 | Robustness | `MockTransport` tests cover no response, notification before response, unknown error, stray bytes and truncated frame. An unknown error code is retained and the session stays usable. Missing subscription acknowledgement and slow noise-mode changes are still pending. |
 | Public vectors | On 7 November 2026, all 37 frame and stream vectors from [jarek102/ohr](https://github.com/jarek102/ohr) were matched using `examples/comparer_vecteurs.rs`; the vectors were not copied. |
 
-## 1.9 GNOME parity and usability
+## Former 1.9 milestone: GNOME parity and usability
 
 The software changes shipped in 1.8.0. See the [work log](CHANTIER.md) and [feature parity](PARITE.en.md).
 
@@ -69,6 +69,7 @@ The software changes shipped in 1.8.0. See the [work log](CHANTIER.md) and [feat
 
 | Version | Date | Highlights |
 |---|---|---|
+| 1.9.0 | 24 December 2026 | Pause in transparency; PC media players, sleep timer, AutoEq import, program and network scenes, usage; noise settings confirmed three times faster; Windows, KDE and GNOME reliability. |
 | 1.8.0 | 29 November 2026 | Windows prerequisites, Flatpak activation, GNOME parity and service robustness. |
 | 1.7.0 | 4 November 2026 | GNOME quick panel, global shortcuts and packages, Windows system battery, 100% notice. |
 | 1.6.0 | 4 November 2026 | GNOME client, Linux codec selection, system battery. |

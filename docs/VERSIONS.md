@@ -102,6 +102,25 @@ ses autres choix. Sous Windows, le service transmet aussi la batterie annoncée
 par le système quand il ne joint pas le casque, comme sous Linux depuis la 1.6.0.
 Le client GNOME accepte `--panneau` et `--cache`.
 
+## Depuis la 1.9.0
+
+`panneau.txt` gagne la clé `lecteurs` (`oui` par défaut) : boutons des lecteurs
+du PC. Un fichier sans cette clé garde ses autres choix. Dans `scenes.txt`,
+`auto` accepte aussi `application:NOM` et `reseau:NOM`. Une version plus
+ancienne ignore ces scènes en le signalant, et refuse une sauvegarde qui en
+contient.
+
+`ctl` gagne `pause-transparence`, `media` et `minuterie`, et la sortie `--json`
+des réglages la clé `pause_transparence`. Après `mode`, `niveau`, `anti-vent`,
+`nom` et `volume-invites`, `etat` ne contient que les valeurs relues, comme la
+documentation l'annonçait déjà ; les autres valent `null`. Le format de
+`ctl etat --json` ne change pas. En texte, `ctl connexions` et `ctl nom`
+rendent le code `1` quand le casque est absent. `--device` refuse un nom vide ou
+commun à plusieurs casques.
+
+L'API D-Bus garde ses méthodes, son signal et ses propriétés. L'état et les
+commandes en JSON gagnent le réglage de pause en transparence.
+
 ## Micrologiciel du casque
 
 Une nouvelle version du micrologiciel peut changer le comportement d'une

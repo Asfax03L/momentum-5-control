@@ -12,6 +12,134 @@ refuse de publier sans elles) :
 - « À faire après la mise à jour » : les actions concrètes par système,
   ou « Rien de particulier » avec la raison.
 
+## v1.9.0 — 24/12/2026
+
+### En bref
+
+- **Nouveau réglage du casque, la pause en transparence** : la lecture se met en pause quand la transparence s'active, comme avec l'interrupteur « Pause automatique » de Smart Control Plus. Disponible sous Windows, KDE et GNOME, et avec `ctl pause-transparence on|off`. C'est la seule nouvelle commande envoyée au casque.
+- **Lecteurs du PC** : le panneau rapide a trois nouveaux boutons, piste précédente, lecture ou pause, piste suivante. Une **minuterie de sommeil** (de 15 minutes à 2 heures) met la lecture en pause à la fin du délai : menu de l'icône sous Windows et KDE, `ctl minuterie 30` sur tous les systèmes.
+- **Import AutoEq ou Equalizer APO** : un profil de correction téléchargé est ramené aux huit bandes du casque.
+- **Scènes automatiques** : une scène peut aussi se lancer quand un programme démarre ou quand le PC rejoint un réseau.
+- **Utilisation du casque** (page Batterie) : heures de connexion à ce PC et part de chaque mode de bruit, calculées avec les données déjà gardées sur le PC.
+- **Plus rapide** : le curseur ANC, le mode de bruit et l'anti-vent se confirment environ trois fois plus vite (0,25 s au lieu de 0,8 s, mesuré sous Windows).
+- **Plus fiable** : une scène n'est annoncée « appliquée » qu'après relecture du casque. Sous Windows, le panneau rapide ne surcharge plus le service quand on l'ouvre souvent. Sous KDE et GNOME, un arrêt du service se voit tout de suite.
+- **Interface en anglais** : les messages et les refus ne restent plus en français, et le bouton « Connect » d'un appareil appairé fonctionne sous KDE et GNOME.
+- **GNOME** : une confirmation est demandée avant de couper le Multipoint ou de déconnecter un appareil, et chaque curseur a un nom pour les lecteurs d'écran.
+
+### À faire après la mise à jour
+
+Les réglages, scènes, préréglages et historiques sont conservés. Le service et l'interface doivent être de la même version : les relancer tous les deux.
+
+1. **Windows** : ouvrir l'installateur 1.9.0, ou décompresser l'archive et lancer `installer.ps1`, selon la méthode déjà utilisée. La version en place est arrêtée puis remplacée. Si l'interface de la 1.8.0 s'ouvrait, aucun composant Microsoft n'est à ajouter. Sinon, l'installation s'arrête sans rien changer et indique ce qui manque : Windows App Runtime 2 x64 (2.4.0.0 ou plus récent) ou le redistribuable Visual C++ v14 x64.
+2. **Flatpak (Bazzite, SteamOS…)** : quitter l'application, installer le nouveau fichier, relancer. Deux autorisations s'ajoutent : les lecteurs multimédias (`org.mpris.MediaPlayer2.*`), pour les boutons de lecture et la minuterie, et NetworkManager, pour lire le nom du réseau dans les scènes.
+3. **`.deb`, `.rpm` et archive Linux** : installer par la méthode déjà utilisée, relancer le service avec `systemctl --user daemon-reload` puis `systemctl --user try-restart momentum-daemon.service`, et enfin rouvrir l'interface.
+4. **Widget Plasma installé à part** (avec le Flatpak, par exemple) : le mettre à jour avec le fichier `.plasmoid`, puis rouvrir la session. Sans cela, son bouton « Ouvrir » cherche encore l'ancien nom du Flatpak.
+5. **Extension Decky** : la réinstaller avec le nouveau ZIP. L'extension 1.8.0 reste compatible en attendant.
+6. **Scripts qui appellent `ctl`** :
+   - sans `--json`, `ctl connexions` et `ctl nom` rendent maintenant le code `1` quand le casque est absent (avant : `0`, sans rien afficher) ;
+   - avec `--json`, la réponse à `mode`, `niveau`, `anti-vent`, `nom` et `volume-invites` ne contient que les valeurs qui viennent d'être relues, les autres valent `null`. Pour la batterie ou un autre réglage, appeler `ctl --json etat` ;
+   - `--device` refuse un nom vide ou commun à plusieurs casques.
+7. **Retour éventuel à la 1.8.0** : elle ignore les scènes liées à un programme ou à un réseau.
+
+Facultatif, où trouver les nouveautés :
+
+- **Pause en transparence** : page Paramètres.
+- **Boutons de lecture** : affichés d'office dans le panneau rapide. Pour les masquer, « Lecteurs du PC (lecture, pistes) », page Paramètres sous Windows, page Scènes sous KDE et GNOME.
+- **Import AutoEq** : page Égaliseur, « Importer une courbe… » (sous GNOME : page Mon son, « Courbe (fichier) »). Prendre le profil du MOMENTUM 5, pas celui d'un autre casque.
+- **Scènes automatiques** : éditeur de scènes, liste « Automatique ». Le casque doit déjà être connecté. Un programme déjà ouvert ou un réseau déjà rejoint au démarrage du service ne déclenche rien.
+
+### Détails et qualification
+
+**Essayé sur le casque** (MOMENTUM 5 M5AEBT, micrologiciel 6.21.5, Windows 11, binaires 1.9.0, le 24/12/2026) :
+
+- `ctl essais` : 14 réglages sur 14 écrits, relus, puis remis à leur valeur d'origine et relus, dont la pause en transparence.
+- Une scène liée à un programme s'est appliquée 11 secondes après son lancement (le service regarde toutes les 20 secondes). Le nom du programme n'a été écrit ni dans le journal ni dans l'historique.
+- `ctl media` et `ctl minuterie` ont commandé un vrai lecteur Windows : pause, reprise, puis pause au bout d'une minute.
+- Curseur ANC, de la demande à la confirmation, le 23/12/2026 sur le même code : médiane de 807 ms avant, 251 et 274 ms après (dix essais par série).
+
+**Vérifié automatiquement, sans casque** : tests sous Windows et Linux ; interfaces Windows, KDE et GNOME ouvertes en démonstration, en français et en anglais ; mise à jour depuis la 1.8.0 et la 0.13.0 par l'installateur Windows, le `.deb` (Debian 13, Ubuntu 26.04) et le `.rpm` (Fedora 43 et 44) ; installation sur Arch Linux.
+
+**Pas encore essayé** : la 1.9.0 avec le casque sous KDE, sous GNOME et en mode jeu avec Decky ; les lecteurs sous Linux ; une scène déclenchée par un changement de réseau ; l'écoute avec Narrateur ou Orca.
+
+**Limites connues** :
+
+- Dans le Flatpak, une scène ne peut pas se lancer avec un programme : le bac à sable ne voit pas ceux du PC.
+- Sous Linux, le nom du réseau vient de NetworkManager. Sans lui, une scène liée à un réseau ne se lance pas.
+- L'import AutoEq est une approximation : le profil est lu à la fréquence de chaque bande, le préampli est ignoré et une courbe trop haute est abaissée en entier.
+- Sous Windows, « Déconnecter » puis « Connecter » dans les paramètres Bluetooth avait échoué avec la 1.8.0 et n'a pas été réessayé. Éteindre puis rallumer le casque avait rétabli la liaison.
+
+**À savoir aussi** :
+
+- Une sauvegarde des réglages contient le texte des scènes, donc les noms de programmes et de réseaux saisis. Les vérifier avant de partager ce fichier.
+- Les commentaires et les lignes non reconnues de `prereglages.txt` sont conservés à l'enregistrement.
+- Quand le service ne répond pas, l'écran le dit et indique quoi faire. Un service arrêté volontairement n'est plus relancé par une fenêtre KDE ou GNOME déjà ouverte : rouvrir l'application ou relancer le service.
+- Le projet s'appelle maintenant **Momentum 5 Control**. Les menus, les fichiers publiés et les identifiants gardent « OpenHeadset Control » pour ne pas casser les installations existantes.
+- `serde_json` passe en 1.0.157, qui corrige trois avis de sécurité RustSec.
+
+### English highlights
+
+- **New headphone setting, pause in transparency:** playback pauses when transparency turns on, like the “Automatic pause” switch in Smart Control Plus. Available on Windows, KDE and GNOME, and with `ctl pause-transparence on|off`. This is the only new command sent to the headphones.
+- **PC media players:** the quick panel has three new buttons, previous track, play or pause, next track. A **sleep timer** (15 minutes to 2 hours) pauses playback when the time is up: tray icon menu on Windows and KDE, `ctl minuterie 30` on every system.
+- **AutoEq and Equalizer APO import:** a downloaded correction profile is mapped to the eight bands of the headphones.
+- **Automatic scenes:** a scene can also run when a program starts or when the PC joins a network.
+- **Headphone usage** (Battery page): hours connected to this PC and share of each noise mode, computed from data already kept on the PC.
+- **Faster:** the ANC slider, noise mode and anti-wind are confirmed about three times faster (0.25 s instead of 0.8 s, measured on Windows).
+- **More reliable:** a scene is reported as applied only after the headphones have been read back. On Windows, opening the quick panel often no longer overloads the service. On KDE and GNOME, a stopped service shows immediately.
+- **English interface:** messages and refusals no longer stay in French, and the “Connect” button of a paired device works on KDE and GNOME.
+- **GNOME:** a confirmation is required before turning Multipoint off or disconnecting a device, and each slider has a name for screen readers.
+
+### After updating
+
+Settings, scenes, presets and history are kept. The service and the app must be the same version, so restart both.
+
+1. **Windows:** open the 1.9.0 installer, or extract the archive and run `installer.ps1`, whichever you already use. The installed version is stopped and replaced. If the 1.8.0 app opened, no Microsoft component is needed. Otherwise setup stops without changing anything and tells you what is missing: Windows App Runtime 2 x64 (2.4.0.0 or later) or the Visual C++ v14 x64 Redistributable.
+2. **Flatpak (Bazzite, SteamOS…):** quit the app, install the new file, reopen it. Two permissions are added: media players (`org.mpris.MediaPlayer2.*`) for the playback buttons and the timer, and NetworkManager to read the network name for scenes.
+3. **`.deb`, `.rpm` and Linux archive:** install the same way as before, restart the service with `systemctl --user daemon-reload` then `systemctl --user try-restart momentum-daemon.service`, and reopen the app.
+4. **Plasma widget installed separately** (with the Flatpak, for example): update it with the `.plasmoid` file, then log in again. Otherwise its “Open” button still looks for the old Flatpak name.
+5. **Decky plugin:** reinstall it from the new ZIP. The 1.8.0 plugin stays compatible in the meantime.
+6. **Scripts calling `ctl`:**
+   - without `--json`, `ctl connexions` and `ctl nom` now exit with code `1` when the headphones are absent (previously `0`, with no output);
+   - with `--json`, the reply to `mode`, `niveau`, `anti-vent`, `nom` and `volume-invites` holds only the values just read back, and the others are `null`. For the battery or another setting, call `ctl --json etat`;
+   - `--device` rejects an empty name or one shared by several headphones.
+7. **Going back to 1.8.0:** that version ignores scenes tied to a program or a network.
+
+Optional, where to find the new features:
+
+- **Pause in transparency:** Settings page.
+- **Playback buttons:** shown in the quick panel by default. To hide them, turn off “PC media players (play, tracks)” on the Settings page on Windows, or on the Scenes page on KDE and GNOME.
+- **AutoEq import:** Equalizer page, “Import a curve…” (on GNOME: My sound page, “Curve (file)”). Use the MOMENTUM 5 profile, not one made for other headphones.
+- **Automatic scenes:** scene editor, “Automatic” list. The headphones must already be connected. A program already running or a network already joined when the service starts triggers nothing.
+
+### Details and qualification
+
+**Tested on the headphones** (MOMENTUM 5 M5AEBT, firmware 6.21.5, Windows 11, 1.9.0 binaries, 24 December 2026):
+
+- `ctl essais`: 14 out of 14 settings written, read back, then restored and read back again, including pause in transparency.
+- A scene tied to a program was applied 11 seconds after the program started (the service checks every 20 seconds). The program name was written neither to the event log nor to the history.
+- `ctl media` and `ctl minuterie` controlled a real Windows player: pause, resume, then pause after one minute.
+- ANC slider, from request to confirmation, on 23 December 2026 with the same code: median 807 ms before, 251 and 274 ms after (ten tries per series).
+
+**Checked automatically, without headphones:** tests on Windows and Linux; Windows, KDE and GNOME apps opened in demo mode, in French and English; update from 1.8.0 and 0.13.0 with the Windows installer, the `.deb` (Debian 13, Ubuntu 26.04) and the `.rpm` (Fedora 43 and 44); installation on Arch Linux.
+
+**Not tested yet:** 1.9.0 with the headphones on KDE, on GNOME and in game mode with Decky; media players on Linux; a scene triggered by a network change; listening tests with Narrator or Orca.
+
+**Known limits:**
+
+- In the Flatpak, a scene cannot start with a program: the sandbox does not see the programs of the PC.
+- On Linux, the network name comes from NetworkManager. Without it, a scene tied to a network does not run.
+- AutoEq import is an approximation: the profile is read at the frequency of each band, the preamp is ignored, and a curve that is too high is lowered as a whole.
+- On Windows, “Disconnect” then “Connect” in Bluetooth settings failed with 1.8.0 and has not been tried again. Turning the headphones off and on had restored the link.
+
+**Also good to know:**
+
+- A settings backup contains the text of the scenes, including the program and network names you entered. Check them before sharing the file.
+- Comments and unrecognized lines in `prereglages.txt` are kept when saving.
+- When the service does not answer, the screen says so and what to do. A service stopped on purpose is no longer restarted by a KDE or GNOME window that is already open: reopen the app or restart the service.
+- The project is now called **Momentum 5 Control**. Menus, published files and identifiers keep “OpenHeadset Control” so that existing installations are not broken.
+- `serde_json` moves to 1.0.157, which fixes three RustSec advisories.
+
+For packages, installation steps and verification in English, see the [download center](https://asfax03l.github.io/momentum-5-control/en/download.html), the [installation guide](https://github.com/Asfax03L/momentum-5-control/blob/v1.9.0/docs/INSTALLATION.en.md) and the [verification guide](https://github.com/Asfax03L/momentum-5-control/blob/v1.9.0/docs/VERIFIER.en.md).
+
 ## v1.8.0 — 29/11/2026
 
 ### En bref

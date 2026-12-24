@@ -16,7 +16,7 @@
 | Applications KDE et GNOME | FR / EN dans le catalogue existant | Inventaire documentaire uniquement pour ce chantier. |
 | Site d’accueil, guide, FAQ, téléchargement | FR / EN | Les pages anglaise et française disposent chacune d’un sélecteur de système et d’un accès aux versions stables. |
 | Aide CLI et diagnostic copié | FR, avec messages génériques de Clap en anglais | Le relevé avec `OPENHEADSET_LANG`=en confirme que les descriptions CLI restent françaises. Plan de traduction opt-in ci-dessous. |
-| Notes de la prochaine stable | Brouillon complet FR / EN | À rapprocher du contenu exact du tag et des fichiers signés après qualification. Voir le [brouillon bilingue](NOTES-1.8.0-bilingues.md). |
+| Notes de version | FR / EN depuis la 1.8.0 | Les deux langues sont dans le [journal des versions](../CHANGELOG.md), d'où viennent les notes publiées. [Brouillon de la 1.8.0](NOTES-1.8.0-bilingues.md) conservé. |
 | Archives et données | FR et données structurées | Changelog historique, `docs/historique/`, `docs/versions/` et registre des preuves préservés. |
 
 Les noms d’exemple `Travail`, `Transport`, `Écoute` et `Neutre` sont visibles dans la démonstration anglaise. Ils viennent des données d’exemple et restent utilisables tels quels dans les scènes et scripts. Les libellés de navigation, les contrôles ANC et les titres des sections visibles ont été vérifiés sur les captures. Dans À propos, le modèle et le micrologiciel simulés produisent ensemble « Simulated Simulated ». C’est une répétition propre aux données de démonstration.
@@ -39,7 +39,7 @@ Proposition après la 1.8.0. Conserver l’aide historique et offrir une variant
 | `ctl niveau` | `ctl noise-level` |
 | `ctl scene` | `ctl apply-scene` |
 
-Ces alias n’existent pas dans la version 1.8.0. Après accord, utiliser des alias du même sous-arbre Clap. Vérifier les collisions et l’aide, puis démontrer l’équivalence sur les paramètres, les codes de sortie et les sorties structurées. Les options historiques, les valeurs de mode et les scripts de distribution gardent leur interprétation actuelle.
+Ces alias n’existent pas dans la version 1.9.0. Après accord, utiliser des alias du même sous-arbre Clap. Vérifier les collisions et l’aide, puis démontrer l’équivalence sur les paramètres, les codes de sortie et les sorties structurées. Les options historiques, les valeurs de mode et les scripts de distribution gardent leur interprétation actuelle.
 
 ## Architecture pour d’autres langues
 

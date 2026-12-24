@@ -2,7 +2,7 @@
 
 [Français](PARITE.md)
 
-Status as of 15 November 2026 (1.9 work). ✅ available · 🟡 partial or different · — unavailable. Desktop clients talk to the service, which owns the headset connection.
+Status as of 24 December 2026 (version 1.9.0). ✅ available · 🟡 partial or different · — unavailable. Desktop clients talk to the service, which owns the headset connection.
 
 ## Headset settings
 
@@ -65,7 +65,7 @@ WinUI and KDE share the `momentum_client::Command` API. Most controls are availa
 | Paired devices (connect and disconnect), headset reconnect | ✅ |
 | 8-band EQ, bass boost, flatten, presets, A/B, curves, EQ assistant | ✅ |
 | Speech Clarity, personalized profile and profile export | ✅ |
-| Smart Pause, auto-answer, comfort calls, sidetone, auto-off, battery protection, prompts, volume and name | ✅ |
+| Smart Pause, pause in transparency, auto-answer, comfort calls, sidetone, auto-off, battery protection, prompts, volume and name | ✅ |
 | Scene actions, editor and capture, program or network triggers | ✅ |
 | Battery history, readings, runtime, usage and export. Connection and audio through PipeWire and codec selection | ✅ |
 | PC media players in the quick panel, AutoEq import | ✅ |
@@ -73,13 +73,13 @@ WinUI and KDE share the `momentum_client::Command` API. Most controls are availa
 | About, diagnostic, bug reporting and background autostart (`--cache`) | ✅ |
 | Quick panel: battery, noise mode, ANC slider, main menu, launcher action, `--panneau` and shortcut | ✅ (1.7) |
 | Global shortcuts through XDG `GlobalShortcuts`: next noise mode, audio profile, window, panel and scenes | ✅ (1.7). Accepted and used on Plasma on 7 November 2026. Desktop entry renamed in 1.8. GNOME desktop pending. |
-| Text entry for EQ gains and Equalizer APO export | ✅ (1.9) |
-| Settings backup and restore, language, configurable notifications | ✅ (1.9) |
-| Event log read/export/clear and battery history clear | ✅ (1.9). Clear operations exercised in demo only. |
-| Quick-panel content, noise mode, slider, personalized profile and up to four scenes | ✅ (1.9). Uses `panneau.txt`. |
-| Shortcut list with desktop-assigned keys and an action to open desktop settings | 🟡 (1.9). Keys are edited in desktop settings. Real desktop check pending. |
-| Reason for an unavailable control (head tracking, spatial audio or unread value) | ✅ (1.9), also in KDE. |
-| First-run assistant, available again from About | ✅ (1.9) |
+| Text entry for EQ gains and Equalizer APO export | ✅ (1.8) |
+| Settings backup and restore, language, configurable notifications | ✅ (1.8) |
+| Event log read/export/clear and battery history clear | ✅ (1.8). Clear operations exercised in demo only. |
+| Quick-panel content, noise mode, slider, personalized profile and up to four scenes | ✅ (1.8). Uses `panneau.txt`. |
+| Shortcut list with desktop-assigned keys and an action to open desktop settings | 🟡 (1.8). Keys are edited in desktop settings. Real desktop check pending. |
+| Reason for an unavailable control (head tracking, spatial audio or unread value) | ✅ (1.8), also in KDE. |
+| First-run assistant, available again from About | ✅ (1.8) |
 | New version notification | —. Requires an HTTP client, decision pending. |
 | Tray icon | —. GNOME has no standard tray, and the quick panel serves the corresponding role. |
 

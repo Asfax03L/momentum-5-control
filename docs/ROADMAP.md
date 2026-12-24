@@ -2,9 +2,9 @@
 
 [English](ROADMAP.en.md)
 
-Stable publiée le 29 novembre 2026 : [v1.8.0](https://github.com/Asfax03L/momentum-5-control/releases/tag/v1.8.0). Elle regroupe les travaux livrés des anciens jalons 1.8 et 1.9. Les changements figurent dans le [journal des versions](../CHANGELOG.md).
+Dernière stable : [v1.9.0](https://github.com/Asfax03L/momentum-5-control/releases/tag/v1.9.0), 24 décembre 2026. Elle apporte la pause en transparence, des fonctions côté PC et un chantier de fiabilité. Les anciens jalons 1.8 et 1.9 décrits plus bas ont été livrés ensemble dans la [v1.8.0](https://github.com/Asfax03L/momentum-5-control/releases/tag/v1.8.0). Les changements figurent dans le [journal des versions](../CHANGELOG.md).
 
-**Essais encore ouverts au 11 décembre 2026.** Reconnexion depuis les paramètres Bluetooth de Windows, démarrage du service en Windows Sandbox, reconnexion physique sous Bazzite, session GNOME, écoute avec Narrateur et Orca et mode jeu Decky. Le [rapport du candidat](ESSAI-SAMSUNG-1.8.0.md) détaille les environnements et les résultats.
+**Essais encore ouverts au 24 décembre 2026.** Reconnexion depuis les paramètres Bluetooth de Windows, démarrage du service en Windows Sandbox, reconnexion physique sous Bazzite, session GNOME, écoute avec Narrateur et Orca et mode jeu Decky ([rapport du candidat 1.8.0](ESSAI-SAMSUNG-1.8.0.md)). S'y ajoutent pour la 1.9.0 le casque sous KDE et GNOME, les lecteurs MPRIS et une scène déclenchée par un changement de réseau.
 
 ## Règles qui ne changent pas
 
@@ -30,7 +30,7 @@ Stable publiée le 29 novembre 2026 : [v1.8.0](https://github.com/Asfax03L/momen
 | Ligne de commande, Waybar, Decky | `ctl` complet ; Decky essayé hors du mode jeu |
 | Distribution | Installateur Windows, Flatpak, `.deb`, `.rpm`, AUR (non soumis), archive ; publications attestées avec SBOM |
 
-## 1.8 — Vérifications sur le casque et robustesse
+## Ancien jalon 1.8 — Vérifications sur le casque et robustesse
 
 Objectif : prouver sur le matériel ce qui ne l'est pas encore, sans nouvelle
 commande.
@@ -45,7 +45,7 @@ commande.
 | ✅ **Robustesse de la session** | Cas relevés par d'autres projets : connexion sans réponse, notification avant la réponse, code d'erreur inconnu, octets parasites, trame coupée | Fait : tests simulés sur `MockTransport` ; un code d'erreur inconnu est gardé brut et la session reste utilisable. Reste : accusé d'abonnement absent, changement de mode lent |
 | ✅ **Comparaison avec des vecteurs publics** | Vérifier nos décodages de trames contre une source indépendante | Fait le 07/11/2026 : les 37 vecteurs de trames et de flux de [jarek102/ohr](https://github.com/jarek102/ohr) sont reproduits sans écart (`examples/comparer_vecteurs.rs`, vecteurs non copiés) |
 
-## 1.9 — Parité GNOME et confort
+## Ancien jalon 1.9 — Parité GNOME et confort
 
 Lot logiciel livré dans la 1.8.0. Journal du chantier : [CHANTIER.md](CHANTIER.md).
 
@@ -104,6 +104,7 @@ Les étapes de la série 0.x et des versions 1.0 à 1.7, avec leurs décisions :
 
 | Version | Date | Apport principal |
 |---|---|---|
+| 1.9.0 | 24/12/2026 | Pause en transparence ; lecteurs du PC, minuterie, import AutoEq, scènes par programme ou réseau, utilisation ; réglages de bruit confirmés trois fois plus vite ; fiabilité Windows, KDE et GNOME |
 | 1.8.0 | 29/11/2026 | Prérequis Windows, activation du Flatpak, parité GNOME et robustesse du service |
 | 1.7.0 | 04/11/2026 | GNOME : panneau rapide, raccourcis globaux, paquets ; batterie système sous Windows ; avis 100 % |
 | 1.6.0 | 04/11/2026 | Client GNOME complet ; choix du codec sous Linux ; batterie annoncée par le système |

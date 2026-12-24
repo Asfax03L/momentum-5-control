@@ -45,6 +45,14 @@ When the service cannot reach the headset, it also reports the battery level sup
 
 `notifications.txt` gains the `batterie-pleine` key (default `oui`) for a notification when the headset reports 100% while plugged in. A file without this key keeps its other choices. On Windows, the service can now report the system battery level when the headset is unreachable, as on Linux since 1.6.0. The GNOME client accepts `--panneau` and `--cache`.
 
+## Since 1.9.0
+
+`panneau.txt` gains the `lecteurs` key (default `oui`) for the PC media player buttons. A file without this key keeps its other choices. In `scenes.txt`, `auto` also accepts `application:NOM` and `reseau:NOM`. An older version ignores these scenes, reports them, and rejects a backup that contains any.
+
+`ctl` gains `pause-transparence`, `media` and `minuterie`, and the `--json` output of settings gains the `pause_transparence` key. After `mode`, `niveau`, `anti-vent`, `nom` and `volume-invites`, `etat` holds only the values read back, as the documentation already stated, and the others are `null`. The `ctl etat --json` output keeps its shape. In text mode, `ctl connexions` and `ctl nom` exit with code `1` when the headphones are absent. `--device` rejects an empty name or one shared by several headphones.
+
+The D-Bus API keeps its methods, signal and properties. The JSON state and commands gain the pause in transparency setting.
+
 ## Headset firmware
 
 New firmware may change a command's behavior. That capability becomes read-only until it passes hardware validation again. This is handled as a patch.

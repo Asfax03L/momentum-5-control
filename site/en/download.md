@@ -1,6 +1,6 @@
 # Download Momentum 5 Control
 
-Release 1.8.0 files use the `openheadset-control` prefix. On Windows, look for **OpenHeadset Control** in the Start menu.
+Published files use the `openheadset-control` prefix. On Windows, look for **OpenHeadset Control** in the Start menu.
 
 Choose your system below. Published packages target x86-64 PCs. Headset writes have been validated for the **MOMENTUM 5 Wireless, firmware 6.21.5**. See the [compatibility table](https://github.com/Asfax03L/momentum-5-control/blob/main/docs/COMPATIBILITE.en.md) for other configurations.
 
