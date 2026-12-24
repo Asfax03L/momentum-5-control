@@ -216,9 +216,15 @@ jobs:
       - run: cargo build --release -p momentum-cli -p momentum-daemon -p momentum-kirigami -p momentum-gtk
       # Installateur Linux dans un faux dossier personnel : première
       # installation, panne injectée annoncée, reprise, désinstallation (A08).
-      - run: sh scripts/essai-installateur-linux.sh
+      # D'abord une mise à jour depuis l'archive de la dernière stable publiée.
+      - name: Installateur Linux et mise à jour depuis la 1.8.0
         env:
           QMAKE: /usr/bin/qmake6
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v1.8.0 -p '*-linux-x86_64.tar.gz' -p '*-linux-x86_64.tar.gz.sha256' -D precedente
+          (cd precedente && sha256sum -c ./*.sha256 && tar -xzf ./*.tar.gz)
+          sh scripts/essai-installateur-linux.sh "$PWD/precedente/openheadset-control-v1.8.0-linux-x86_64"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: openheadset-linux-x86_64
