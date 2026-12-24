@@ -3,6 +3,7 @@
 
 use std::time::Duration;
 
+use momentum_core::i18n::trf;
 use momentum_core::pipe::{ClientOutcome, request_named};
 
 use crate::wire::{self, Reply, Request};
@@ -54,7 +55,10 @@ fn next_events(
 }
 
 fn unexpected(reply: Reply) -> ClientError {
-    ClientError::Service(format!("réponse inattendue du service : {reply:?}"))
+    ClientError::Service(trf(
+        "réponse inattendue du service : {}",
+        &[&format!("{reply:?}")],
+    ))
 }
 
 /// Connexion au service (sans état : une requête par appel).

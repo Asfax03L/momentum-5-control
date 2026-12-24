@@ -14,7 +14,7 @@ pub mod windows_rfcomm;
 
 pub use mock::MockTransport;
 
-use crate::i18n::{tr, trf};
+use crate::i18n::{tr, translate, trf};
 use std::time::Duration;
 use thiserror::Error;
 
@@ -26,20 +26,20 @@ pub enum TransportError {
     Closed,
     /// Une opération Windows (recherche, connexion, envoi) n'a pas abouti à
     /// temps : on abandonne plutôt que de bloquer le programme.
-    #[error("{}", trf("{} : pas de réponse de Windows après {}", &[&.context, &format!("{:?}", .timeout)]))]
+    #[error("{}", trf("{} : pas de réponse de Windows après {}", &[&translate(.context), &format!("{:?}", .timeout)]))]
     Deadline {
         context: &'static str,
         timeout: Duration,
     },
     /// Erreur Windows avec son HRESULT, pour le diagnostic.
-    #[error("{}", trf("{} : HRESULT {} — {}", &[&.context, &format!("{:#010X}", .hresult), &.message]))]
+    #[error("{}", trf("{} : HRESULT {} — {}", &[&translate(.context), &format!("{:#010X}", .hresult), &.message]))]
     Os {
         context: &'static str,
         hresult: u32,
         message: String,
     },
     /// Erreur de BlueZ (Linux) ou du socket RFCOMM, message d'origine conservé.
-    #[error("{context} : {message}")]
+    #[error("{}", trf("{} : {}", &[&translate(.context), &.message]))]
     Bluetooth {
         context: &'static str,
         message: String,

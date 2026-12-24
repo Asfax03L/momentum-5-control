@@ -6,7 +6,7 @@
 //! l'interface), attend son résultat, montre une notification s'il échoue,
 //! puis se ferme sans ouvrir de fenêtre.
 
-use momentum_core::i18n::{tr, trf};
+use momentum_core::i18n::{tr, translate, trf};
 use std::sync::mpsc::{self, Receiver};
 use std::time::{Duration, Instant};
 
@@ -128,7 +128,7 @@ fn submit_when_ready(
             let left = deadline.saturating_duration_since(Instant::now());
             match events.recv_timeout(left) {
                 Ok(Event::NotFound(reason)) => {
-                    return Err(trf("Casque introuvable : {}", &[&reason]));
+                    return Err(trf("Casque introuvable : {}", &[&translate(&reason)]));
                 }
                 Ok(Event::State(_)) => break,
                 Ok(_) => {}

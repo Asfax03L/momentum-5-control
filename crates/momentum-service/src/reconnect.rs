@@ -2,6 +2,7 @@
 use momentum_core::request::Outcome;
 use momentum_core::transport::reconnect::ReconnectError;
 
+// Traduits à l'affichage (`Outcome::describe_localized`).
 pub const LINUX_MESSAGE: &str = "Demande Bluetooth exécutée par BlueZ. Attendre la connexion du service ; la connexion audio reste à vérifier.";
 pub const WINDOWS_MESSAGE: &str = "Paramètres Bluetooth ouverts : sélectionner le casque et cliquer sur Connecter. Windows ne fournit pas ici de reconnexion audio automatique fiable ; aucune connexion n'est confirmée.";
 
@@ -83,6 +84,7 @@ mod tests {
 
     #[test]
     fn system_results_never_claim_gaia_or_audio_confirmation() {
+        let catalogue = momentum_core::i18n::catalogue_entries();
         for message in [LINUX_MESSAGE, WINDOWS_MESSAGE] {
             let outcome = request_with(Some("empreinte fictive"), |_| {
                 Ok(Outcome::SystemRequested(message.into()))
@@ -90,6 +92,7 @@ mod tests {
             assert_eq!(outcome, Outcome::SystemRequested(message.into()));
             assert!(outcome.is_success());
             assert_eq!(outcome.describe(), message);
+            assert!(catalogue.iter().any(|(fr, _)| fr == message), "{message}");
         }
         assert!(matches!(
             request_with(Some("fictif"), |_| Err(ReconnectError::Failed)),

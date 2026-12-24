@@ -165,7 +165,7 @@ pub fn parse_config(text: &str) -> (Vec<(HotkeyAction, Hotkey)>, Vec<String>) {
             continue;
         }
         let Some((name, spec)) = line.split_once('=') else {
-            errors.push(format!("ligne ignorée : « {line} »"));
+            errors.push(trf("ligne ignorée : « {} »", &[&line]));
             continue;
         };
         let Some(action) = HotkeyAction::from_key(name) else {

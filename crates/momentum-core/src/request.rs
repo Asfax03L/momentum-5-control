@@ -5,7 +5,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::i18n::{tr, trf};
+use crate::i18n::{tr, translate, trf};
 
 /// Issue d'une demande.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -57,17 +57,18 @@ impl Outcome {
         }
     }
 
-    /// Même phrase, dans la langue de l'interface.
+    /// Même phrase, dans la langue de l'interface. Une raison fixe est
+    /// traduite aussi : le service peut être resté dans une autre langue.
     pub fn describe_localized(&self) -> String {
         match self {
-            Outcome::SystemRequested(message) => message.clone(),
+            Outcome::SystemRequested(message) => translate(message),
             Outcome::Applied => tr("appliqué et relu").to_string(),
             Outcome::AlreadySatisfied => tr("déjà dans cet état").to_string(),
             Outcome::Acknowledged => tr("accepté par le casque").to_string(),
-            Outcome::Refused(r) => trf("refusé : {}", &[r]),
-            Outcome::NotApplied(r) => trf("non appliqué : {}", &[r]),
-            Outcome::Cancelled(r) => trf("annulé sans envoi : {}", &[r]),
-            Outcome::Unknown(r) => trf("résultat inconnu : {}", &[r]),
+            Outcome::Refused(r) => trf("refusé : {}", &[&translate(r)]),
+            Outcome::NotApplied(r) => trf("non appliqué : {}", &[&translate(r)]),
+            Outcome::Cancelled(r) => trf("annulé sans envoi : {}", &[&translate(r)]),
+            Outcome::Unknown(r) => trf("résultat inconnu : {}", &[&translate(r)]),
         }
     }
 }

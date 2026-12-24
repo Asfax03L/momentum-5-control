@@ -153,8 +153,8 @@ impl Tracker {
             self.scene_result = Some((text.clone(), confirmed));
             return (!confirmed).then_some(text);
         }
-        if let Outcome::SystemRequested(message) = outcome {
-            self.notice = Some(message.clone());
+        if matches!(outcome, Outcome::SystemRequested(_)) {
+            self.notice = Some(outcome.describe_localized());
         }
         failure(outcome)
     }

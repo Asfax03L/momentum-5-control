@@ -43,7 +43,8 @@ pub fn to_text(dark: bool) -> String {
 
 /// Enregistre le choix (avec sauvegarde de l'ancien fichier).
 pub fn store(dark: bool) -> std::io::Result<()> {
-    let path = file().ok_or_else(|| std::io::Error::other("dossier des données introuvable"))?;
+    let path = file()
+        .ok_or_else(|| std::io::Error::other(crate::i18n::tr("dossier des données introuvable")))?;
     paths::write_user_file(&path, &to_text(dark))
 }
 

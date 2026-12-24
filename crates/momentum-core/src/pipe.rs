@@ -13,6 +13,8 @@
 
 use std::time::{Duration, Instant};
 
+use crate::i18n::{tr, trf};
+
 use windows::Win32::Foundation::{
     CloseHandle, ERROR_BROKEN_PIPE, ERROR_FILE_NOT_FOUND, ERROR_IO_PENDING, ERROR_PIPE_BUSY,
     ERROR_PIPE_CONNECTED, GENERIC_READ, GENERIC_WRITE, HANDLE, HLOCAL, LocalFree, WAIT_TIMEOUT,
@@ -278,13 +280,18 @@ pub fn request_named(
     line: &str,
     timeout: Duration,
 ) -> Result<ClientOutcome, String> {
-    let sid = current_user_sid().map_err(|e| format!("SID de l'utilisateur : {e}"))?;
+    let sid = current_user_sid().map_err(|e| trf("SID de l'utilisateur : {}", &[&e]))?;
     exchange(&name(&sid), line, timeout)
 }
 
 fn exchange(name: &str, line: &str, timeout: Duration) -> Result<ClientOutcome, String> {
     let deadline = Instant::now() + timeout;
-    let late = || format!("pas de réponse du service après {timeout:?}");
+    let late = || {
+        trf(
+            "pas de réponse du service après {}",
+            &[&format!("{timeout:?}")],
+        )
+    };
     let left = || deadline.saturating_duration_since(Instant::now());
     // Délai écoulé : code WAIT_TIMEOUT de GetOverlappedResultEx (l'attente
     // est arrondie à la milliseconde : l'horloge seule ne suffit pas).
@@ -321,7 +328,7 @@ fn exchange(name: &str, line: &str, timeout: Duration) -> Result<ClientOutcome, 
                 // SAFETY: simple attente sur le nom du pipe.
                 let _ = unsafe { WaitNamedPipeW(&name, wait) };
             }
-            Err(e) => return Err(format!("ouverture du canal du service : {e}")),
+            Err(e) => return Err(trf("ouverture du canal du service : {}", &[&e])),
         }
     };
     // SAFETY: poignée et événement possédés ; chaque opération est attendue
@@ -338,7 +345,7 @@ fn exchange(name: &str, line: &str, timeout: Duration) -> Result<ClientOutcome, 
             if timed_out(&e) {
                 late()
             } else {
-                format!("envoi au canal : {e}")
+                trf("envoi au canal : {}", &[&e])
             }
         })?;
         let mut reply = Vec::new();
@@ -351,7 +358,7 @@ fn exchange(name: &str, line: &str, timeout: Duration) -> Result<ClientOutcome, 
                 Ok(n) => reply.extend_from_slice(&chunk[..n as usize]),
                 Err(e) if e.code() == ERROR_BROKEN_PIPE.to_hresult() => break,
                 Err(e) if timed_out(&e) => return Err(late()),
-                Err(e) => return Err(format!("lecture du canal : {e}")),
+                Err(e) => return Err(trf("lecture du canal : {}", &[&e])),
             }
             // Fin de la réponse : on ferme, ce qui libère le serveur.
             if let Some(end) = reply.iter().position(|&b| b == 0) {
@@ -359,7 +366,7 @@ fn exchange(name: &str, line: &str, timeout: Duration) -> Result<ClientOutcome, 
                 break;
             }
             if reply.len() > 1 << 20 {
-                return Err("réponse trop longue".to_string());
+                return Err(tr("réponse trop longue").to_string());
             }
         }
         Ok(ClientOutcome::Reply(

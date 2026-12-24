@@ -10,7 +10,7 @@
 //! Windows ([`wire`], `pipe`). Les messages circulent en JSON.
 
 use momentum_core::device::{DeviceInfo, EqState, HeadsetState, NoiseModeRequest, PromptMode};
-use momentum_core::i18n::{tr, trf};
+use momentum_core::i18n::{tr, translate, trf};
 pub use momentum_core::request::Outcome;
 use momentum_core::scenes::SceneReport;
 use serde::{Deserialize, Serialize};
@@ -246,14 +246,14 @@ impl Snapshot {
             Event::Info(info) => self.info = Some(info.clone()),
             Event::SystemBattery(percent) => self.system_battery = *percent,
             Event::NotFound(reason) => {
-                self.problem = Some(trf("Casque introuvable : {}", &[reason]));
+                self.problem = Some(trf("Casque introuvable : {}", &[&translate(reason)]));
             }
             Event::Lost(reason) => {
                 self.forget_headset();
-                self.problem = Some(trf("Connexion perdue : {}", &[reason]));
+                self.problem = Some(trf("Connexion perdue : {}", &[&translate(reason)]));
             }
             Event::Refused(reason) => {
-                self.problem = Some(trf("Réglage refusé : {}", &[reason]));
+                self.problem = Some(trf("Réglage refusé : {}", &[&translate(reason)]));
             }
             Event::Exported(_) | Event::SceneApplied(_) | Event::Done { .. } => {}
         }

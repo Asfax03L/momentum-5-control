@@ -97,10 +97,9 @@ impl SceneEditor {
     /// Ce qui empêche d'enregistrer, s'il y a lieu.
     pub fn problem(&self) -> Option<String> {
         if !self.file_errors.is_empty() {
-            return Some(format!(
-                "scenes.txt contient des erreurs : l'enregistrement est désactivé pour ne \
-                 rien perdre. Corrigez le fichier, puis rechargez. {}",
-                self.file_errors.join(" ; ")
+            return Some(trf(
+                "scenes.txt contient des erreurs : l'enregistrement est désactivé pour ne rien perdre. Corrigez le fichier, puis rechargez. {}",
+                &[&self.file_errors.join(" ; ")],
             ));
         }
         self.form_error
@@ -173,7 +172,7 @@ impl SceneEditor {
 
     pub fn new_scene(&mut self) {
         let scene = Scene {
-            name: self.free_name("Nouvelle scène"),
+            name: self.free_name(tr("Nouvelle scène")),
             noise: Some(crate::device::NoiseModeRequest::Adaptive),
             ..Scene::default()
         };

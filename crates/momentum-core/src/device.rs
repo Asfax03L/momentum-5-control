@@ -438,18 +438,18 @@ pub const NAME_MAX_LEN: usize = 16;
 /// casque.
 pub fn check_name(name: &str) -> Result<(), DeviceError> {
     if name.trim().is_empty() {
-        return Err(DeviceError::InvalidName("nom vide"));
+        return Err(DeviceError::InvalidName(tr("nom vide")));
     }
     if name.len() > NAME_MAX_LEN {
-        return Err(DeviceError::InvalidName("plus de 16 caractères"));
+        return Err(DeviceError::InvalidName(tr("plus de 16 caractères")));
     }
     if !name.bytes().all(|b| (0x20..0x7F).contains(&b)) {
-        return Err(DeviceError::InvalidName(
+        return Err(DeviceError::InvalidName(tr(
             "seuls les caractères ASCII sans accent sont acceptés",
-        ));
+        )));
     }
     if name.trim() != name {
-        return Err(DeviceError::InvalidName("espace au début ou à la fin"));
+        return Err(DeviceError::InvalidName(tr("espace au début ou à la fin")));
     }
     Ok(())
 }

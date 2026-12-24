@@ -17,9 +17,9 @@ pub fn describe_noise(state: &NoiseState) -> String {
         &[
             &mode,
             &(if state.anti_wind {
-                "activé"
+                tr("activé")
             } else {
-                "désactivé"
+                tr("désactivé")
             }),
         ],
     )
@@ -192,7 +192,7 @@ pub fn mode_label(mode: M5NoiseMode) -> String {
         M5NoiseMode::Off => tr("Contrôle du bruit désactivé").to_string(),
         M5NoiseMode::Adaptive => tr("ANC adaptatif").to_string(),
         M5NoiseMode::Custom { level } => match LEVEL_PRESETS.iter().find(|(l, _)| *l == level) {
-            Some((_, name)) => trf("Personnalisé : {} ({} %)", &[&name, &level]),
+            Some((_, name)) => trf("Personnalisé : {} ({} %)", &[&tr(name), &level]),
             None => trf("Personnalisé : {} %", &[&level]),
         },
     }
