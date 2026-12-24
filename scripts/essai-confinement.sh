@@ -85,11 +85,4 @@ exit \$ok
 EOF
 )
 systemd-run --user --wait --pipe --quiet "$@" -- sh -c "$controle"
-# Contre-épreuve, pour information : la même unité avec l'ancien réglage.
-if systemd-run --user --wait --pipe --quiet "$@" -p ProtectProc=invisible -- \
-    grep -qsx sleep "/proc/$programme/comm"; then
-    echo "pour information : visible aussi avec ProtectProc=invisible"
-else
-    echo "pour information : caché avec ProtectProc=invisible (réglage d'avant la 1.9.0)"
-fi
 echo "Confinement vérifié à l'exécution."

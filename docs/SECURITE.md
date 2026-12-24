@@ -49,11 +49,12 @@ les paquets `.deb` et `.rpm` (seul le chemin de l'exécutable change) :
   `LockPersonality`, `MemoryDenyWriteExecute`, `RestrictRealtime`.
 - **Noyau** : `ProtectKernelTunables`, `ProtectKernelModules`,
   `ProtectKernelLogs`, `ProtectControlGroups`, `ProtectClock`,
-  `ProtectHostname`, `ProcSubset=pid`.
-- **Programmes ouverts** : `ProtectProc=default` depuis la 1.9.0 (avant :
-  `invisible`). Avec `invisible`, le service ne voyait que lui-même, et une
-  scène liée à un programme ne se lançait jamais. Il peut donc lire la liste
-  des processus, comme tout programme de la session.
+  `ProtectHostname`, `ProtectProc=invisible`, `ProcSubset=pid`.
+- **Programmes ouverts** : `ProtectProc=invisible` ne les cache pas à un
+  service utilisateur, d'après l'essai de confinement de la CI (Ubuntu 24.04,
+  systemd 255, 24/12/2026). Le service peut donc lire la liste des processus,
+  comme tout programme de la session ; les scènes liées à un programme en
+  dépendent, et la CI contrôle qu'un programme témoin reste visible.
 - **Appels système** : `SystemCallArchitectures=native`,
   `SystemCallFilter=@system-service` sans `@privileged` ni `@resources`.
 
