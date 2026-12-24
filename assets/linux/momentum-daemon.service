@@ -32,7 +32,10 @@ ProtectKernelLogs=yes
 ProtectControlGroups=yes
 ProtectClock=yes
 ProtectHostname=yes
-ProtectProc=invisible
+# Les programmes ouverts restent visibles : une scène peut se lancer avec
+# l'un d'eux. « invisible » cacherait aussi ceux de l'utilisateur, car
+# systemd place ce service dans son propre espace d'utilisateur.
+ProtectProc=default
 ProcSubset=pid
 RestrictAddressFamilies=AF_UNIX AF_BLUETOOTH
 RestrictNamespaces=yes

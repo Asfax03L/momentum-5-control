@@ -13,8 +13,9 @@ The desktop interfaces send requests through `momentum-daemon`, the sole owner o
 | Keep battery history, remembered headset and scenes | `~/.local/share/momentum-ctl-win` | `%LOCALAPPDATA%\momentum-ctl-win` |
 | Export a hearing profile | `~/Documents` | User's Documents folder |
 | Notifications | Session bus | Windows notifications |
+| Scenes tied to a program or a network, only if a scene asks for it (1.9.0) | `/proc` (running programs), system bus (NetworkManager) | Process list, Windows network profiles |
 
-The service requires no IP network access or elevated privileges. The full Linux unit hides the rest of the home directory since v0.15.1. See the Ubuntu exception below. The Windows service runs with the current user's ordinary access.
+The service requires no IP network access or elevated privileges. For these scenes, it compares the observed names with the rules every 20 seconds. It keeps only the matches, in memory, and writes no program or network name to its logs. The full Linux unit hides the rest of the home directory since v0.15.1. See the Ubuntu exception below. The Windows service runs with the current user's ordinary access.
 
 ## Linux systemd hardening
 
@@ -24,7 +25,8 @@ The service requires no IP network access or elevated privileges. The full Linux
 - **Audit correction (24 October 2026, A02)**: v0.11.0–v0.15.0 used `ProtectHome=read-only`. It prevented writes while allowing reads. The v0.11.0 release notes incorrectly claimed those files were hidden. v0.15.1 hides them with `ProtectHome=tmpfs`.
 - **Network**: `RestrictAddressFamilies=AF_UNIX AF_BLUETOOTH` allows D-Bus and Bluetooth while blocking IP.
 - **Privileges**: `NoNewPrivileges`, an empty `CapabilityBoundingSet=`, `RestrictSUIDSGID`, `RestrictNamespaces`, `LockPersonality`, `MemoryDenyWriteExecute` and `RestrictRealtime`.
-- **Kernel**: `ProtectKernelTunables`, `ProtectKernelModules`, `ProtectKernelLogs`, `ProtectControlGroups`, `ProtectClock`, `ProtectHostname`, `ProtectProc=invisible` and `ProcSubset=pid`.
+- **Kernel**: `ProtectKernelTunables`, `ProtectKernelModules`, `ProtectKernelLogs`, `ProtectControlGroups`, `ProtectClock`, `ProtectHostname` and `ProcSubset=pid`.
+- **Running programs**: `ProtectProc=default` since 1.9.0, previously `invisible`. With `invisible`, the service saw only itself, and a scene tied to a program never ran. It can therefore read the process list, like any program in the session.
 - **System calls**: `SystemCallArchitectures=native`, `SystemCallFilter=@system-service` excluding `@privileged` and `@resources`.
 
 With systemd 259 on Bazzite (23 October 2026), the static `systemd-analyze --user security` score improved from **9.4 (UNSAFE)** to **1.5 (OK)**. The `service-durci` CI task recalculates it on each PR (limit 2.5) and runs an execution check (A06). The user service starts through its unit and responds on the bus. `scripts/essai-confinement.sh` uses the same settings to verify that a personal file is unreadable and unwritable, that the data directory is readable and writable and Documents is writable, that `/etc` is unwritable, and that both buses are accessible.

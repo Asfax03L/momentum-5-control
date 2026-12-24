@@ -15,8 +15,12 @@ faire sur le système, et ce qui le limite.
 | Garder ses fichiers (historique de la batterie, casque mémorisé, scènes) | `~/.local/share/momentum-ctl-win` | `%LOCALAPPDATA%\momentum-ctl-win` |
 | Exporter le profil auditif | `~/Documents` | `Documents` de l'utilisateur |
 | Notifications | bus de session | notifications de Windows |
+| Scènes liées à un programme ou à un réseau, seulement si une scène le demande (1.9.0) | `/proc` (programmes ouverts), bus système (NetworkManager) | liste des processus, profils réseau de Windows |
 
-Rien d'autre : ni réseau, ni privilèges. Sous Linux, depuis la v0.15.1, le
+Rien d'autre : ni accès à Internet, ni privilèges. Pour ces scènes, le service
+compare toutes les 20 secondes les noms relevés à ceux des règles. Il garde en
+mémoire les seules correspondances et n'écrit aucun nom de programme ou de
+réseau dans ses journaux. Sous Linux, depuis la v0.15.1, le
 reste du dossier personnel est masqué (ni lu ni écrit) ; sous Windows, le
 service garde les droits ordinaires de l'utilisateur (voir plus bas).
 
@@ -45,7 +49,11 @@ les paquets `.deb` et `.rpm` (seul le chemin de l'exécutable change) :
   `LockPersonality`, `MemoryDenyWriteExecute`, `RestrictRealtime`.
 - **Noyau** : `ProtectKernelTunables`, `ProtectKernelModules`,
   `ProtectKernelLogs`, `ProtectControlGroups`, `ProtectClock`,
-  `ProtectHostname`, `ProtectProc=invisible`, `ProcSubset=pid`.
+  `ProtectHostname`, `ProcSubset=pid`.
+- **Programmes ouverts** : `ProtectProc=default` depuis la 1.9.0 (avant :
+  `invisible`). Avec `invisible`, le service ne voyait que lui-même, et une
+  scène liée à un programme ne se lançait jamais. Il peut donc lire la liste
+  des processus, comme tout programme de la session.
 - **Appels système** : `SystemCallArchitectures=native`,
   `SystemCallFilter=@system-service` sans `@privileged` ni `@resources`.
 
