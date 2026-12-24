@@ -1,8 +1,10 @@
-# Qualification de la prochaine version stable
+# Qualification du candidat 1.8.0
 
 [English](QUALIFICATION-STABLE.en.md)
 
-Référence d'intégration du 29 novembre 2026, `174f4d26cb8910473b19b7f3fae0a0b157d453d4`, après fusion des PR 92 à 97. La release publique reste 1.7.0. Le candidat mineur 1.8.0 regroupe les fonctions des anciens jalons 1.8 et 1.9 sans changement des contrats publics relevés. La limite de nom à 16 caractères ASCII correspond à la capacité relevée sur le M5 et figure dans les notes.
+Publication finale du 29 novembre 2026 : [v1.8.0](https://github.com/Asfax03L/momentum-5-control/releases/tag/v1.8.0). Les observations ci-dessous portent sur les candidats indiqués.
+
+Référence d'intégration du 29 novembre 2026, `174f4d26cb8910473b19b7f3fae0a0b157d453d4`, après fusion des PR 92 à 97. À cette date, avant publication, la stable était la 1.7.0. Le candidat mineur 1.8.0 regroupe les fonctions des anciens jalons 1.8 et 1.9 sans changement des contrats publics relevés. La limite de nom à 16 caractères ASCII correspond à la capacité relevée sur le M5 et figure dans les notes.
 
 ### Qualification sur le candidat 1.8.0
 
@@ -85,3 +87,9 @@ Consigner pour chaque ligne l'heure, le SHA ou le nom de l'artefact, l'OS, le bu
 | Bazzite + démo / données jetables | Panneau GNOME, export et restauration, effacement du journal et de l'historique sur données factices, Waybar si disponible | Les confirmations s'affichent, seule la donnée sélectionnée change, les libellés restent compréhensibles. |
 | Windows et Linux | Narrateur/Orca, navigation clavier, focus initial, contrôle indisponible, annonce de statut. Decky en vrai mode jeu sur Bazzite | Nom, valeur et état accessibles. Noter les commandes Decky et états rendus, avec l'environnement. |
 | Fedora et Debian/Ubuntu de test | Vérifier installation native, mise à niveau, refus de privilèges inattendus, service utilisateur et désinstallation avec les scripts du dépôt | Versions Fedora 43/44, Debian 13/Ubuntu 26.04 couvertes par le workflow. Confirmer l'intégration dans la session de bureau et les données de test. |
+
+## Vérification documentaire après publication
+
+- [ ] Ouvrir la release publique et comparer sa version et sa date aux premières lignes des feuilles de route FR et EN.
+- [ ] Depuis le rapport du candidat dans chaque langue, suivre le lien vers le tag publié. Conserver les résultats et le commit propres à chaque essai.
+- [ ] Comparer les plateformes du tableau de téléchargement public aux guides d’installation FR/EN. Pour la [1.8.0](https://github.com/Asfax03L/momentum-5-control/releases/tag/v1.8.0), le tableau Windows doit indiquer Windows 11 x64 qualifié et préciser que Windows 10 et ARM64 restent à qualifier.

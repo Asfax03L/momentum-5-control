@@ -63,10 +63,10 @@ WinUI in English: [demonstration gallery](docs/CAPTURES-WINUI.en.md). [Interface
 
 ## Install
 
+Release 1.8.0 files use the `openheadset-control` prefix. On Windows, look for **OpenHeadset Control** in the Start menu.
+
 Choose your operating system in the [download center](https://asfax03l.github.io/momentum-5-control/en/download.html), or browse all files on the [latest stable release](https://github.com/Asfax03L/momentum-5-control/releases/latest).
 Each file comes with a SHA-256 checksum and a provenance attestation. See the [verification guide](docs/VERIFIER.en.md).
-
-Release 1.8.0 files use the `openheadset-control` prefix. On Windows, look for **OpenHeadset Control** in the Start menu.
 
 | System | File |
 |---|---|
@@ -112,6 +112,8 @@ The command names are French words. The full list:
 [CLI reference](docs/CTL.en.md), or `ctl --help`.
 
 ## Documentation
+
+[Documentation index](docs/README.md)
 
 | Topic | English | Français |
 |---|---|---|
