@@ -87,6 +87,12 @@ fn values_inside_translated_messages_are_translated_too() {
     texts.extend(snapshot.problem);
     texts.push(Outcome::Unknown(closed.into()).describe_localized());
 
+    // Sans accent, l'oubli ne se verrait pas plus bas : texte attendu.
+    assert_eq!(texts[0], "name refused: empty name");
+    assert!(
+        texts.iter().any(|t| t.starts_with("invalid scenes.txt: ")),
+        "{texts:?}"
+    );
     for text in &texts {
         let french = text.chars().any(|c| c.is_alphabetic() && !c.is_ascii()) || text.contains('«');
         assert!(!french, "{text}");
