@@ -66,6 +66,12 @@ def main():
     # Installateurs préparés et récupérables, widget, désinstallation Linux :
     # depuis la v0.9.0.
     v09 = version >= (0, 9, 0)
+    # Client GNOME dans l'archive Linux et les paquets : depuis la v1.7.0.
+    gnome = ", client GNOME" if version >= (1, 7, 0) else ""
+    # Redistribuable Visual C++ contrôlé par l'installateur : depuis la v1.8.0.
+    vcredist = ("et [redistribuable Microsoft Visual C++ v14 x64]"
+                "(https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist) "
+                if version >= (1, 8, 0) else "")
     files = sorted(p.name for p in folder.iterdir() if not p.name.endswith(".sha256"))
     zip_ = find(files, r"-windows-x86_64\.zip$")
     tar = find(files, r"-linux-x86_64\.tar\.gz$")
@@ -96,6 +102,10 @@ def main():
     w("> **Projet non officiel**, sans lien avec Sennheiser ni Sonova. "
       "Exécutables non signés : Windows SmartScreen peut demander une "
       "confirmation (« Informations complémentaires » > « Exécuter quand même »).")
+    if "### English highlights" in news:
+        w(">")
+        w("> **English:** these notes are also in English further down, "
+          "under “English highlights” and “After updating”.")
     w("")
     w(f"## {BRIEF}")
     w("")
@@ -106,6 +116,9 @@ def main():
     w(f"## ⚠️ {TODO}")
     w("")
     w(todo)
+    w("")
+    w("Commandes complètes, système par système, plus bas dans "
+      "« Installer ou mettre à jour ».")
     w("")
 
     w("## Quel fichier télécharger")
@@ -119,12 +132,12 @@ def main():
     if flatpak:
         w(f"| Bazzite, SteamOS, Linux en lecture seule, ou toute distribution avec Flatpak | `{flatpak}` | client KDE, service, `ctl` |")
     if deb:
-        w(f"| Debian 13, Ubuntu 26.04 | `{deb}` | client KDE, service, `ctl`, widget Plasma, manuel |")
+        w(f"| Debian 13, Ubuntu 26.04 | `{deb}` | client KDE{gnome}, service, `ctl`, widget Plasma, manuel |")
     if rpm:
-        w(f"| Fedora 43 et suivantes (pas Bazzite) | `{rpm}` | client KDE, service, `ctl`, widget Plasma, manuel |")
+        w(f"| Fedora 43 et suivantes (pas Bazzite) | `{rpm}` | client KDE{gnome}, service, `ctl`, widget Plasma, manuel |")
     if tar:
         widget = ", widget Plasma" if v09 else ""
-        w(f"| Autre Linux avec KDE Plasma 6 | `{tar}` | client KDE, service, `ctl`{widget}, installateur sans sudo |")
+        w(f"| Autre Linux avec KDE Plasma 6 | `{tar}` | client KDE{gnome}, service, `ctl`{widget}, installateur sans sudo |")
     if plasmoid:
         w(f"| Widget Plasma seul (avec le Flatpak, par exemple) | `{plasmoid}` | widget pour le panneau ou le bureau |")
     if decky:
@@ -158,7 +171,7 @@ def main():
         w("")
         w("Prérequis : Bluetooth, casque appairé et connecté au PC, "
           "[Windows App Runtime 2](https://aka.ms/windowsappsdk/2.7/latest/windowsappruntimeinstall-x64.exe) "
-          "(l'installateur prévient s'il manque et n'installe rien).")
+          f"{vcredist}(l'installateur prévient s'il manque et n'installe rien).")
         w("")
         w(f"1. Télécharger `{exe}` et l'ouvrir (SmartScreen : « Informations "
           "complémentaires » > « Exécuter quand même »). Sans droits administrateur.")
@@ -176,6 +189,7 @@ def main():
         w("Prérequis : Bluetooth, casque appairé et connecté au PC "
           "(Paramètres > Bluetooth et appareils), "
           "[Windows App Runtime 2](https://aka.ms/windowsappsdk/2.7/latest/windowsappruntimeinstall-x64.exe) "
+          + vcredist
           + ("(l'installateur prévient s'il manque et ne change rien)."
              if v09 else "(l'installateur prévient s'il manque)."))
         w("")
@@ -298,7 +312,9 @@ def main():
     if tar:
         w("### Autre Linux (archive, sans sudo)")
         w("")
-        w("Prérequis : KDE Plasma 6 (Qt 6, Kirigami), BlueZ, D-Bus.")
+        w("Prérequis : KDE Plasma 6 (Qt 6, Kirigami), BlueZ, D-Bus."
+          + (" Le client GNOME demande GTK 4.14 et libadwaita 1.5 ou plus récents."
+             if gnome else ""))
         w("```sh")
         w(f"tar -xzf {tar}")
         w(f"cd {tar_dir}")

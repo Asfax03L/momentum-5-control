@@ -263,7 +263,7 @@ jobs:
           # Sans section du CHANGELOG pour cette version, rien n'est publié.
           python3 ../scripts/notes-publication.py "${GITHUB_REF_NAME}" . > ../notes.md
           gh release create "${GITHUB_REF_NAME}" --draft \
-            --title "OpenHeadset Control ${GITHUB_REF_NAME}" \
+            --title "Momentum 5 Control ${GITHUB_REF_NAME}" \
             --notes-file ../notes.md \
             ./*
           # Tous les fichiers sont bien attachés avant de rendre public.
