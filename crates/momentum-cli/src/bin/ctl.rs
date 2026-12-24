@@ -583,7 +583,7 @@ mod app {
     }
 
     /// Passe la commande au service `momentum-daemon` s'il tourne ; `false` :
-    /// pas de service (connexion directe), ou commande sans casque (scènes).
+    /// pas de service (connexion directe).
     #[cfg(any(windows, target_os = "linux"))]
     fn through_daemon(args: &Args, output: &mut Output) -> anyhow::Result<bool> {
         let command = &args.command;
@@ -609,7 +609,7 @@ mod app {
         // Service tout juste lancé (activation D-Bus, démarrage) : l'état arrive dans
         // quelques secondes, le temps de joindre le casque ; sans casque, la
         // recherche en cours se termine par `NotFound`.
-        if snapshot.state.is_none() && !matches!(command, Command::Scenes | Command::Reconnecter) {
+        if snapshot.state.is_none() && !matches!(command, Command::Reconnecter) {
             let events = client.events()?;
             let (tx, rx) = std::sync::mpsc::channel();
             std::thread::spawn(move || {
@@ -1459,18 +1459,15 @@ mod app {
             output.readback.equalizer = snapshot.equalizer;
             return Ok(());
         }
-        // Si le service tourne, il tient la connexion ; on passe par lui
-        // plutôt que d'en ouvrir une seconde.
-        if args.json && matches!(args.command, Command::Scenes) {
-            list_scenes(output);
-            return Ok(());
-        }
-        if through_daemon(args, output)? {
-            return Ok(());
-        }
-        // Liste des scènes : aucun besoin du casque.
+        // Liste des scènes : un fichier local. Ni casque, ni service, qu'il ne
+        // faut pas démarrer pour ça.
         if let Command::Scenes = args.command {
             list_scenes(output);
+            return Ok(());
+        }
+        // Si le service tourne, il tient la connexion ; on passe par lui
+        // plutôt que d'en ouvrir une seconde.
+        if through_daemon(args, output)? {
             return Ok(());
         }
 

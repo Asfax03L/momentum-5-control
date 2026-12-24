@@ -34,7 +34,7 @@ fn documentation_json_contient_un_seul_objet_et_le_texte_complet() {
 }
 
 #[test]
-fn scenes_json_sans_service_et_avec_erreurs_de_fichier() {
+fn scenes_sans_service_ni_bus_et_avec_erreurs_de_fichier() {
     let unique = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .unwrap()
@@ -48,14 +48,24 @@ fn scenes_json_sans_service_et_avec_erreurs_de_fichier() {
         "[Démo]\nbruit = adaptatif\n[Invalide]\nniveau = 120\n",
     )
     .unwrap();
-    let output = Command::new(env!("CARGO_BIN_EXE_ctl"))
-        .args(["scenes", "--json"])
-        .env("DBUS_SESSION_BUS_ADDRESS", "unix:path=/bus-inexistant-ctl")
-        .env("XDG_DATA_HOME", &root)
-        .env("LOCALAPPDATA", &root)
-        .output()
-        .unwrap();
+    let lister = |args: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_ctl"))
+            .args(args)
+            .env("DBUS_SESSION_BUS_ADDRESS", "unix:path=/bus-inexistant-ctl")
+            .env("XDG_DATA_HOME", &root)
+            .env("LOCALAPPDATA", &root)
+            .output()
+            .unwrap()
+    };
+    let output = lister(&["scenes", "--json"]);
+    let texte = lister(&["scenes"]);
     std::fs::remove_dir_all(&root).unwrap();
+    // En texte aussi, un simple fichier : le service n'est pas contacté.
+    assert!(texte.status.success(), "{texte:?}");
+    assert!(texte.stderr.is_empty(), "{texte:?}");
+    let lignes = String::from_utf8(texte.stdout).unwrap();
+    assert_eq!(lignes.lines().next(), Some("Démo"));
+    assert!(lignes.lines().skip(1).all(|l| l.starts_with("# ")));
     assert!(output.status.success(), "{output:?}");
     let value: Value = serde_json::from_slice(&output.stdout).unwrap();
     assert_eq!(value["scenes"], serde_json::json!(["Démo"]));
