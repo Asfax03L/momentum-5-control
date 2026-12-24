@@ -267,7 +267,14 @@ pub fn run(commands: Receiver<Job>, notify: impl Fn(WorkerEvent)) {
                     read_only,
                     session: generation,
                 };
-                match session(headset, connected, generation, &commands, &notify) {
+                match session(
+                    headset,
+                    connected,
+                    generation,
+                    FULL_REFRESH,
+                    &commands,
+                    &notify,
+                ) {
                     SessionEnd::Quit => return,
                     SessionEnd::NotOpened(reason) => {
                         warn!(%reason, "casque trouvé mais illisible");
@@ -280,7 +287,7 @@ pub fn run(commands: Receiver<Job>, notify: impl Fn(WorkerEvent)) {
                         warn!(%reason, "connexion perdue");
                         notify(WorkerEvent::Lost(reason));
                         // Rien de l'ancienne connexion n'est rejoué.
-                        if cancel_pending(&commands, &notify, "connexion perdue") {
+                        if cancel_pending(&commands, &notify, tr("connexion perdue")) {
                             return;
                         }
                     }
@@ -424,13 +431,128 @@ fn next_batch(
     Some(pending)
 }
 
+/// Étapes de la relecture complète, dans l'ordre.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum RefreshStep {
+    State,
+    Connections,
+    Info,
+    Equalizer,
+}
+
+/// Relecture complète périodique, une étape par tour de boucle : une demande
+/// arrivée entre-temps passe avant la suite. D'un seul tenant, la série
+/// occupait le casque environ 1,5 s (31 ms par requête, mesuré sur le M5 le
+/// 23/12/2026).
+struct FullRefresh {
+    every: Duration,
+    last: Instant,
+    next: Option<RefreshStep>,
+}
+
+impl FullRefresh {
+    fn new(every: Duration) -> Self {
+        Self {
+            every,
+            last: Instant::now(),
+            next: None,
+        }
+    }
+
+    /// État complet relu après une commande : la prochaine série part de
+    /// maintenant. Les étapes d'une série commencée restent à faire.
+    fn state_read(&mut self) {
+        self.last = Instant::now();
+    }
+
+    /// Étape à faire maintenant, s'il y en a une.
+    fn step(&mut self) -> Option<RefreshStep> {
+        let step = match self.next {
+            Some(step) => step,
+            None if self.last.elapsed() >= self.every => {
+                self.last = Instant::now();
+                RefreshStep::State
+            }
+            None => return None,
+        };
+        self.next = match step {
+            RefreshStep::State => Some(RefreshStep::Connections),
+            RefreshStep::Connections => Some(RefreshStep::Info),
+            RefreshStep::Info => Some(RefreshStep::Equalizer),
+            RefreshStep::Equalizer => None,
+        };
+        Some(step)
+    }
+}
+
+/// Ce qu'il faut relire sur le casque pour confirmer un lot de demandes.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+struct Readback {
+    /// Tout l'état, bruit compris.
+    state: bool,
+    noise: bool,
+    info: bool,
+    eq: bool,
+}
+
+impl Readback {
+    fn of(batch: &[Job]) -> Self {
+        batch.iter().fold(Self::default(), |all, job| {
+            let one = job.command.readback();
+            Self {
+                state: all.state || one.state,
+                noise: all.noise || one.noise,
+                info: all.info || one.info,
+                eq: all.eq || one.eq,
+            }
+        })
+    }
+}
+
+/// Relit ce que demande `wanted` et publie chaque lecture : l'interface
+/// reflète toujours l'état réel du casque. L'état vient en dernier.
+fn read_back<T: Transport>(
+    headset: &mut Headset<T>,
+    wanted: Readback,
+    state: &mut HeadsetState,
+    eq: &mut EqState,
+    info: &mut DeviceInfo,
+    refresh: &mut FullRefresh,
+    notify: &impl Fn(WorkerEvent),
+) -> Result<(), DeviceError> {
+    if wanted.eq {
+        *eq = headset.read_eq()?;
+        debug!(?eq, "égaliseur relu après commande");
+        notify(WorkerEvent::Equalizer(eq.clone()));
+    }
+    if wanted.info {
+        *info = headset.read_device_info()?;
+        notify(WorkerEvent::Info(info.clone()));
+    }
+    if wanted.state {
+        *state = keep_stream_info(state, headset.read_state()?);
+        debug!(?state, "état relu après commande");
+        notify(WorkerEvent::State(*state));
+        refresh.state_read();
+    } else if wanted.noise {
+        // Lecture partielle : l'échéance de la relecture complète ne bouge
+        // pas (batterie, lien mort).
+        state.noise = headset.read_noise()?;
+        debug!(noise = ?state.noise, "bruit relu après commande");
+        notify(WorkerEvent::State(*state));
+    }
+    Ok(())
+}
+
 /// Session avec le casque. `connected` n'est publié qu'après les lectures
 /// obligatoires : un appareil GAIA muet ou étranger n'est jamais annoncé
-/// connecté, puis perdu, à chaque essai.
+/// connecté, puis perdu, à chaque essai. `full_refresh` : intervalle de la
+/// relecture complète.
 fn session<T: Transport>(
     mut headset: Headset<T>,
     connected: WorkerEvent,
     generation: u64,
+    full_refresh: Duration,
     commands: &Receiver<Job>,
     notify: &impl Fn(WorkerEvent),
 ) -> SessionEnd {
@@ -465,7 +587,7 @@ fn session<T: Transport>(
         Err(e) => return lost(e),
     };
     notify(WorkerEvent::Info(info.clone()));
-    let mut last_refresh = Instant::now();
+    let mut refresh = FullRefresh::new(full_refresh);
     // Relecture différée de la liste des connexions (le casque ne notifie
     // pas toujours la déconnexion d'un autre appareil).
     let mut links_recheck: Option<Instant> = None;
@@ -487,10 +609,7 @@ fn session<T: Transport>(
                     None,
                 );
             }
-            let touches_eq = batch.iter().any(|j| {
-                j.command.is_eq() || matches!(j.command, WorkerCommand::ApplyScene { .. })
-            });
-            let touches_state = batch.iter().any(|j| !j.command.is_eq());
+            let wanted = Readback::of(&batch);
             if batch.iter().any(|j| {
                 matches!(
                     j.command,
@@ -499,14 +618,6 @@ fn session<T: Transport>(
             }) {
                 links_recheck = Some(Instant::now() + LINKS_RECHECK_DELAY);
             }
-            let touches_info = batch.iter().any(|j| {
-                matches!(
-                    j.command,
-                    WorkerCommand::SetPromptVolume(_)
-                        | WorkerCommand::SetName(_)
-                        | WorkerCommand::SetMultipoint(_)
-                )
-            });
             // Résultats des scènes, publiés après la relecture : un client
             // qui relit l'état à la réception de `Done` voit celui de la scène.
             let mut scenes_done = Vec::new();
@@ -525,53 +636,23 @@ fn session<T: Transport>(
                     return end;
                 }
             };
-            // Relecture : l'interface reflète toujours l'état réel du casque,
-            // et chaque demande acquittée est confirmée sur cette relecture.
-            // Sans relecture, une scène acquittée reste d'issue inconnue.
-            let unverified = |reason: &str, scenes_done: Vec<PendingScene>| {
+            // Chaque demande acquittée est confirmée sur cette relecture. Sans
+            // elle, une demande ou une scène acquittée reste d'issue inconnue.
+            if let Err(e) = read_back(
+                &mut headset,
+                wanted,
+                &mut state,
+                &mut eq,
+                &mut info,
+                &mut refresh,
+                notify,
+            ) {
+                let reason = tr("connexion perdue avant la relecture");
                 for job in &sent {
                     finish(notify, job.id, Outcome::Unknown(reason.to_string()), None);
                 }
                 finish_all(notify, scenes_done, None);
-            };
-            if touches_eq {
-                match headset.read_eq() {
-                    Ok(e) => {
-                        debug!(?e, "égaliseur relu après commande");
-                        eq = e;
-                        notify(WorkerEvent::Equalizer(eq.clone()));
-                    }
-                    Err(e) => {
-                        unverified("connexion perdue avant la relecture", scenes_done);
-                        return lost(e);
-                    }
-                }
-            }
-            if touches_info {
-                match headset.read_device_info() {
-                    Ok(i) => {
-                        info = i;
-                        notify(WorkerEvent::Info(info.clone()));
-                    }
-                    Err(e) => {
-                        unverified("connexion perdue avant la relecture", scenes_done);
-                        return lost(e);
-                    }
-                }
-            }
-            if touches_state {
-                match headset.read_state() {
-                    Ok(s) => {
-                        debug!(?s, "état relu après commande");
-                        state = keep_stream_info(&state, s);
-                        notify(WorkerEvent::State(state));
-                        last_refresh = Instant::now();
-                    }
-                    Err(e) => {
-                        unverified("connexion perdue avant la relecture", scenes_done);
-                        return lost(e);
-                    }
-                }
+                return lost(e);
             }
             // Garder le résultat de la scène accolé à sa relecture, même
             // si une autre demande du lot attend également son résultat.
@@ -639,8 +720,9 @@ fn session<T: Transport>(
             }
         }
 
-        if last_refresh.elapsed() >= FULL_REFRESH {
-            match headset.read_state() {
+        match refresh.step() {
+            None => {}
+            Some(RefreshStep::State) => match headset.read_state() {
                 Ok(s) => {
                     let s = keep_stream_info(&state, s);
                     if s != state {
@@ -649,34 +731,33 @@ fn session<T: Transport>(
                     } else {
                         notify(WorkerEvent::Unchanged(state));
                     }
-                    last_refresh = Instant::now();
                 }
                 Err(e) => return lost(e),
-            }
-            match read_paired(&mut headset) {
+            },
+            Some(RefreshStep::Connections) => match read_paired(&mut headset) {
                 Ok(p) if p != paired => {
                     paired = p;
                     notify(WorkerEvent::Connections(paired.clone()));
                 }
                 Ok(_) => {}
                 Err(e) => return lost(e),
-            }
-            match headset.read_device_info() {
+            },
+            Some(RefreshStep::Info) => match headset.read_device_info() {
                 Ok(i) if i != info => {
                     info = i;
                     notify(WorkerEvent::Info(info.clone()));
                 }
                 Ok(_) => {}
                 Err(e) => return lost(e),
-            }
-            match headset.read_eq() {
+            },
+            Some(RefreshStep::Equalizer) => match headset.read_eq() {
                 Ok(e) if e != eq => {
                     eq = e;
                     notify(WorkerEvent::Equalizer(eq.clone()));
                 }
                 Ok(_) => {}
                 Err(e) => return lost(e),
-            }
+            },
         }
     }
 }
@@ -782,7 +863,7 @@ fn run_batch<T: Transport>(
                     finish_all(notify, vec![pending], None);
                     return Err(abort(
                         0,
-                        "échange interrompu pendant une scène".to_string(),
+                        tr("échange interrompu pendant une scène").to_string(),
                         &sent,
                         &mut jobs,
                     ));
@@ -793,7 +874,7 @@ fn run_batch<T: Transport>(
             }
             WorkerCommand::ToggleConnection { device, connect } => {
                 let Some(current) = paired.iter().find(|d| d.same_device(&device)) else {
-                    let reason = "la liste des appareils a changé, réessaie".to_string();
+                    let reason = tr("la liste des appareils a changé, réessayer").to_string();
                     notify(WorkerEvent::Refused(reason.clone()));
                     finish(notify, id, Outcome::Refused(reason), None);
                     continue;
@@ -819,7 +900,7 @@ fn run_batch<T: Transport>(
                 if headset.client().is_desynchronized() {
                     return Err(abort(
                         id,
-                        "délai dépassé pendant l'export".to_string(),
+                        tr("délai dépassé pendant l'export").to_string(),
                         &sent,
                         &mut jobs,
                     ));
@@ -1033,6 +1114,40 @@ impl WorkerCommand {
                 | WorkerCommand::SetEqGains(_)
                 | WorkerCommand::SetBassBoost(_)
         )
+    }
+
+    /// Lectures qui confirment cette commande. Dans le doute (réglages liés,
+    /// connexion, scène), tout l'état est relu.
+    fn readback(&self) -> Readback {
+        use WorkerCommand as C;
+        let none = Readback::default();
+        match self {
+            c if c.is_eq() => Readback { eq: true, ..none },
+            C::ApplyScene { .. } => Readback {
+                eq: true,
+                state: true,
+                ..none
+            },
+            // Trois lectures au lieu de vingt : ces réglages ne changent que
+            // le bloc « bruit », relu en entier.
+            C::SetMode(_) | C::SetLevel(_) | C::SetAntiWind(_) => Readback {
+                noise: true,
+                ..none
+            },
+            // Absents de l'état : lus avec les informations.
+            C::SetPromptVolume(_) | C::SetName(_) => Readback { info: true, ..none },
+            C::SetMultipoint(_) => Readback {
+                info: true,
+                state: true,
+                ..none
+            },
+            // Lecture seule du profil.
+            C::ExportProfile(_) => none,
+            _ => Readback {
+                state: true,
+                ..none
+            },
+        }
     }
 
     /// Réglage à valeur absolue : la dernière valeur demandée suffit. Les
@@ -1341,6 +1456,8 @@ mod tests {
     use momentum_core::protocol::command::REGISTER_NOTIFICATION;
     use momentum_core::protocol::{CommandId, Frame, VENDOR_SENNHEISER};
     use momentum_core::transport::{MockTransport, TransportError};
+    use std::cell::{Cell, RefCell};
+    use std::rc::Rc;
 
     fn frame(cmd: u16, payload: &[u8]) -> Vec<u8> {
         Frame::new(VENDOR_SENNHEISER, CommandId::new(cmd), payload.to_vec())
@@ -2084,29 +2201,62 @@ mod tests {
         mute: bool,
         refused: Option<CommandId>,
         inbox: Vec<Vec<u8>>,
+        /// Valeurs écrites, rendues à la relecture.
+        level: u8,
+        prompt_volume: u8,
+        /// Écritures acquittées mais sans effet.
+        stuck: bool,
+        /// Appelé à chaque requête reçue.
+        on_request: Box<dyn FnMut(CommandId)>,
+    }
+
+    impl Default for FakeHeadset {
+        fn default() -> Self {
+            Self {
+                mute: false,
+                refused: None,
+                inbox: Vec::new(),
+                level: 50,
+                prompt_volume: 0,
+                stuck: false,
+                on_request: Box::new(|_| {}),
+            }
+        }
     }
 
     impl Transport for FakeHeadset {
         fn send(&mut self, bytes: &[u8]) -> Result<(), TransportError> {
-            use momentum_core::protocol::command::get;
+            use momentum_core::protocol::command::{get, set};
             if self.mute {
                 return Ok(());
             }
             let command = CommandId::new(u16::from_be_bytes([bytes[6], bytes[7]]));
-            let answer: Option<&[u8]> = match command {
+            (self.on_request)(command);
+            if !self.stuck {
+                match command {
+                    set::TRANSPARENCY_LEVEL => self.level = bytes[8],
+                    set::PROMPT_VOLUME => self.prompt_volume = bytes[8],
+                    _ => {}
+                }
+            }
+            let answer: Option<Vec<u8>> = match command {
                 c if Some(c) == self.refused => None,
-                REGISTER_NOTIFICATION => Some(&[]),
-                get::BATTERY => Some(&[80]),
-                get::ANC_ENABLED => Some(&[1]),
-                get::NOISE_CONTROL_MODES => Some(&[1, 0, 3, 0, 2, 0]),
-                get::TRANSPARENCY_LEVEL => Some(&[50]),
-                get::EQ_CONFIG => Some(&[1, (-60i8) as u8, 60, 0, 0]),
-                get::EQ_BAND => Some(&[bytes[8], 0]),
-                get::BASS_BOOST => Some(&[0]),
+                REGISTER_NOTIFICATION
+                | set::TRANSPARENCY_LEVEL
+                | set::PROMPT_VOLUME
+                | set::SPATIAL_AUDIO => Some(vec![]),
+                get::BATTERY => Some(vec![80]),
+                get::ANC_ENABLED => Some(vec![1]),
+                get::NOISE_CONTROL_MODES => Some(vec![1, 0, 3, 0, 2, 0]),
+                get::TRANSPARENCY_LEVEL => Some(vec![self.level]),
+                get::PROMPT_VOLUME => Some(vec![self.prompt_volume]),
+                get::EQ_CONFIG => Some(vec![1, (-60i8) as u8, 60, 0, 0]),
+                get::EQ_BAND => Some(vec![bytes[8], 0]),
+                get::BASS_BOOST => Some(vec![0]),
                 _ => None,
             };
             self.inbox.push(match answer {
-                Some(payload) => frame(command.response().raw(), payload),
+                Some(payload) => frame(command.response().raw(), &payload),
                 None => frame(command.error().raw(), &[1]),
             });
             Ok(())
@@ -2126,7 +2276,7 @@ mod tests {
             FakeHeadset {
                 mute,
                 refused,
-                inbox: Vec::new(),
+                ..FakeHeadset::default()
             },
             Duration::from_millis(20),
         );
@@ -2134,14 +2284,280 @@ mod tests {
         let (tx, rx) = std::sync::mpsc::channel();
         tx.send(Job::untracked(WorkerCommand::Quit)).unwrap();
         let events = std::cell::RefCell::new(Vec::new());
-        let connected = WorkerEvent::Connected {
+        let end = session(headset, connected(), 1, FULL_REFRESH, &rx, &|e| {
+            events.borrow_mut().push(e)
+        });
+        (end, events.into_inner())
+    }
+
+    fn connected() -> WorkerEvent {
+        WorkerEvent::Connected {
             name: "Essai".into(),
             headset_id: "essai".into(),
             read_only: None,
             session: 1,
+        }
+    }
+
+    /// Ouvre une session, envoie ces commandes en un seul lot (numérotées à
+    /// partir de 1), puis quitte. Rend les événements et les requêtes reçues
+    /// par le casque après l'ouverture.
+    fn play(fake: FakeHeadset, commands: Vec<WorkerCommand>) -> (Vec<WorkerEvent>, Vec<CommandId>) {
+        let requests = Rc::new(RefCell::new(Vec::new()));
+        let log = requests.clone();
+        let fake = FakeHeadset {
+            on_request: Box::new(move |c| log.borrow_mut().push(c)),
+            ..fake
         };
-        let end = session(headset, connected, 1, &rx, &|e| events.borrow_mut().push(e));
-        (end, events.into_inner())
+        let (tx, rx) = std::sync::mpsc::channel();
+        let last = commands.len() as u64;
+        for (id, command) in (1..).zip(commands) {
+            let session = 0;
+            tx.send(Job {
+                id,
+                session,
+                command,
+            })
+            .unwrap();
+        }
+        let events = RefCell::new(Vec::new());
+        let opened = Cell::new(false);
+        let end = session(
+            Headset::validated_for_tests(fake, Duration::from_millis(20)),
+            connected(),
+            1,
+            FULL_REFRESH,
+            &rx,
+            &|event| {
+                // Dernière lecture de l'ouverture : la suite vient du lot.
+                if matches!(event, WorkerEvent::Info(_)) && !opened.replace(true) {
+                    events.borrow_mut().clear();
+                    requests.borrow_mut().clear();
+                    return;
+                }
+                if matches!(event, WorkerEvent::Done { id, .. } if id == last) {
+                    tx.send(Job::untracked(WorkerCommand::Quit)).unwrap();
+                }
+                events.borrow_mut().push(event);
+            },
+        );
+        assert!(matches!(end, SessionEnd::Quit), "{end:?}");
+        let requests = requests.borrow().clone();
+        (events.into_inner(), requests)
+    }
+
+    #[test]
+    fn a_noise_setting_reads_back_the_noise_only() {
+        use momentum_core::protocol::command::{get, set};
+        let (events, requests) = play(FakeHeadset::default(), vec![WorkerCommand::SetLevel(40)]);
+        assert_eq!(
+            requests,
+            [
+                set::TRANSPARENCY_LEVEL,
+                get::ANC_ENABLED,
+                get::NOISE_CONTROL_MODES,
+                get::TRANSPARENCY_LEVEL,
+            ]
+        );
+        // L'état relu précède toujours le résultat ; le reste est gardé.
+        let [
+            WorkerEvent::State(state),
+            WorkerEvent::Done {
+                id: 1,
+                outcome: Outcome::Applied,
+                ..
+            },
+        ] = &events[..]
+        else {
+            panic!("{events:?}")
+        };
+        assert_eq!((state.noise.level, state.battery), (40, 80));
+    }
+
+    #[test]
+    fn a_noise_setting_without_effect_is_still_reported() {
+        let stuck = FakeHeadset {
+            stuck: true,
+            ..FakeHeadset::default()
+        };
+        let (events, _) = play(stuck, vec![WorkerCommand::SetLevel(40)]);
+        assert!(
+            matches!(
+                events[..],
+                [
+                    WorkerEvent::State(_),
+                    WorkerEvent::Done {
+                        outcome: Outcome::NotApplied(_),
+                        ..
+                    }
+                ]
+            ),
+            "{events:?}"
+        );
+    }
+
+    #[test]
+    fn the_prompt_volume_reads_back_the_information_only() {
+        use momentum_core::protocol::command::{get, set};
+        let (events, requests) = play(
+            FakeHeadset::default(),
+            vec![WorkerCommand::SetPromptVolume(-3)],
+        );
+        assert_eq!(requests[0], set::PROMPT_VOLUME);
+        assert!(requests.contains(&get::PROMPT_VOLUME));
+        assert!(!requests.contains(&get::BATTERY), "{requests:?}");
+        assert!(
+            matches!(
+                events[..],
+                [
+                    WorkerEvent::Info(_),
+                    WorkerEvent::Done {
+                        outcome: Outcome::Applied,
+                        ..
+                    }
+                ]
+            ),
+            "{events:?}"
+        );
+    }
+
+    #[test]
+    fn a_mixed_batch_reads_back_the_whole_state_once() {
+        use momentum_core::protocol::command::get;
+        let (_, requests) = play(
+            FakeHeadset::default(),
+            vec![WorkerCommand::SetLevel(40), WorkerCommand::SetSpatial(true)],
+        );
+        let count = |wanted| requests.iter().filter(|&&c| c == wanted).count();
+        assert_eq!((count(get::BATTERY), count(get::SPATIAL_AUDIO)), (1, 1));
+        assert_eq!(count(get::TRANSPARENCY_LEVEL), 1);
+    }
+
+    /// Relecture complète d'intervalle `every`, dont la dernière date de
+    /// `ago`.
+    fn refresh(every: Duration, ago: Duration) -> FullRefresh {
+        FullRefresh {
+            last: Instant::now().checked_sub(ago).unwrap(),
+            ..FullRefresh::new(every)
+        }
+    }
+
+    const MINUTE: Duration = Duration::from_secs(60);
+
+    #[test]
+    fn a_due_refresh_runs_once_until_the_next_deadline() {
+        assert_eq!(FullRefresh::new(MINUTE).step(), None);
+        let mut due = refresh(MINUTE, MINUTE);
+        // Le dernier `None` : la série ne recommence pas aussitôt.
+        assert_eq!(
+            [(); 5].map(|()| due.step()),
+            [
+                Some(RefreshStep::State),
+                Some(RefreshStep::Connections),
+                Some(RefreshStep::Info),
+                Some(RefreshStep::Equalizer),
+                None
+            ]
+        );
+    }
+
+    #[test]
+    fn a_started_refresh_finishes_its_steps_after_a_command() {
+        let mut due = refresh(MINUTE, MINUTE);
+        assert_eq!(due.step(), Some(RefreshStep::State));
+        due.state_read();
+        assert_eq!(due.step(), Some(RefreshStep::Connections));
+    }
+
+    #[test]
+    fn only_a_whole_reading_postpones_the_refresh() {
+        let mut headset =
+            Headset::validated_for_tests(FakeHeadset::default(), Duration::from_millis(20));
+        let mut due = refresh(MINUTE, MINUTE / 2);
+        let start = due.last;
+        let mut read = |wanted| {
+            let (mut state, mut info) = (HeadsetState::default(), DeviceInfo::default());
+            let mut eq = eq([0]);
+            read_back(
+                &mut headset,
+                wanted,
+                &mut state,
+                &mut eq,
+                &mut info,
+                &mut due,
+                &|_| {},
+            )
+            .unwrap();
+            due.last
+        };
+        // Un curseur bougé sans cesse ne retarde pas la batterie.
+        let partial = Readback {
+            state: false,
+            noise: true,
+            info: true,
+            eq: true,
+        };
+        assert_eq!(read(partial), start);
+        let whole = Readback {
+            state: true,
+            ..partial
+        };
+        assert!(read(whole) > start);
+    }
+
+    #[test]
+    fn a_command_does_not_wait_for_the_whole_periodic_refresh() {
+        use momentum_core::protocol::command::{get, set};
+        let requests = Rc::new(RefCell::new(Vec::new()));
+        let opened = Rc::new(Cell::new(false));
+        let (tx, rx) = std::sync::mpsc::channel();
+        let on_request = {
+            let (requests, opened) = (requests.clone(), opened.clone());
+            Box::new(move |command| {
+                if !opened.get() {
+                    return;
+                }
+                let mut requests = requests.borrow_mut();
+                // Demande déposée pendant la relecture de l'état.
+                if command == get::BATTERY && !requests.contains(&command) {
+                    let command = WorkerCommand::SetLevel(40);
+                    tx.send(Job {
+                        id: 1,
+                        session: 0,
+                        command,
+                    })
+                    .unwrap();
+                }
+                // Dernière lecture de la série.
+                if command == get::BASS_BOOST {
+                    tx.send(Job::untracked(WorkerCommand::Quit)).unwrap();
+                }
+                requests.push(command);
+            })
+        };
+        let fake = FakeHeadset {
+            on_request,
+            ..FakeHeadset::default()
+        };
+        let end = session(
+            Headset::validated_for_tests(fake, Duration::from_millis(20)),
+            connected(),
+            1,
+            Duration::ZERO,
+            &rx,
+            &|event| {
+                if matches!(event, WorkerEvent::Info(_)) {
+                    opened.set(true);
+                }
+            },
+        );
+        assert!(matches!(end, SessionEnd::Quit), "{end:?}");
+        let requests = requests.borrow();
+        let at = |wanted| requests.iter().position(|&c| c == wanted).unwrap();
+        // L'écriture passe avant la suite de la relecture, qui se termine.
+        assert!(at(set::TRANSPARENCY_LEVEL) < at(get::OWN_ADDRESS));
+        assert!(at(get::OWN_ADDRESS) < at(get::DEVICE_NAME));
+        assert!(at(get::DEVICE_NAME) < at(get::EQ_CONFIG));
     }
 
     #[test]

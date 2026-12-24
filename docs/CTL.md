@@ -73,9 +73,11 @@ confortables, extinction en secondes, mode des invites, codec, fréquence,
 égaliseur, connexions, nom, Multipoint et volume des invites en pourcentage.
 Les clés exactes sont documentées dans
 [`momentum_core::json`](../crates/momentum-core/src/json.rs).
-Une relecture partielle reste partielle : `niveau` en connexion directe
-relit le bruit, pas toute la batterie ni l'égaliseur. Le JSON n'ajoute
-aucune commande au casque et ne réessaie pas une écriture.
+Une relecture partielle reste partielle, par le service comme en connexion
+directe : `mode`, `niveau` et `anti-vent` relisent le bruit, `nom` le nom et
+`volume-invites` ce volume, pas la batterie ni l'égaliseur. Pour tout l'état,
+utiliser `ctl --json etat`. Le JSON n'ajoute aucune commande au casque et ne
+réessaie pas une écriture.
 
 Une lecture absente vaut `null`, une liste effectivement lue et vide vaut
 `[]`. Le service ne distingue pas encore une liste de connexions vide

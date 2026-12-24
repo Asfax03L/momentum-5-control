@@ -104,6 +104,11 @@ frontends/kirigami        interface KDE (Qt 6 / Kirigami)
 - **Les règles de sécurité restent dans le service** : liste fermée de
   commandes validées, garde du modèle, relecture après écriture. Une
   interface ne peut rien envoyer d'autre.
+- **Une relecture limitée à ce qui a pu changer** : une requête prend environ
+  31 ms (M5, Windows, 23/12/2026). Le mode de bruit, le curseur ANC et
+  l'anti-vent relisent le bruit (3 requêtes) ; dans le doute, tout l'état est
+  relu (20 requêtes). La relecture complète, chaque minute, se fait par
+  étapes : une demande passe entre deux.
 - **Les modèles d'affichage restent dans `momentum-core`** : chaque
   interface affiche les mêmes textes et applique les mêmes règles.
 

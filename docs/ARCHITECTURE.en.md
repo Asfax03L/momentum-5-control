@@ -20,6 +20,8 @@ The service holds the single GAIA connection. Frontends and `ctl` send requests 
 
 Every write comes from a capture of the official app and is subsequently tested on the headset. At connection, model (`1206`) and firmware (`1201`) are read. If the model does not start with `M5AEBT` or the firmware differs from 6.21.5, the service and `ctl` use read-only mode and the interface explains why. Supporting another firmware for writes requires validation of each write. The service enforces an allowlist and readback. The core supplies the shared presentation rules.
 
+Readback covers what a command can change. One request takes about 31 ms (M5, Windows, 23 December 2026). Noise mode, the ANC slider and anti-wind read the noise block again (3 requests); when in doubt, the whole state is read (20 requests). The full refresh, every minute, runs in steps so that a request can go in between.
+
 ## Native applications and history
 
 In v0.7.0 the Slint tray and KDE app each embedded a worker. They competed for the connection and repeated system integration. In v0.8.0, Linux gained a shared `momentum-client` API, user systemd unit and D-Bus activation, then Windows gained the corresponding user-scoped named pipe (21 October 2026). Slint was retired. The release began shipping both Windows and Linux archives. The Linux installer can run from the archive and the legacy tray was removed by the installers.
