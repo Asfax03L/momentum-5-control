@@ -57,7 +57,7 @@ pub fn scene_argument() -> Option<String> {
 
 /// Applique la scène par le service (lancé au besoin), puis rend le code de
 /// sortie : 0 si elle est appliquée.
-pub fn apply_scene(name: &str, start_daemon: impl Fn()) -> i32 {
+pub fn apply_scene(name: &str, start_daemon: impl Fn() -> Result<(), String>) -> i32 {
     let result = submit_scene(name, start_daemon);
     match result {
         Ok(()) => 0,
@@ -68,7 +68,7 @@ pub fn apply_scene(name: &str, start_daemon: impl Fn()) -> i32 {
     }
 }
 
-fn submit_scene(name: &str, start_daemon: impl Fn()) -> Result<(), String> {
+fn submit_scene(name: &str, start_daemon: impl Fn() -> Result<(), String>) -> Result<(), String> {
     let client = connect(start_daemon)?;
     // Abonnement avant l'envoi : le résultat ne peut pas être manqué.
     let events = client.events().map_err(|e| e.to_string())?;
@@ -96,7 +96,7 @@ fn submit_scene(name: &str, start_daemon: impl Fn()) -> Result<(), String> {
                 return if outcome.is_success() {
                     Ok(())
                 } else {
-                    Err(outcome.describe())
+                    Err(outcome.describe_localized())
                 };
             }
             Ok(_) => {}
@@ -141,11 +141,11 @@ fn submit_when_ready(
 }
 
 /// Connexion au service, lancé s'il ne répond pas encore.
-fn connect(start_daemon: impl Fn()) -> Result<Client, String> {
+fn connect(start_daemon: impl Fn() -> Result<(), String>) -> Result<Client, String> {
     if let Ok(client) = Client::connect() {
         return Ok(client);
     }
-    start_daemon();
+    start_daemon()?;
     let deadline = Instant::now() + CONNECT_TIMEOUT;
     loop {
         std::thread::sleep(Duration::from_millis(250));

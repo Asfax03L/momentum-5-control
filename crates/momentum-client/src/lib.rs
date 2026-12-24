@@ -246,13 +246,15 @@ impl Snapshot {
             Event::Info(info) => self.info = Some(info.clone()),
             Event::SystemBattery(percent) => self.system_battery = *percent,
             Event::NotFound(reason) => {
-                self.problem = Some(format!("Casque introuvable : {reason}"));
+                self.problem = Some(trf("Casque introuvable : {}", &[reason]));
             }
             Event::Lost(reason) => {
                 self.forget_headset();
-                self.problem = Some(format!("Connexion perdue : {reason}"));
+                self.problem = Some(trf("Connexion perdue : {}", &[reason]));
             }
-            Event::Refused(reason) => self.problem = Some(format!("Réglage refusé : {reason}")),
+            Event::Refused(reason) => {
+                self.problem = Some(trf("Réglage refusé : {}", &[reason]));
+            }
             Event::Exported(_) | Event::SceneApplied(_) | Event::Done { .. } => {}
         }
     }
@@ -513,6 +515,26 @@ mod tests {
         });
         assert_eq!(s.session, 2);
         assert!(s.equalizer.is_none() && s.state.is_none());
+    }
+
+    /// Deux demandes du même lot : le service publie les refus avant les
+    /// réussites, qui ne doivent pas les cacher.
+    #[test]
+    fn a_success_does_not_hide_the_refusal_of_another_request() {
+        let done = |id, outcome| Event::Done {
+            id,
+            outcome,
+            details: None,
+        };
+        let mut s = crate::demo::Demo::new().snapshot();
+        for event in [
+            Event::Refused("occupé".into()),
+            done(1, Outcome::Refused("occupé".into())),
+            done(2, Outcome::Applied),
+        ] {
+            s.apply(&event);
+        }
+        assert!(s.problem.is_some());
     }
 
     /// Reconnexion : l'empreinte arrive avec `Connected`, l'état plus tard.

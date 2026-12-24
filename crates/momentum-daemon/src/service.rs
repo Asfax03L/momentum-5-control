@@ -75,14 +75,19 @@ pub fn submit(
     shared.last_id += 1;
     let id = shared.last_id;
     match worker_command {
-        Some(command) => commands
-            .send(Job {
-                id,
-                // Le zéro public désigne la connexion courante à l'admission.
-                session: shared.snapshot.session,
-                command,
-            })
-            .map_err(|_| tr("le worker s'est arrêté").to_string())?,
+        Some(command) => {
+            commands
+                .send(Job {
+                    id,
+                    // Le zéro public désigne la connexion courante à l'admission.
+                    session: shared.snapshot.session,
+                    command,
+                })
+                .map_err(|_| tr("le worker s'est arrêté").to_string())?;
+            // Casque lu et inscriptible : `problem` ne peut être qu'un ancien
+            // refus. Comme dans les interfaces, la demande suivante le remplace.
+            shared.snapshot.problem = None;
+        }
         None => {
             if let Some(events) = &shared.events {
                 let _ = events.send(WorkerEvent::Done {
@@ -207,7 +212,10 @@ fn to_worker(command: Command, shared: &Shared) -> Result<WorkerCommand, String>
                 }
             };
             let device = found.cloned().ok_or_else(|| {
-                format!("appareil « {name} » introuvable dans la liste (liste changée ?)")
+                trf(
+                    "appareil « {} » introuvable dans la liste (liste changée ?)",
+                    &[&name],
+                )
             })?;
             WorkerCommand::ToggleConnection { device, connect }
         }
@@ -593,7 +601,7 @@ fn pump_with(
                 if from_runner && !outcome.is_success() {
                     momentum_service::desktop::show_toast(
                         "OpenHeadset Control",
-                        &outcome.describe(),
+                        &outcome.describe_localized(),
                     );
                 }
             }
@@ -1018,6 +1026,21 @@ mod tests {
             published.try_recv(),
             Ok(WorkerEvent::Done { id: done, outcome: Outcome::Applied, .. }) if done == id
         ));
+    }
+
+    /// Le widget et une fenêtre rouverte lisent `problem` ici : un ancien
+    /// refus n'y reste pas quand les réglages suivants passent.
+    #[test]
+    fn an_accepted_setting_replaces_an_older_refusal() {
+        let (commands, _received) = mpsc::channel();
+        let mut shared = connected();
+        shared.snapshot.problem = Some("Réglage refusé : occupé".into());
+        // Demande refusée, ou faite par le service lui-même : rien ne change.
+        assert!(submit(Command::SetAntiWind(true), 1, &mut shared, &commands).is_err());
+        submit(Command::ClearJournal, 0, &mut shared, &commands).unwrap();
+        assert!(shared.snapshot.problem.is_some());
+        submit(Command::SetAntiWind(true), 0, &mut shared, &commands).unwrap();
+        assert_eq!(shared.snapshot.problem, None);
     }
 
     #[test]

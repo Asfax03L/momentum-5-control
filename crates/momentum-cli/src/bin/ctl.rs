@@ -686,6 +686,12 @@ mod app {
                     output.readback.connections = connection_summaries(&snapshot);
                     return Ok(true);
                 }
+                state()?;
+                if snapshot.connections.is_empty() {
+                    output.message(format_args!(
+                        "aucun appareil : liste vide ou pas encore lue"
+                    ));
+                }
                 for (i, d) in snapshot.connections.iter().enumerate() {
                     output.message(format_args!(
                         "{}. {}{} — {}",
@@ -739,6 +745,8 @@ mod app {
                 Api::SetPromptVolume(momentum_core::device::prompt_volume_from_percent(*pourcent))
             }
             Command::Connecter { n } | Command::Deconnecter { n } => {
+                // Sans casque, la liste est vide : dire la vraie raison.
+                state()?;
                 let index = n
                     .checked_sub(1)
                     .filter(|&i| i < snapshot.connections.len())
@@ -755,6 +763,9 @@ mod app {
             }
             Command::Nom { nouveau: None } => {
                 eprintln!("(par le service momentum-daemon)");
+                if !args.json {
+                    state()?;
+                }
                 let name = snapshot.info.as_ref().and_then(|i| i.name.clone());
                 output.readback.name = name.clone();
                 output.message(format_args!("{}", name.as_deref().unwrap_or("nom non lu")));

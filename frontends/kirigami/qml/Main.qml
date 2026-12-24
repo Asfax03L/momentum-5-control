@@ -749,7 +749,7 @@ Kirigami.ApplicationWindow {
                     Layout.fillWidth: true
                     visible: !headset.connected
                     icon.name: "network-bluetooth"
-                    text: headset.tr("En attente du casque")
+                    text: headset.waitingTitle
                     explanation: headset.waiting
                     helpfulAction: Kirigami.Action {
                         text: headset.tr("Reconnecter le casque")

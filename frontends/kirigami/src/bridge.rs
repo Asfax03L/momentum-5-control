@@ -40,6 +40,7 @@ pub mod qobject {
         #[qproperty(bool, busy)]
         #[qproperty(QString, title)]
         #[qproperty(QString, connection)]
+        #[qproperty(QString, waiting_title)]
         #[qproperty(QString, waiting)]
         #[qproperty(QString, banner)]
         #[qproperty(bool, banner_warning)]
@@ -496,7 +497,7 @@ use momentum_client::edits::{SliderEdits, SliderKey};
 use momentum_client::service_start::StartPolicy;
 use momentum_client::sound_check::{Action as GuidedAction, GuidedEq};
 use momentum_client::tracker::Tracker;
-use momentum_client::{Command, Event, Outcome, Snapshot};
+use momentum_client::{Command, Event, Snapshot};
 use momentum_core::battery_log::BatteryLog;
 use momentum_core::device::{
     AUTO_OFF_CHOICES, NoiseModeRequest, PromptMode, SIDETONE_LEVELS, check_name,
@@ -591,6 +592,7 @@ pub struct HeadsetRust {
     busy: bool,
     title: QString,
     connection: QString,
+    waiting_title: QString,
     waiting: QString,
     banner: QString,
     banner_warning: bool,
@@ -792,6 +794,7 @@ impl Default for HeadsetRust {
             busy: false,
             title: QString::from(tr("MOMENTUM 5")),
             connection: QString::from(tr("Recherche du casque…")),
+            waiting_title: QString::from(tr("En attente du casque")),
             waiting: QString::default(),
             banner: QString::default(),
             banner_warning: false,
@@ -1033,21 +1036,7 @@ impl cxx_qt::Initialize for qobject::Headset {
                         let _ = qt_thread.queue(move |headset| headset.on_submitted(last_id));
                         // Délai d'un vrai casque : l'interface montre son envoi.
                         std::thread::sleep(Duration::from_millis(450));
-                        let outcome = if command == Command::ReconnectHeadset {
-                            Outcome::SystemRequested(
-                                tr("Démonstration : reconnexion simulée, aucun accès Bluetooth.")
-                                    .into(),
-                            )
-                        } else {
-                            Outcome::Applied
-                        };
-                        let mut events = simulated.apply(command);
-                        events.push(Event::Done {
-                            id: last_id,
-                            outcome,
-                            details: None,
-                        });
-                        for event in events {
+                        for event in simulated.answer(last_id, command) {
                             let _ = qt_thread.queue(move |headset| headset.on_event(event));
                         }
                     }
@@ -1535,7 +1524,8 @@ impl qobject::Headset {
             problem.as_deref(),
             read_only.as_deref(),
         )
-        .with_system_battery(s.system_battery);
+        .with_system_battery(s.system_battery)
+        .with_service_down(r.service_error.is_some());
         let can_reconnect = r.service_error.is_none() && !r.requests.busy();
         let st = viewmodel::settings_view(s.state.as_ref(), s.info.as_ref(), v.writable);
         let presets = r.all_presets();
@@ -1630,6 +1620,8 @@ impl qobject::Headset {
         h.as_mut().set_can_reconnect(can_reconnect);
         h.as_mut().set_connected(v.connected);
         h.as_mut().set_writable(v.writable && !guided_active);
+        h.as_mut()
+            .set_waiting_title(QString::from(v.waiting_title.as_str()));
         h.as_mut().set_waiting(QString::from(v.waiting.as_str()));
         let banner = if v.banner.is_empty() && demo::requested() {
             tr("Démonstration : données simulées (aucun casque, aucun service)").to_string()

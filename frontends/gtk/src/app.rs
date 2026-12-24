@@ -13,7 +13,7 @@ use momentum_client::edits::{SliderKey, read_value};
 use momentum_client::service_start::StartPolicy;
 use momentum_client::sound_check::{Action as GuidedAction, GuidedEq};
 use momentum_client::tracker::Tracker;
-use momentum_client::{Client, ClientError, Command, Event, Outcome, Snapshot};
+use momentum_client::{Client, ClientError, Command, Event, Snapshot};
 use momentum_core::device::NoiseModeRequest;
 use momentum_core::viewmodel::{self, NOISE_MODES};
 
@@ -169,6 +169,8 @@ fn build(app: &adw::Application, exit: Rc<Cell<i32>>) {
             } else {
                 state.requests.sent();
             }
+            // Un ancien refus ne reste pas affiché (comme KDE et WinUI).
+            state.snapshot.problem = None;
             widgets.spinner.set_spinning(true);
             true
         })
@@ -659,6 +661,7 @@ fn layout(app: &adw::Application) -> Widgets {
     level.set_hexpand(true);
     level.set_draw_value(true);
     level.set_width_request(200);
+    level.update_property(&[gtk::accessible::Property::Label(tr("ANC ↔ transparence"))]);
     let level_row = adw::ActionRow::builder()
         .title(tr("ANC ↔ transparence"))
         .subtitle(tr("0 = ANC maximal, 100 = transparence maximale"))
@@ -848,7 +851,8 @@ fn refresh(widgets: &Widgets, state: &State, updating: &Cell<bool>) {
         problem.as_deref(),
         read_only.as_deref(),
     )
-    .with_system_battery(s.system_battery);
+    .with_system_battery(s.system_battery)
+    .with_service_down(state.service_error.is_some());
     let c = &v.controls;
     updating.set(true);
     widgets.window.set_title(Some(&v.title));
@@ -861,6 +865,7 @@ fn refresh(widgets: &Widgets, state: &State, updating: &Cell<bool>) {
     widgets.banner.set_revealed(!banner.is_empty());
     widgets.spinner.set_spinning(state.requests.busy());
     widgets.waiting.set_visible(!v.connected);
+    widgets.waiting.set_title(&v.waiting_title);
     widgets.waiting.set_description(Some(&v.waiting));
     widgets.pages.set_visible(v.connected);
     widgets.battery.set_subtitle(&v.battery_text);
@@ -953,13 +958,7 @@ fn spawn_service() -> (Sender<(Command, u64)>, Receiver<Incoming>) {
                     let _ = to_window.send(Incoming::Submitted(id));
                     // Délai d'un vrai casque : l'interface montre l'envoi.
                     std::thread::sleep(Duration::from_millis(450));
-                    let mut events = simulated.apply(command);
-                    events.push(Event::Done {
-                        id,
-                        outcome: Outcome::Applied,
-                        details: None,
-                    });
-                    for event in events {
+                    for event in simulated.answer(id, command) {
                         let _ = to_window.send(Incoming::Event(event));
                     }
                 }
@@ -1053,6 +1052,33 @@ fn follow_service(
 /// préréglages.
 fn temporary_data() -> bool {
     momentum_core::paths::data_dir().is_some_and(|dir| dir.starts_with(std::env::temp_dir()))
+}
+
+/// Essai de l'interface : presse le bouton `label` de la boîte ouverte, comme
+/// par un clic ; faux s'il n'y a ni boîte ni bouton.
+fn press_in_dialog(window: &adw::ApplicationWindow, label: &str) -> bool {
+    fn find(widget: &gtk::Widget, label: &str) -> Option<gtk::Button> {
+        if let Some(button) = widget.downcast_ref::<gtk::Button>()
+            && button.label().is_some_and(|l| l == label)
+        {
+            return Some(button.clone());
+        }
+        let mut child = widget.first_child();
+        while let Some(widget) = child {
+            if let Some(button) = find(&widget, label) {
+                return Some(button);
+            }
+            child = widget.next_sibling();
+        }
+        None
+    }
+    let button = window
+        .visible_dialog()
+        .and_then(|dialog| find(dialog.upcast_ref(), label));
+    if let Some(button) = &button {
+        button.emit_clicked();
+    }
+    button.is_some()
 }
 
 /// Gains saisis par l'essai de l'interface, et leur valeur en dixièmes de dB.
@@ -1227,6 +1253,65 @@ fn self_test(
                     .is_some_and(|c| c.connected);
                 if connected {
                     eprintln!("essai interface : appareil appairé connecté par son bouton");
+                    // Le même bouton le déconnecte, après confirmation.
+                    widgets.extras.press_device(2);
+                    step.set(49);
+                    return glib::ControlFlow::Continue;
+                }
+                if step.get() == 33 {
+                    return fail(tr("appareil simulé non connecté par son bouton"));
+                }
+            }
+            // Confirmations : rien ne part avant la réponse, « Annuler »
+            // laisse tout en place.
+            49 => {
+                let connected = state
+                    .borrow()
+                    .snapshot
+                    .connections
+                    .get(2)
+                    .is_some_and(|c| c.connected);
+                if !connected || !press_in_dialog(&widgets.window, tr("Déconnecter")) {
+                    return fail(tr("déconnexion d'un appareil sans confirmation"));
+                }
+            }
+            50 => widgets.extras.switch_multipoint_off(),
+            51 | 53 => {
+                let kept = state
+                    .borrow()
+                    .snapshot
+                    .info
+                    .as_ref()
+                    .is_some_and(|i| i.multipoint == Some(true));
+                let answer = if step.get() == 51 {
+                    tr("Annuler")
+                } else {
+                    tr("Couper le Multipoint")
+                };
+                if !kept
+                    || !widgets.extras.multipoint_shown()
+                    || !press_in_dialog(&widgets.window, answer)
+                {
+                    return fail(tr("Multipoint coupé sans confirmation"));
+                }
+            }
+            52 => {
+                if widgets.window.visible_dialog().is_some() || !widgets.extras.multipoint_shown() {
+                    return fail(tr("Multipoint coupé sans confirmation"));
+                }
+                widgets.extras.switch_multipoint_off();
+            }
+            54..=58 => {
+                let done = {
+                    let state = state.borrow();
+                    let multipoint = state.snapshot.info.as_ref().and_then(|i| i.multipoint);
+                    let device = state.snapshot.connections.get(2).map(|c| c.connected);
+                    multipoint == Some(false) && device == Some(false)
+                };
+                if done && !widgets.extras.multipoint_shown() {
+                    eprintln!(
+                        "essai interface : déconnexion et Multipoint coupé après confirmation"
+                    );
                     // Deux bandes de suite. La réponse à la première arrive
                     // vers 800 ms (350 d'attente, 450 de casque simulé) : la
                     // seconde, réglée à 600 ms, est alors encore en attente.
@@ -1238,8 +1323,8 @@ fn self_test(
                     step.set(34);
                     return glib::ControlFlow::Continue;
                 }
-                if step.get() == 33 {
-                    return fail(tr("appareil simulé non connecté par son bouton"));
+                if step.get() == 58 {
+                    return fail(tr("action confirmée sans effet"));
                 }
             }
             34..=38 => {

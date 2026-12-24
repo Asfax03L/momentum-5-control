@@ -8,7 +8,7 @@
 //! suppressions sont rendus à l'interface, qui fait suivre les raccourcis et
 //! le panneau rapide.
 
-use crate::i18n::tr;
+use crate::i18n::{tr, trf};
 use crate::presets::Preset;
 use crate::scenes::{self, Scene};
 use crate::viewmodel::{self, SceneForm};
@@ -264,7 +264,7 @@ pub fn save(editor: &SceneEditor) -> Result<(String, bool), String> {
         changes = found;
         Ok(Some(text))
     })?;
-    let mut message = "Scènes enregistrées (rien n'a été envoyé au casque).".to_string();
+    let mut message = tr("Scènes enregistrées (rien n'a été envoyé au casque).").to_string();
     let mut hotkeys_changed = false;
     if !changes.is_empty() {
         if let Some(p) = paths::panel_file() {
@@ -279,9 +279,13 @@ pub fn save(editor: &SceneEditor) -> Result<(String, bool), String> {
         }
         match paths::hotkey_config() {
             // Illisible (autre encodage) : gardé tel quel, sans réécriture (A05).
-            Err(e) => message.push_str(&format!(
-                " Raccourcis non mis à jour (fichier illisible : {e})."
-            )),
+            Err(e) => {
+                message.push(' ');
+                message.push_str(&trf(
+                    "Raccourcis non mis à jour (fichier illisible : {}).",
+                    &[&e],
+                ));
+            }
             Ok(_) => {
                 let updated = paths::hotkeys_file()
                     .ok_or_else(|| tr("dossier des données introuvable").to_string())
@@ -300,10 +304,14 @@ pub fn save(editor: &SceneEditor) -> Result<(String, bool), String> {
                 match updated {
                     Ok(true) => {
                         hotkeys_changed = true;
-                        message.push_str(" Raccourcis mis à jour.");
+                        message.push(' ');
+                        message.push_str(tr("Raccourcis mis à jour."));
                     }
                     Ok(false) => {}
-                    Err(e) => message.push_str(&format!(" Raccourcis non mis à jour : {e}.")),
+                    Err(e) => {
+                        message.push(' ');
+                        message.push_str(&trf("Raccourcis non mis à jour : {}.", &[&e]));
+                    }
                 }
             }
         }

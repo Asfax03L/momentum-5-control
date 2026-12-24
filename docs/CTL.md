@@ -86,6 +86,9 @@ Les codes du service sont conservés : `0` succès, `1` refus ou annulation,
 `2` non appliqué, `3` résultat inconnu. Les autres erreurs d'exécution
 sortent avec `1` ; les arguments invalides avec `2`.
 
+En texte, `connexions`, `nom`, `connecter` et `deconnecter` échouent avec le
+code `1` et la raison quand le casque est absent, comme `etat` et `eq`.
+
 Exemple shell (avec `jq` pour lire le résultat) :
 
 ```sh

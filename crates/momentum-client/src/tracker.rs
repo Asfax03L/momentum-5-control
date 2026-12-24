@@ -6,6 +6,8 @@
 use std::sync::mpsc::Receiver;
 use std::time::{Duration, Instant};
 
+use momentum_core::i18n::{tr, trf};
+
 use crate::{Event, Outcome};
 
 /// Demandes en cours d'une interface.
@@ -87,8 +89,8 @@ impl Tracker {
             return self.result(id, &outcome, details.as_deref());
         }
         if self.overflow {
-            let message =
-                Outcome::Unknown("résultat précoce perdu, relire l'état".into()).describe();
+            let message = Outcome::Unknown(tr("résultat précoce perdu, relire l'état").into())
+                .describe_localized();
             if scene {
                 self.scene_id = None;
                 self.scene_result = Some((message.clone(), false));
@@ -104,7 +106,7 @@ impl Tracker {
         if self.advance(None) {
             self.scene_result = Some((reason.to_owned(), false));
         }
-        format!("refusé : {reason}")
+        trf("refusé : {}", &[&reason])
     }
 
     /// Résultat publié par le service ; `Some` : message d'échec quand la
@@ -138,15 +140,15 @@ impl Tracker {
             self.scene_id = None;
             let confirmed = matches!(outcome, Outcome::Applied);
             let text = if !confirmed && outcome.is_success() {
-                Outcome::Unknown(momentum_core::i18n::tr("Relecture incomplète").into()).describe()
+                Outcome::Unknown(tr("Relecture incomplète").into()).describe_localized()
             } else if confirmed {
                 details
                     .map(str::to_owned)
-                    .unwrap_or_else(|| outcome.describe())
+                    .unwrap_or_else(|| outcome.describe_localized())
             } else if let Some(detail) = details {
-                format!("{}\n{detail}", outcome.describe())
+                format!("{}\n{detail}", outcome.describe_localized())
             } else {
-                outcome.describe()
+                outcome.describe_localized()
             };
             self.scene_result = Some((text.clone(), confirmed));
             return (!confirmed).then_some(text);
@@ -187,8 +189,7 @@ impl Tracker {
             return None;
         }
         let message =
-            Outcome::Unknown(momentum_core::i18n::tr("connexion perdue avant la relecture").into())
-                .describe();
+            Outcome::Unknown(tr("connexion perdue avant la relecture").into()).describe_localized();
         if self.scene_id.is_some_and(|id| lost.contains(&id)) {
             self.scene_id = None;
             self.scene_result = Some((message.clone(), false));
@@ -202,10 +203,8 @@ impl Tracker {
         *self = Self::default();
         if interrupted {
             self.scene_result = Some((
-                Outcome::Unknown(
-                    momentum_core::i18n::tr("connexion perdue avant la relecture").into(),
-                )
-                .describe(),
+                Outcome::Unknown(tr("connexion perdue avant la relecture").into())
+                    .describe_localized(),
                 false,
             ));
         }
@@ -253,7 +252,7 @@ pub fn exit_code(outcome: Option<&Outcome>) -> i32 {
 }
 
 fn failure(outcome: &Outcome) -> Option<String> {
-    (!outcome.is_success()).then(|| outcome.describe())
+    (!outcome.is_success()).then(|| outcome.describe_localized())
 }
 
 #[cfg(test)]

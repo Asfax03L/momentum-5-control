@@ -82,6 +82,8 @@ impl ScenePanel {
         let down = button("↓");
         up.set_tooltip_text(Some(tr("Monter")));
         down.set_tooltip_text(Some(tr("Descendre")));
+        up.update_property(&[gtk::accessible::Property::Label(tr("Monter"))]);
+        down.update_property(&[gtk::accessible::Property::Label(tr("Descendre"))]);
         let actions = adw::ActionRow::new();
         for b in [&new_scene, &duplicate, &delete, &up, &down] {
             actions.add_suffix(b);
@@ -93,7 +95,7 @@ impl ScenePanel {
         let level = adw::EntryRow::builder()
             .title(tr("Niveau personnalisé (0 à 100)"))
             .build();
-        let anti_wind = combo("Anti-vent", &SCENE_SWITCH_CHOICES);
+        let anti_wind = combo(tr("Anti-vent"), &SCENE_SWITCH_CHOICES);
         let touch = combo(tr("Commandes tactiles"), &SCENE_SWITCH_CHOICES);
         let equalizer = adw::ComboRow::builder().title(tr("Égaliseur")).build();
         let bass = combo(tr("Basses renforcées"), &SCENE_SWITCH_CHOICES);
