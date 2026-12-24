@@ -171,7 +171,7 @@ def main():
         w("")
         w("Prérequis : Bluetooth, casque appairé et connecté au PC, "
           "[Windows App Runtime 2](https://aka.ms/windowsappsdk/2.7/latest/windowsappruntimeinstall-x64.exe) "
-          f"{vcredist}(l'installateur prévient s'il manque et n'installe rien).")
+          f"{vcredist}(l'installateur prévient s'il en manque un et n'installe rien).")
         w("")
         w(f"1. Télécharger `{exe}` et l'ouvrir (SmartScreen : « Informations "
           "complémentaires » > « Exécuter quand même »). Sans droits administrateur.")
@@ -190,15 +190,17 @@ def main():
           "(Paramètres > Bluetooth et appareils), "
           "[Windows App Runtime 2](https://aka.ms/windowsappsdk/2.7/latest/windowsappruntimeinstall-x64.exe) "
           + vcredist
-          + ("(l'installateur prévient s'il manque et ne change rien)."
+          + ("(l'installateur prévient s'il en manque un et ne change rien)."
              if v09 else "(l'installateur prévient s'il manque)."))
         w("")
         w(f"1. Télécharger `{zip_}`, puis clic droit > « Extraire tout ».")
-        w(f"2. Dans le dossier extrait `{zip_dir}`, clic droit sur `installer.ps1` > "
-          "« Exécuter avec PowerShell », ou dans un terminal ouvert dans ce dossier :")
+        w(f"2. Dans le dossier extrait `{zip_dir}`, clic droit dans le vide > "
+          "« Ouvrir dans le Terminal », puis :")
         w("   ```powershell")
         w("   powershell -ExecutionPolicy Bypass -File .\\installer.ps1")
         w("   ```")
+        w("   Le clic droit « Exécuter avec PowerShell » sur le script peut être "
+          "refusé par Windows, et sa fenêtre se ferme avant qu'un message soit lisible.")
         w("3. L'installateur arrête la version en place, copie la nouvelle dans "
           "`%LOCALAPPDATA%\\Programs\\momentum-ctl-win`, puis relance l'interface "
           "(icône près de l'horloge). Sans droits administrateur.")
@@ -303,8 +305,9 @@ def main():
         w("systemctl --user daemon-reload")
         w("systemctl --user try-restart momentum-daemon.service")
         w("```")
-        w("Quitter le client KDE (menu de l'icône > Quitter) et le relancer depuis "
-          "le menu. Aucun script du paquet ne démarre de service ni ne touche au "
+        w("Quitter l'interface (KDE : menu de l'icône > Quitter ; GNOME : Ctrl+Q) et "
+          "la relancer depuis le menu : fermer la fenêtre ne suffit pas. Si le "
+          "widget Plasma est affiché, rouvrir la session. Aucun script du paquet ne démarre de service ni ne touche au "
           "dossier personnel. Réglages : `~/.local/share/momentum-ctl-win`. "
           "Désinstaller : `sudo apt purge openheadset-control` ou "
           "`sudo dnf remove openheadset-control`.")
@@ -327,8 +330,8 @@ def main():
               "widget Plasma.")
         else:
             w("Le script installe dans `~/.local` et redémarre le service s'il tournait.")
-        w("Quitter ensuite le client KDE (menu de l'icône > Quitter) et le "
-          "relancer. Réglages : `~/.local/share/momentum-ctl-win`.")
+        w("Quitter ensuite l'interface (KDE : menu de l'icône > Quitter ; GNOME : "
+          "Ctrl+Q) et la relancer. Réglages : `~/.local/share/momentum-ctl-win`.")
         if v09:
             w("Désinstaller : `./installer-linux.sh --desinstaller` (réglages gardés).")
         w("")
