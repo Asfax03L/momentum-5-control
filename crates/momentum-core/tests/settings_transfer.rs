@@ -53,6 +53,40 @@ fn texts(dir: &Path) -> Vec<(String, Vec<u8>)> {
     result
 }
 
+/// Ce que l'application écrit doit pouvoir être sauvegardé puis restauré. Une
+/// clé ajoutée au panneau et oubliée ici ferait refuser toute la sauvegarde.
+#[test]
+fn every_panel_the_app_writes_can_be_backed_up_and_restored() {
+    use momentum_core::quick_panel::PanelPrefs;
+    for (media, scenes) in [
+        (true, None),
+        (false, Some(vec!["Démo".to_string(), "Nuit".to_string()])),
+        (false, Some(Vec::new())),
+    ] {
+        let prefs = PanelPrefs {
+            noise: false,
+            level: true,
+            profile: false,
+            media,
+            scenes,
+        };
+        let temp = Temp::new();
+        let source = temp.0.join("source");
+        let dest = temp.0.join("destination");
+        fs::create_dir(&source).unwrap();
+        fs::create_dir(&dest).unwrap();
+        fs::write(source.join("panneau.txt"), prefs.to_text()).unwrap();
+        let archive = temp.0.join("portable.json");
+        export(&source, &archive, false).unwrap();
+        prepare_import(&dest, &archive, false)
+            .unwrap()
+            .apply()
+            .unwrap();
+        let restored = fs::read_to_string(dest.join("panneau.txt")).unwrap();
+        assert_eq!(PanelPrefs::parse(&restored), prefs);
+    }
+}
+
 #[test]
 fn backup_round_trip_keeps_private_rules_without_showing_them_in_the_summary() {
     use momentum_core::scenes::{Trigger, parse_scenes};
@@ -152,6 +186,8 @@ fn corrupted_unknown_and_partly_invalid_archives_never_write() {
         ("prereglages.txt", "Démo=0;pas-un-nombre\n"),
         ("raccourcis.txt", "fenetre=F1\n"),
         ("panneau.txt", "bruit=peut-être\n"),
+        ("panneau.txt", "lecteurs=peut-être\n"),
+        ("panneau.txt", "inconnu=oui\n"),
         ("apparence.txt", "theme=violet\n"),
     ] {
         let mut value = example();
