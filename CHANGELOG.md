@@ -25,6 +25,7 @@ refuse de publier sans elles) :
 - **Plus fiable** : une scène n'est annoncée « appliquée » qu'après relecture du casque. Une scène créée avec « Enregistrer l'état actuel comme scène » en mode Égaliseur s'applique maintenant : la 1.8.0 la refusait. Sous Windows, le panneau rapide ne surcharge plus le service quand on l'ouvre souvent. Sous KDE et GNOME, un arrêt du service se voit tout de suite.
 - **Interface en anglais** (Windows, KDE, GNOME) : les messages et les refus ne restent plus en français, et le bouton « Connect » d'un appareil appairé fonctionne sous KDE et GNOME.
 - **GNOME** : une confirmation est demandée avant de couper le Multipoint ou de déconnecter un appareil, et chaque curseur a un nom pour les lecteurs d'écran.
+- **Fedora** : le `.rpm` s'installe de nouveau sur une Fedora à jour. Jusqu'à la 1.8.0, il exigeait Qt 6.10 exactement : il était refusé par Fedora 45, et par Fedora 44 après ses mises à jour de Qt.
 - **Dépendances et outils mis à jour** : bibliothèques Rust, compilateur, outils de construction et extension Decky. Les contrôles RustSec et npm ne signalent plus aucune faille connue.
 
 ### À faire après la mise à jour
@@ -65,14 +66,13 @@ Facultatif, où trouver les nouveautés :
 - Curseur ANC, de la demande à la confirmation, mesuré le 23/12/2026 avec le code repris dans la 1.9.0 : médiane de 807 ms avec l'ancienne relecture complète, 251 et 274 ms avec la nouvelle (dix essais par série).
 - Réglages utilisables après l'ouverture de l'application, service arrêté : 3,3 et 3,1 s avec la 1.8.0, 1,8 et 1,6 s avec la 1.9.0 (le 24/12/2026, deux essais par version, même PC).
 
-**Vérifié automatiquement, sans casque** : tests sous Windows et Linux ; interfaces Windows, KDE et GNOME ouvertes en démonstration, en français et en anglais ; mise à jour depuis la 1.8.0 par l'installateur Windows, le `.deb` (Debian 13, Ubuntu 26.04), le `.rpm` (Fedora 44 et 45), le Flatpak et l'archive Linux, données conservées ; installation sur Arch Linux.
+**Vérifié automatiquement, sans casque** : tests sous Windows et Linux ; interfaces Windows, KDE et GNOME ouvertes en démonstration, en français et en anglais ; mise à jour depuis la 1.8.0 par l'installateur Windows, le `.deb` (Debian 13, Ubuntu 26.04), le `.rpm` (Fedora 44), le Flatpak et l'archive Linux, données conservées ; première installation du `.rpm` sur Fedora 44 et 45, et du paquet Arch Linux. Fedora 43 n'est plus maintenue et n'est plus essayée.
 
 **Pas encore essayé** : la 1.9.0 avec le casque sous KDE, sous GNOME et en mode jeu avec Decky ; les lecteurs multimédias et une scène liée à un programme sous Linux, dans une vraie session ; une scène déclenchée par un changement de réseau ; l'écoute avec Narrateur ou Orca.
 
 **Limites connues** :
 
 - Dans le Flatpak, une scène ne peut pas se lancer avec un programme : le bac à sable ne voit pas ceux du PC.
-- Le `.rpm` est construit pour Fedora 44 et suivantes : Fedora 43 n'est plus maintenue depuis le 2 décembre 2026.
 - Sur Ubuntu 24.04 et ses dérivées, le Flatpak peut ne pas joindre son service, à cause d'un composant ancien du système (`xdg-dbus-proxy` 0.1.5). C'était déjà possible avec la 1.8.0 ; ce cas n'a pas été essayé.
 - Sous Linux, le nom du réseau vient de NetworkManager. Sans lui, une scène liée à un réseau ne se lance pas.
 - L'import AutoEq est une approximation : le profil est lu à la fréquence de chaque bande, le préampli est ignoré et une courbe trop haute est abaissée en entier.
@@ -103,6 +103,7 @@ Facultatif, où trouver les nouveautés :
 - **More reliable:** a scene is reported as applied only after the headphones have been read back. A scene created with “Save the current state as a scene” in Equalizer mode now applies: 1.8.0 refused it. On Windows, opening the quick panel often no longer overloads the service. On KDE and GNOME, a stopped service shows immediately.
 - **English interface** (Windows, KDE, GNOME): messages and refusals no longer stay in French, and the “Connect” button of a paired device works on KDE and GNOME.
 - **GNOME:** a confirmation is required before turning Multipoint off or disconnecting a device, and each slider has a name for screen readers.
+- **Fedora:** the `.rpm` installs again on an up-to-date Fedora. Up to 1.8.0 it required exactly Qt 6.10: Fedora 45 refused it, and so did Fedora 44 after its Qt updates.
 - **Dependencies and tools updated:** Rust libraries, compiler, build tools and Decky plugin. The RustSec and npm checks no longer report any known vulnerability.
 
 ### After updating
@@ -143,14 +144,13 @@ Optional, where to find the new features:
 - ANC slider, from request to confirmation, measured on 23 December 2026 with the code now in 1.9.0: median 807 ms with the former full read-back, 251 and 274 ms with the new one (ten tries per series).
 - Settings ready after opening the app with the service stopped: 3.3 and 3.1 s with 1.8.0, 1.8 and 1.6 s with 1.9.0 (24 December 2026, two tries per version, same PC).
 
-**Checked automatically, without headphones:** tests on Windows and Linux; Windows, KDE and GNOME apps opened in demo mode, in French and English; update from 1.8.0 with the Windows installer, the `.deb` (Debian 13, Ubuntu 26.04), the `.rpm` (Fedora 44 and 45), the Flatpak and the Linux archive, with data kept; installation on Arch Linux.
+**Checked automatically, without headphones:** tests on Windows and Linux; Windows, KDE and GNOME apps opened in demo mode, in French and English; update from 1.8.0 with the Windows installer, the `.deb` (Debian 13, Ubuntu 26.04), the `.rpm` (Fedora 44), the Flatpak and the Linux archive, with data kept; first installation of the `.rpm` on Fedora 44 and 45, and of the Arch Linux package. Fedora 43 is out of support and no longer tested.
 
 **Not tested yet:** 1.9.0 with the headphones on KDE, on GNOME and in game mode with Decky; media players and a scene tied to a program on Linux, in a real session; a scene triggered by a network change; listening tests with Narrator or Orca.
 
 **Known limits:**
 
 - In the Flatpak, a scene cannot start with a program: the sandbox does not see the programs of the PC.
-- The `.rpm` is built for Fedora 44 and later: Fedora 43 has been out of support since 2 December 2026.
 - On Ubuntu 24.04 and its derivatives, the Flatpak may not reach its service, because of an old system component (`xdg-dbus-proxy` 0.1.5). This could already happen with 1.8.0 and has not been tested here.
 - On Linux, the network name comes from NetworkManager. Without it, a scene tied to a network does not run.
 - AutoEq import is an approximation: the profile is read at the frequency of each band, the preamp is ignored, and a curve that is too high is lowered as a whole.

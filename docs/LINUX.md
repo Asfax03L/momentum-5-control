@@ -216,7 +216,7 @@ contenant le client KDE, le client GNOME (depuis la 1.7.0), le service,
 `ctl`, son manuel et ses complétions,
 le widget Plasma, les icônes et la fiche AppStream. Le `.deb` est construit
 sur Debian 13 et testé sur Debian 13 et Ubuntu 26.04 ; le `.rpm` est construit
-sur Fedora 44 et testé sur Fedora 44 et 45. Les dépendances Qt 6, Kirigami,
+sur Debian 13 aussi (sans version exacte de Qt exigée) et testé sur Fedora 44 et 45. Les dépendances Qt 6, Kirigami,
 le style KDE, D-Bus et BlueZ sont installées par le gestionnaire de paquets.
 
 **Sur Bazzite, utiliser le Flatpak ci-dessus, pas le `.rpm`.** Ces paquets

@@ -66,7 +66,7 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - name: Environnement Fedora 44
+      - name: Environnement de construction (Debian 13)
         run: docker build -t ohc-rpm -f packaging/rpm/Containerfile packaging/rpm
       - name: Construction du paquet
         run: docker run --rm -v "$PWD:/src" ohc-rpm sh packaging/linux/construire.sh rpm
@@ -74,14 +74,20 @@ jobs:
         run: |
           package=$(find target/paquets/rpm -name '*.rpm')
           test "$(printf '%s\n' "$package" | wc -l)" -eq 1
+          fedora() {
+            version=$1; shift
+            docker run --rm -v "$PWD:/src:ro" -w /src "registry.fedoraproject.org/fedora:$version" \
+              sh packaging/linux/verifier-installation.sh rpm "/src/$package" "$@"
+          }
+          # Première installation, avec le Qt courant de chaque Fedora.
+          for version in 44 45; do fedora "$version"; done
+          # Mise à jour. Les .rpm jusqu'à la 1.8.0 exigent Qt 6.10 exactement :
+          # Fedora 44 le propose encore, pas Fedora 45.
           for tag in $REFERENCES; do
             gh release download "$tag" -p '*.x86_64.rpm' -D "precedente/$tag"
             previous=$(find "precedente/$tag" -name '*.rpm')
             test -f "$previous"
-            for version in 44 45; do
-              docker run --rm -v "$PWD:/src:ro" -w /src "registry.fedoraproject.org/fedora:$version" \
-                sh packaging/linux/verifier-installation.sh rpm "/src/$package" "/src/$previous"
-            done
+            fedora 44 "/src/$previous"
           done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
