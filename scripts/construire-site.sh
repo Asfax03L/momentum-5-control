@@ -49,19 +49,19 @@ page() {
 page site/index.md index.html fr "Accueil" \
     "Réglages du Sennheiser MOMENTUM 5 sous Windows et Linux (non officiel)"
 page docs/GUIDE.md guide.html fr "Guide d'utilisation" \
-    "Installer et utiliser OpenHeadset Control"
+    "Installer et utiliser Momentum 5 Control"
 page docs/FAQ.md faq.html fr "Questions fréquentes" \
-    "Questions fréquentes sur OpenHeadset Control"
+    "Questions fréquentes sur Momentum 5 Control"
 page site/en/index.md en/index.html en "Home" \
     "Sennheiser MOMENTUM 5 settings on Windows and Linux (unofficial)"
 page docs/GUIDE.en.md en/guide.html en "User guide" \
-    "Install and use OpenHeadset Control"
+    "Install and use Momentum 5 Control"
 page docs/FAQ.en.md en/faq.html en "FAQ" \
-    "Frequently asked questions about OpenHeadset Control"
+    "Frequently asked questions about Momentum 5 Control"
 page site/download.md download.html fr "Télécharger" \
-    "Télécharger OpenHeadset Control pour Windows et Linux"
+    "Télécharger Momentum 5 Control pour Windows et Linux"
 page site/en/download.md en/download.html en "Download" \
-    "Download OpenHeadset Control for Windows and Linux"
+    "Download Momentum 5 Control for Windows and Linux"
 
 cp site/style.css site/telechargement.js assets/logo/openheadset.svg "$sortie/"
 for capture in windows-accueil-sombre windows-son-sombre kde-accueil-sombre kde-scenes-sombre gnome-reglages-sombre windows-home-dark-en kde-home-dark-en; do

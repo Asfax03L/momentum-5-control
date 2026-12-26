@@ -1,6 +1,6 @@
 [package]
 name = "momentum-client"
-description = "API locale d'OpenHeadset Control : commandes, événements, client du service"
+description = "API locale de Momentum 5 Control : commandes, événements, client du service"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

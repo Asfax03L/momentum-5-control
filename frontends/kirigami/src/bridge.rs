@@ -1514,7 +1514,7 @@ impl qobject::Headset {
         let problem = r
             .service_error
             .as_ref()
-            .map(|e| trf("Service OpenHeadset Control injoignable : {}", &[&e]))
+            .map(|e| trf("Service Momentum 5 Control injoignable : {}", &[&e]))
             .or_else(|| s.problem.clone());
         // La liste des appareils n'est pas affichée par ce client.
         let v = viewmodel::main_view(

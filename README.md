@@ -63,7 +63,7 @@ WinUI in English: [demonstration gallery](docs/CAPTURES-WINUI.en.md). [Interface
 
 ## Install
 
-Published files use the `openheadset-control` prefix. On Windows, look for **OpenHeadset Control** in the Start menu.
+Published files use the `openheadset-control` prefix. On Windows, look for **Momentum 5 Control** in the Start menu (**OpenHeadset Control** up to 1.9.1).
 
 Choose your operating system in the [download center](https://asfax03l.github.io/momentum-5-control/en/download.html), or browse all files on the [latest stable release](https://github.com/Asfax03L/momentum-5-control/releases/latest).
 Each file comes with a SHA-256 checksum and a provenance attestation. See the [verification guide](docs/VERIFIER.en.md).

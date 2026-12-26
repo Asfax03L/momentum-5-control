@@ -54,6 +54,8 @@ const SETTLE: Duration = Duration::from_millis(350);
 /// Option de démarrage caché (ouverture de session) : l'icône seule.
 const HIDDEN_FLAG: &str = "--cache";
 /// Nom de l'entrée de lancement au démarrage (clé `Run`).
+/// Clé interne, sous l'ancien nom : la changer doublerait le démarrage chez
+/// ceux qui mettent à jour.
 const AUTOSTART_VALUE: &str = "OpenHeadset Control";
 /// Taille de l'icône de la zone de notification.
 const ICON_SIZE: u32 = 32;
@@ -1354,7 +1356,7 @@ impl Component for Root {
         let tray = TrayIconBuilder::new()
             .with_menu(Box::new(Menu::new()))
             .with_menu_on_left_click(false)
-            .with_tooltip(tr("OpenHeadset Control"))
+            .with_tooltip(tr("Momentum 5 Control"))
             .with_icon(
                 tray_icon_for(IconKind::Disconnected)
                     .unwrap_or_else(|| Icon::from_rgba(vec![0; 4], 1, 1).expect("icône vide")),
@@ -2434,7 +2436,7 @@ impl Component for Root {
     }
 
     fn view(&self, _input: &(), context: &mut ViewContext<Self>) -> View {
-        context.window_title(tr("OpenHeadset Control"));
+        context.window_title(tr("Momentum 5 Control"));
         context.window_visuals(
             WindowVisuals::new()
                 .backdrop(WindowBackdrop::Mica)
@@ -2472,7 +2474,7 @@ impl Component for Root {
             )
         });
         NavigationView::new()
-            .pane_title(tr("OpenHeadset Control"))
+            .pane_title(tr("Momentum 5 Control"))
             // Mode natif compact/fermé quand la largeur diminue.
             .pane_display_mode(NavigationViewPaneDisplayMode::Auto)
             .is_pane_open(self.nav_open)
@@ -2792,7 +2794,7 @@ impl Root {
                 if self.service_starting {
                     e.clone()
                 } else {
-                    trf("Service OpenHeadset Control injoignable : {}", &[&e])
+                    trf("Service Momentum 5 Control injoignable : {}", &[&e])
                 }
             })
             .or_else(|| self.snapshot.problem.clone())
@@ -4464,7 +4466,7 @@ impl Root {
         };
         StackPanel::new().spacing(12.0).children((
             card(
-                tr("OpenHeadset Control"),
+                tr("Momentum 5 Control"),
                 StackPanel::new().spacing(6.0).children((
                     TextBlock::new().text(trf("Client WinUI 3, version {}", &[&(env!("CARGO_PKG_VERSION"))])),
                     TextBlock::new().text(trf("Micrologiciel du casque : {} {}", &[&firmware, &model])),

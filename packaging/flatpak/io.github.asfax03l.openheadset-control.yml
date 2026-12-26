@@ -1,4 +1,4 @@
-# Flatpak d'OpenHeadset Control (Linux, KDE Plasma ; pensé pour Bazzite) :
+# Flatpak de Momentum 5 Control (Linux, KDE Plasma ; pensé pour Bazzite) :
 # client KDE (momentum-kirigami), service (momentum-daemon, lancé par
 # activation D-Bus) et ctl.
 #

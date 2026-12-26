@@ -142,7 +142,7 @@ jobs:
           set -eu
           version="${GITHUB_REF_NAME#windows-v}"
           gh release create "$GITHUB_REF_NAME" --verify-tag --draft \
-            --title "OpenHeadset Control $version — Windows" \
+            --title "Momentum 5 Control $version — Windows" \
             --notes-file "docs/versions/windows-$version.md" paquets/*
           count=$(gh release view "$GITHUB_REF_NAME" --json assets --jq '.assets | length')
           test "$count" -eq 4

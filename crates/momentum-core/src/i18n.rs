@@ -130,7 +130,7 @@ pub fn store_pref(lang: Option<Lang>) -> std::io::Result<()> {
     let value = lang.map_or("auto", Lang::code);
     crate::paths::write_user_file(
         &path,
-        &format!("# Langue d'OpenHeadset Control : langue = auto, fr ou en\nlangue = {value}\n"),
+        &format!("# Langue de Momentum 5 Control : langue = auto, fr ou en\nlangue = {value}\n"),
     )
 }
 

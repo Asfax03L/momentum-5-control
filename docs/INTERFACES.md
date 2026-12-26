@@ -104,7 +104,7 @@ fictives).
 ## Widget Plasma
 
 Sous KDE Plasma, un widget à poser sur le panneau ou le bureau (« Ajouter
-des composants graphiques » > OpenHeadset Control) : batterie, mode de
+des composants graphiques » > Momentum 5 Control) : batterie, mode de
 réduction de bruit, curseur ANC ↔ transparence, anti-vent, audio spatial,
 suivi de tête, profil personnalisé, scènes du panneau rapide et bouton
 d'ouverture de la fenêtre. C'est un client de l'API D-Bus du service

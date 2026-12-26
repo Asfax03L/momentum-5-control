@@ -36,7 +36,7 @@ pub fn load() -> Option<bool> {
 /// Texte de `apparence.txt` pour ce choix.
 pub fn to_text(dark: bool) -> String {
     format!(
-        "# Apparence d'OpenHeadset Control : theme = sombre ou clair\ntheme = {}\n",
+        "# Apparence de Momentum 5 Control : theme = sombre ou clair\ntheme = {}\n",
         if dark { "sombre" } else { "clair" }
     )
 }

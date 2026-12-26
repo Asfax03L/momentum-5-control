@@ -146,7 +146,7 @@ fn virtual_key(name: &str) -> Option<u32> {
 
 /// Configuration écrite au premier lancement.
 pub const DEFAULT_CONFIG: &str = "\
-# Raccourcis clavier globaux d'OpenHeadset Control : « action = touches ».
+# Raccourcis clavier globaux de Momentum 5 Control : « action = touches ».
 # Touches : Ctrl, Alt, Shift, Win et une lettre, un chiffre ou F1 à F24.
 # Scène : « scene:Nom = touches ». Laisser vide pour désactiver.
 # Modifiable aussi dans la fenêtre (page Réglages).
@@ -193,7 +193,7 @@ pub fn parse_config(text: &str) -> (Vec<(HotkeyAction, Hotkey)>, Vec<String>) {
 pub fn build_config(entries: &[(HotkeyAction, String)]) -> Result<String, String> {
     let mut used: Vec<(Hotkey, String)> = Vec::new();
     let mut out = String::from(
-        "# Raccourcis clavier globaux d'OpenHeadset Control : « action = touches ».\n\
+        "# Raccourcis clavier globaux de Momentum 5 Control : « action = touches ».\n\
          # Touches : Ctrl, Alt, Shift, Win et une lettre, un chiffre ou F1 à F24.\n\
          # Scène : « scene:Nom = touches ». Laisser vide pour désactiver.\n\
          # Modifiable aussi dans la fenêtre (page Réglages).\n",

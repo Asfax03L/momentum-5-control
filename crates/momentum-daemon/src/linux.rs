@@ -176,7 +176,7 @@ impl Runner {
         };
         if let Err(reason) = result {
             momentum_service::desktop::show_toast(
-                "OpenHeadset Control",
+                "Momentum 5 Control",
                 &trf("refusé : {}", &[&reason]),
             );
         }
@@ -225,7 +225,7 @@ pub fn run() -> anyhow::Result<()> {
             .context("interface D-Bus")?;
         anyhow::Ok((connection, iface))
     })?;
-    tracing::info!(nom = BUS_NAME, "service OpenHeadset Control prêt");
+    tracing::info!(nom = BUS_NAME, "service Momentum 5 Control prêt");
 
     let events = service::spawn_worker(commands_rx, &shared)?;
     service::spawn_scheduler(Arc::clone(&shared))?;

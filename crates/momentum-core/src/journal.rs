@@ -260,7 +260,7 @@ impl Journal {
     /// Texte du fichier.
     pub fn to_text(&self) -> String {
         let mut out = String::from(
-            "# Journal des événements (OpenHeadset Control) : horodatage Unix;type;détail\n",
+            "# Journal des événements (Momentum 5 Control) : horodatage Unix;type;détail\n",
         );
         for e in &self.entries {
             out.push_str(&e.to_line());

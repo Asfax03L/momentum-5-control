@@ -154,7 +154,7 @@ pub fn store_headset_fingerprint(fingerprint: &str) -> std::io::Result<()> {
     write_user_file(
         &path,
         &format!(
-            "# Casque utilisé par OpenHeadset Control (empreinte, sans adresse).\n\
+            "# Casque utilisé par Momentum 5 Control (empreinte, sans adresse).\n\
              # Supprimer ce fichier pour en choisir un autre.\nempreinte = {fingerprint}\n"
         ),
     )

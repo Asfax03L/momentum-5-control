@@ -1,7 +1,7 @@
 {
   "name": "openheadset-control-decky",
   "version": "1.9.1",
-  "description": "Extension Decky Loader d'OpenHeadset Control (mode jeu de Bazzite et du Steam Deck)",
+  "description": "Extension Decky Loader de Momentum 5 Control (mode jeu de Bazzite et du Steam Deck)",
   "type": "module",
   "private": true,
   "scripts": {

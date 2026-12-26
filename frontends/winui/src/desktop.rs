@@ -439,7 +439,7 @@ unsafe extern "system" fn close_when_inactive(
 const ESCAPE: i32 = 1;
 
 /// Titre de la fenêtre du panneau rapide (sert à la retrouver).
-pub const PANEL_TITLE: &str = "OpenHeadset Control — panneau rapide";
+pub const PANEL_TITLE: &str = "Momentum 5 Control — panneau rapide";
 
 /// Depuis le fil de l'interface, une fois le panneau créé : le place près
 /// du pointeur (l'icône), hors de la barre des tâches, toujours au-dessus,

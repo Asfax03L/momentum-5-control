@@ -66,7 +66,7 @@ des trois interfaces : [docs/INTERFACES.md](docs/INTERFACES.md).</sub>
 
 ## Installer
 
-Les fichiers publiés portent le préfixe `openheadset-control`. Sous Windows, cherchez **OpenHeadset Control** dans le menu Démarrer.
+Les fichiers publiés portent le préfixe `openheadset-control`. Sous Windows, cherchez **Momentum 5 Control** dans le menu Démarrer (**OpenHeadset Control** jusqu'à la 1.9.1).
 
 Téléchargez la dernière version sur la page
 [Releases](https://github.com/Asfax03L/momentum-5-control/releases/latest).

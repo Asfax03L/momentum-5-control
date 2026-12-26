@@ -600,7 +600,7 @@ fn pump_with(
                 });
                 if from_runner && !outcome.is_success() {
                     momentum_service::desktop::show_toast(
-                        "OpenHeadset Control",
+                        "Momentum 5 Control",
                         &outcome.describe_localized(),
                     );
                 }

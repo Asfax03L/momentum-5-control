@@ -65,7 +65,7 @@ The study proposes waiting for a signing decision. An MSIX could declare an AppC
 
 ## Frontend network access
 
-The daemon does not use the network. WinUI and KDE can check for a newer version when the user enables the setting in `mises-a-jour.txt`, which is off by default. At launch they send a GET to `api.github.com/repos/Asfax03L/momentum-5-control/releases/latest` with `User-Agent: OpenHeadset-Control` and no headset data. GitHub receives the IP address. `momentum_core::update_check` accepts a published stable release from this repository and opens its page on request. It does not install or download release files. Demo mode and the network-restricted Flatpak do not use this checker.
+The daemon does not use the network. WinUI and KDE can check for a newer version when the user enables the setting in `mises-a-jour.txt`, which is off by default. At launch they send a GET to `api.github.com/repos/Asfax03L/momentum-5-control/releases/latest` with `User-Agent: Momentum-5-Control` and no headset data. GitHub receives the IP address. `momentum_core::update_check` accepts a published stable release from this repository and opens its page on request. It does not install or download release files. Demo mode and the network-restricted Flatpak do not use this checker.
 
 ## Report a vulnerability
 

@@ -139,7 +139,7 @@ pub fn status_bar_json(
         let (alt, tooltip) = if service_running {
             ("deconnecte", tr("Casque non connecté"))
         } else {
-            ("service-arrete", tr("Service OpenHeadset Control arrêté"))
+            ("service-arrete", tr("Service Momentum 5 Control arrêté"))
         };
         return json!({"text": "—", "alt": alt, "tooltip": tooltip, "class": [alt]}).to_string();
     };

@@ -27,7 +27,7 @@ fn desktop_entry(exe: &str) -> String {
     format!(
         "[Desktop Entry]\n\
          Type=Application\n\
-         Name=OpenHeadset Control\n\
+         Name=Momentum 5 Control\n\
          Comment=Réglages du casque Sennheiser MOMENTUM 5 (non officiel)\n\
          Exec=\"{exe}\" {HIDDEN_FLAG}\n\
          Icon=org.openheadset.control\n\
@@ -51,7 +51,7 @@ fn request_background(autostart: bool) -> zbus::Result<()> {
     options.insert(
         "reason",
         Value::from(tr(
-            "Lancer OpenHeadset Control à l'ouverture de session (icône seule)",
+            "Lancer Momentum 5 Control à l'ouverture de session (icône seule)",
         )),
     );
     options.insert("autostart", Value::from(autostart));

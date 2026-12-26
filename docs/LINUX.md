@@ -25,7 +25,7 @@ Client Kirigami sous KDE Plasma :
 - **raccourcis globaux** (KGlobalAccel) : Ctrl+Alt+N (mode de bruit
   suivant), Ctrl+Alt+P (profil personnalisé / égaliseur), Ctrl+Alt+M
   (ouvrir la fenêtre). À changer dans Configuration du système >
-  Raccourcis > OpenHeadset Control ;
+  Raccourcis > Momentum 5 Control ;
 - **pages** : accueil avec les appareils appairés au casque (connecter,
   déconnecter après confirmation), égaliseur, scènes (application et
   éditeur), batterie (courbe enregistrée par le service, export,
@@ -249,7 +249,7 @@ sudo dnf install ./openheadset-control-X.Y.Z-1.x86_64.rpm
 Les fichiers vont dans `/usr`. Aucun script du paquet ne démarre le
 service, ne l'active à l'ouverture de session ou ne touche au dossier
 personnel. Dans la session utilisateur, relire les unités puis lancer
-« OpenHeadset Control » depuis le menu :
+« Momentum 5 Control » depuis le menu :
 
 ```sh
 systemctl --user daemon-reload
@@ -323,7 +323,7 @@ copie échoue), le logo dans `~/.local/share/icons/hicolor`, l'entrée de
 menu dans `~/.local/share/applications`, le widget Plasma, l'unité systemd
 utilisateur du service et son fichier d'activation D-Bus
 (`~/.local/share/dbus-1/services`). Il retire l'ancienne icône Slint. Lancer
-ensuite « OpenHeadset Control » depuis le menu, ou `momentum-kirigami`.
+ensuite « Momentum 5 Control » depuis le menu, ou `momentum-kirigami`.
 Désinstallation : `sh scripts/installer-linux.sh --desinstaller` (réglages,
 scènes et historique gardés).
 
@@ -345,7 +345,7 @@ Ce qu'il couvre et ce qui lui manque encore : [`PARITE.md`](PARITE.md).
 Sous GNOME, `momentum-gtk` (libadwaita) est un client du même service, avec les
 pages Accueil, Mon son, Scènes, Paramètres, Batterie, Connexion et audio, et À
 propos. Le 04/11/2026, en 1.6.0, il a affiché les vraies valeurs du casque (Accueil, Paramètres, Batterie, Connexion et audio avec le codec de PipeWire), dans un écran virtuel. Le 07/11/2026, sur le vrai bureau KDE Plasma de Bazzite avec le casque, des réglages changés depuis la fenêtre (anti-vent, mode) ont été relus sur le casque, et le raccourci global du panneau rapide a été accepté puis utilisé. Installé par `installer-linux.sh` depuis
-l'archive (entrée « OpenHeadset Control (GTK) ») ; demande GTK 4.14 et
+l'archive (entrée « Momentum 5 Control (GTK) ») ; demande GTK 4.14 et
 libadwaita 1.5 ou plus récents. Depuis le dépôt :
 
 ```bash

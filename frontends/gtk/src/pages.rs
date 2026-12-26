@@ -72,7 +72,7 @@ mod autostart {
             std::fs::write(
                 path,
                 format!(
-                    "[Desktop Entry]\nType=Application\nName=OpenHeadset Control\n\
+                    "[Desktop Entry]\nType=Application\nName=Momentum 5 Control\n\
                      Exec=\"{}\" --cache\nIcon=org.openheadset.control\nTerminal=false\n",
                     exe.display()
                 ),

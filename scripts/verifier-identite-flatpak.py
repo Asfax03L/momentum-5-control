@@ -28,14 +28,14 @@ def canonical(url):
 
 
 def main():
-    request = Request(OLD, headers={"User-Agent": "OpenHeadset-Control-CI"})
+    request = Request(OLD, headers={"User-Agent": "Momentum-5-Control-CI"})
     try:
         with build_opener(NoRedirect).open(request, timeout=30):
             raise SystemExit("L'ancienne URL ne redirige plus : réexaminer l'exception locale.")
     except HTTPError as error:
         if error.code not in (301, 308) or not canonical(error.headers.get("Location", "")):
             raise SystemExit("Redirection inattendue : exception du linter refusée.") from error
-    headers = {"User-Agent": "OpenHeadset-Control-CI"}
+    headers = {"User-Agent": "Momentum-5-Control-CI"}
     if token := os.environ.get("GH_TOKEN"):
         headers["Authorization"] = f"Bearer {token}"
     api = Request("https://api.github.com/repos/Asfax03L/momentum-5-control", headers=headers)

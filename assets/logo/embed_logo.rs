@@ -1,5 +1,5 @@
 // Partagé par les `build.rs` des exécutables Windows (`include!`) : intègre
-// le logo d'OpenHeadset Control à l'exécutable (Explorateur, menu Démarrer,
+// le logo de Momentum 5 Control à l'exécutable (Explorateur, menu Démarrer,
 // barre des tâches, Alt+Tab). Demande `embed-resource` en dépendance de
 // compilation.
 

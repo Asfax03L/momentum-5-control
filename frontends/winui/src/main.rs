@@ -1,4 +1,4 @@
-//! OpenHeadset Control, client WinUI 3 pour Windows (`windows-reactor`).
+//! Momentum 5 Control, client WinUI 3 pour Windows (`windows-reactor`).
 //!
 //! Client du service `momentum-daemon` (canal nommé, `momentum_client`) :
 //! le service tient la connexion au casque, cette fenêtre affiche et

@@ -83,7 +83,7 @@ Ce que fait le script :
 - Il prend les exécutables posés à côté de lui (archive) ou, à défaut, compile
   la version release.
 - Il inscrit l'interface au démarrage de Windows (elle démarre cachée : l'icône
-  seule), ajoute « OpenHeadset Control » au menu Démarrer et lance l'interface.
+  seule), ajoute « Momentum 5 Control » au menu Démarrer et lance l'interface.
   L'ancienne icône Slint est retirée si elle est installée.
 - Il vérifie et prépare tout avant d'arrêter la version en place. La version
   remplacée est gardée (`momentum-ctl-win.ancien`) et remise si l'interface
@@ -119,7 +119,7 @@ sh scripts/installer-linux.sh
 ```
 
 Le script installe pour l'utilisateur courant, sans `sudo` : binaires dans
-`~/.local/bin`, logo dans le thème d'icônes, entrées « OpenHeadset Control »
+`~/.local/bin`, logo dans le thème d'icônes, entrées « Momentum 5 Control »
 dans le menu des applications (KDE y trouve aussi l'icône des fenêtres sous
 Wayland), service avec son unité systemd utilisateur et son activation D-Bus.
 L'ancienne icône Slint (`momentum-tray`) est retirée si elle est installée. Un

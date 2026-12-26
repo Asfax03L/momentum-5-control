@@ -1,5 +1,5 @@
 //! Exclusion mutuelle des outils d'essai (proposition R07 de Codex) : un
-//! outil d'essai ne parle au casque que si aucun autre client OpenHeadset
+//! outil d'essai ne parle au casque que si aucun autre client Momentum 5 Control
 //! (service, interfaces, `ctl`) ni aucun autre outil d'essai ne tourne. Le
 //! contrôle est fait juste avant d'ouvrir la connexion ; rien n'est arrêté
 //! par l'outil, qui refuse seulement de démarrer.
@@ -88,7 +88,7 @@ pub fn verifier() -> anyhow::Result<()> {
         Ok(())
     } else {
         anyhow::bail!(
-            "programme(s) OpenHeadset actif(s) : {} ; essai refusé sans rien envoyer au casque (les quitter d'abord)",
+            "programme(s) Momentum 5 Control actif(s) : {} ; essai refusé sans rien envoyer au casque (les quitter d'abord)",
             found.join(", ")
         )
     }

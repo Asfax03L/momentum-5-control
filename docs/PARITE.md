@@ -96,7 +96,7 @@ Le thème clair ou sombre suit GNOME. Essai automatique sans écran :
 `momentum-gtk --demo --essai-interface`, avec Broadway (CI, tâche `gnome`).
 
 Distribution : dans l'archive Linux et installé par `installer-linux.sh`
-(entrée « OpenHeadset Control (GTK) »), et depuis la 1.7.0 dans les paquets
+(entrée « Momentum 5 Control (GTK) »), et depuis la 1.7.0 dans les paquets
 `.deb` et `.rpm`. Pas dans le Flatpak : son environnement KDE n'a pas
 libadwaita.
 

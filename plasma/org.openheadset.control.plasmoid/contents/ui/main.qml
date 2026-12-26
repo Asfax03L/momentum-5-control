@@ -1,4 +1,4 @@
-// Widget Plasma d'OpenHeadset Control : client de l'API D-Bus du service
+// Widget Plasma de Momentum 5 Control : client de l'API D-Bus du service
 // momentum-daemon (org.openheadset.Control1). Il n'envoie que des commandes
 // de l'API (liste fermée, validée par le service) et ne parle jamais au
 // casque lui-même. Le service n'est pas démarré tant que l'utilisateur ne
@@ -47,8 +47,8 @@ PlasmoidItem {
         "résultat inconnu": "unknown result",
         "refusé : ": "refused: ",
         "Ouvrir": "Open",
-        "Ouvrir OpenHeadset Control": "Open OpenHeadset Control",
-        "Service OpenHeadset Control arrêté": "OpenHeadset Control service stopped",
+        "Ouvrir Momentum 5 Control": "Open Momentum 5 Control",
+        "Service Momentum 5 Control arrêté": "Momentum 5 Control service stopped",
         "Reconnecter le casque": "Reconnect the headphones",
         "Démarrer le service": "Start the service",
         "Lecture seule : ": "Read-only: ",
@@ -101,7 +101,7 @@ PlasmoidItem {
 
     Plasmoid.icon: "org.openheadset.control"
     Plasmoid.status: running ? PlasmaCore.Types.ActiveStatus : PlasmaCore.Types.PassiveStatus
-    toolTipMainText: headsetName || "OpenHeadset Control"
+    toolTipMainText: headsetName || "Momentum 5 Control"
     toolTipSubText: {
         if (!running)
             return root.t("Service arrêté");
@@ -361,7 +361,7 @@ PlasmoidItem {
                 }
                 PlasmaExtras.Heading {
                     level: 3
-                    text: root.headsetName || "OpenHeadset Control"
+                    text: root.headsetName || "Momentum 5 Control"
                     elide: Text.ElideRight
                     Layout.fillWidth: true
                 }
@@ -375,7 +375,7 @@ PlasmoidItem {
                     icon.name: "configure"
                     text: root.t("Ouvrir")
                     display: PlasmaComponents.AbstractButton.IconOnly
-                    PlasmaComponents.ToolTip.text: root.t("Ouvrir OpenHeadset Control")
+                    PlasmaComponents.ToolTip.text: root.t("Ouvrir Momentum 5 Control")
                     PlasmaComponents.ToolTip.visible: hovered
                     onClicked: root.openWindow()
                 }
@@ -388,7 +388,7 @@ PlasmoidItem {
             width: parent.width - Kirigami.Units.gridUnit * 2
             visible: !root.headset
             iconName: "audio-headphones"
-            text: !root.running ? root.t("Service OpenHeadset Control arrêté")
+            text: !root.running ? root.t("Service Momentum 5 Control arrêté")
                 : root.snapshot && root.snapshot.device_name ? root.t("Connexion au casque…") : root.t("Recherche du casque…")
             explanation: root.result || root.error || (root.snapshot && root.snapshot.problem) || ""
             helpfulAction: !root.running ? startAction : reconnectAction

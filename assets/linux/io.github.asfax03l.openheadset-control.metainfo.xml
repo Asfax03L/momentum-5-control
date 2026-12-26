@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <component type="desktop-application">
   <id>io.github.asfax03l.openheadset-control</id>
-  <name>OpenHeadset Control</name>
+  <name>Momentum 5 Control</name>
   <summary>Control the Sennheiser MOMENTUM 5 headphones (unofficial)</summary>
   <summary xml:lang="fr">Réglages du casque Sennheiser MOMENTUM 5 (non officiel)</summary>
   <metadata_license>CC0-1.0</metadata_license>

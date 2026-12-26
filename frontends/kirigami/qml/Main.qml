@@ -1,4 +1,4 @@
-// OpenHeadset Control — client Kirigami (KDE Plasma).
+// Momentum 5 Control — client Kirigami (KDE Plasma).
 //
 // Composants natifs de KDE : la fenêtre suit le thème Plasma (couleurs,
 // polices, clair ou sombre). Toutes les valeurs viennent de l'objet
@@ -15,7 +15,7 @@ import org.openheadset.control
 
 Kirigami.ApplicationWindow {
     id: root
-    title: headset.tr("OpenHeadset Control")
+    title: headset.tr("Momentum 5 Control")
     width: Kirigami.Units.gridUnit * 48
     height: Kirigami.Units.gridUnit * 40
     minimumWidth: Kirigami.Units.gridUnit * 20
@@ -86,7 +86,7 @@ Kirigami.ApplicationWindow {
     Window {
         id: quickPanel
         objectName: "panneau-rapide"
-        title: headset.tr("OpenHeadset Control")
+        title: headset.tr("Momentum 5 Control")
         flags: Qt.Tool | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint
         width: Kirigami.Units.gridUnit * 22
         height: panelContent.implicitHeight + Kirigami.Units.largeSpacing * 2
@@ -264,7 +264,7 @@ Kirigami.ApplicationWindow {
             }
             QQC2.Button {
                 Layout.alignment: Qt.AlignRight
-                text: headset.tr("Ouvrir OpenHeadset Control")
+                text: headset.tr("Ouvrir Momentum 5 Control")
                 icon.name: "window"
                 flat: true
                 onClicked: {
@@ -580,7 +580,7 @@ Kirigami.ApplicationWindow {
         collapsible: true
         collapsed: !root.wideScreen
         showHeaderWhenCollapsed: true
-        title: headset.tr("OpenHeadset Control")
+        title: headset.tr("Momentum 5 Control")
         // Logo installé par scripts/installer-linux.sh (thème d'icônes).
         titleIcon: "org.openheadset.control"
         // Bouton « Close Sidebar » non traduit : le tiroir se replie déjà
@@ -1519,7 +1519,7 @@ Kirigami.ApplicationWindow {
                     QQC2.Switch {
                         id: autostartSwitch
                         Kirigami.FormData.label: headset.tr("Ouverture de session :")
-                        text: headset.tr("Lancer OpenHeadset Control (icône seule)")
+                        text: headset.tr("Lancer Momentum 5 Control (icône seule)")
                         checked: headset.autostart
                         onToggled: {
                             headset.setAutostartEnabled(checked)
@@ -1625,7 +1625,7 @@ Kirigami.ApplicationWindow {
                         Layout.fillWidth: true
                         wrapMode: Text.WordWrap
                         opacity: 0.7
-                        text: headset.tr("Rubrique « OpenHeadset Control » : mode de bruit suivant (Ctrl+Alt+N), profil personnalisé (Ctrl+Alt+P), fenêtre (Ctrl+Alt+M), et une action par scène, sans raccourci au départ.")
+                        text: headset.tr("Rubrique « Momentum 5 Control » : mode de bruit suivant (Ctrl+Alt+N), profil personnalisé (Ctrl+Alt+P), fenêtre (Ctrl+Alt+M), et une action par scène, sans raccourci au départ.")
                     }
                 }
                 Kirigami.PlaceholderMessage {
@@ -2508,7 +2508,7 @@ Kirigami.ApplicationWindow {
                 QQC2.Label {
                     Kirigami.FormData.label: headset.tr("Application :")
                     objectName: "apropos-version"
-                    text: headset.tr("OpenHeadset Control (client Kirigami)") + " " + headset.appVersion()
+                    text: headset.tr("Momentum 5 Control (client Kirigami)") + " " + headset.appVersion()
                 }
                 QQC2.Label {
                     Kirigami.FormData.label: headset.tr("Casque :")

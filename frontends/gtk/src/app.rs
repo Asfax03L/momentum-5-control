@@ -734,7 +734,7 @@ fn layout(app: &adw::Application) -> Widgets {
 
     let window = adw::ApplicationWindow::builder()
         .application(app)
-        .title(tr("OpenHeadset Control"))
+        .title(tr("Momentum 5 Control"))
         .icon_name("org.openheadset.control")
         .default_width(560)
         .default_height(720)
@@ -842,7 +842,7 @@ fn refresh(widgets: &Widgets, state: &State, updating: &Cell<bool>) {
     let problem = state
         .service_error
         .as_ref()
-        .map(|e| trf("Service OpenHeadset Control injoignable : {}", &[&e]))
+        .map(|e| trf("Service Momentum 5 Control injoignable : {}", &[&e]))
         .or_else(|| s.problem.clone());
     let v = viewmodel::main_view(
         name.as_deref(),

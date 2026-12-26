@@ -104,7 +104,7 @@ const ACTIONS: &[(&str, &str, &[&str])] = &[
 const SCENE_WORDS: &[&str] = &["scene", "scenes"];
 /// Mots de l'information batterie (français et anglais).
 const BATTERY_WORDS: &[&str] = &["batterie", "casque", "battery", "headset", "headphones"];
-const SUBTEXT: &str = "Casque MOMENTUM 5 (OpenHeadset Control)";
+const SUBTEXT: &str = "Casque MOMENTUM 5 (Momentum 5 Control)";
 
 /// Minuscules sans accents ni espaces superflus, pour comparer les saisies.
 pub fn normalize(text: &str) -> String {

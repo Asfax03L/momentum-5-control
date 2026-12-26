@@ -1,4 +1,4 @@
-﻿; Installateur Windows d'OpenHeadset Control (Inno Setup 6), par
+﻿; Installateur Windows de Momentum 5 Control (Inno Setup 6), par
 ; utilisateur, sans droits administrateur. Même dossier, même raccourci et
 ; même entrée de démarrage que scripts/installer.ps1 : une installation par
 ; le script est mise à jour par cet installateur, et inversement.
@@ -24,9 +24,9 @@
 
 [Setup]
 AppId={{67997F7F-2010-488F-9966-CE13D6A42173}
-AppName=OpenHeadset Control
+AppName=Momentum 5 Control
 AppVersion={#Version}
-AppVerName=OpenHeadset Control {#Version}
+AppVerName=Momentum 5 Control {#Version}
 AppPublisher=Asfax03L
 AppPublisherURL=https://github.com/Asfax03L/momentum-5-control
 AppSupportURL=https://github.com/Asfax03L/momentum-5-control/issues
@@ -42,7 +42,7 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0.17763
 OutputBaseFilename=openheadset-control-v{#Version}-windows-x86_64-installateur
-UninstallDisplayName=OpenHeadset Control
+UninstallDisplayName=Momentum 5 Control
 UninstallDisplayIcon={app}\momentum-winui.exe
 LicenseFile={#Racine}\LICENSE-MIT
 Compression=lzma2
@@ -60,20 +60,20 @@ Name: "en"; MessagesFile: "compiler:Default.isl"
 [CustomMessages]
 fr.AppComments=Réglages du casque Sennheiser MOMENTUM 5 (non officiel, sans lien avec Sennheiser ni Sonova)
 en.AppComments=Sennheiser MOMENTUM 5 headphone settings (unofficial, not affiliated with Sennheiser or Sonova)
-fr.TaskAutostart=Lancer OpenHeadset Control au démarrage de Windows
-en.TaskAutostart=Start OpenHeadset Control with Windows
-fr.ShortcutComment=OpenHeadset Control : réglages du MOMENTUM 5 (non officiel)
-en.ShortcutComment=OpenHeadset Control: MOMENTUM 5 settings (unofficial)
-fr.RunApp=Lancer OpenHeadset Control
-en.RunApp=Start OpenHeadset Control
+fr.TaskAutostart=Lancer Momentum 5 Control au démarrage de Windows
+en.TaskAutostart=Start Momentum 5 Control with Windows
+fr.ShortcutComment=Momentum 5 Control : réglages du MOMENTUM 5 (non officiel)
+en.ShortcutComment=Momentum 5 Control: MOMENTUM 5 settings (unofficial)
+fr.RunApp=Lancer Momentum 5 Control
+en.RunApp=Start Momentum 5 Control
 fr.RuntimeAbsent=Windows App Runtime 2 x64, version 2.4.0.0 ou plus récente, est nécessaire. Ouvrir la page officielle de Microsoft ? Choisissez l'installateur x64 du canal stable et vérifiez sa signature Microsoft, puis relancez cet installateur.
 en.RuntimeAbsent=Windows App Runtime 2 x64, version 2.4.0.0 or newer, is required. Open the official Microsoft download page? Choose the stable x64 installer and verify its Microsoft signature, then run this setup again.
 fr.PageRuntimeIndisponible=La page n'a pas pu s'ouvrir. Adresse : https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads
 en.PageRuntimeIndisponible=The page could not be opened. Address: https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads
-fr.VisualCppAbsent=Le redistribuable Microsoft Visual C++ v14 x64 est nécessaire. Installez le package x64 signé par Microsoft, puis relancez OpenHeadset Control. Page officielle : %1
-en.VisualCppAbsent=The Microsoft Visual C++ v14 x64 Redistributable is required. Install the Microsoft-signed x64 package, then run OpenHeadset Control setup again. Official page: %1
-fr.ProcessusActif=Impossible d'arrêter OpenHeadset Control dans son dossier d'installation. Quittez-le depuis l'icône de la zone de notification, puis réessayez.
-en.ProcessusActif=Could not stop OpenHeadset Control in its installation folder. Quit it from the notification area, then try again.
+fr.VisualCppAbsent=Le redistribuable Microsoft Visual C++ v14 x64 est nécessaire. Installez le package x64 signé par Microsoft, puis relancez Momentum 5 Control. Page officielle : %1
+en.VisualCppAbsent=The Microsoft Visual C++ v14 x64 Redistributable is required. Install the Microsoft-signed x64 package, then run Momentum 5 Control setup again. Official page: %1
+fr.ProcessusActif=Impossible d'arrêter Momentum 5 Control dans son dossier d'installation. Quittez-le depuis l'icône de la zone de notification, puis réessayez.
+en.ProcessusActif=Could not stop Momentum 5 Control in its installation folder. Quit it from the notification area, then try again.
 
 [Tasks]
 Name: "demarrage"; Description: "{cm:TaskAutostart}"
@@ -88,10 +88,16 @@ Source: "{#Racine}\LICENSE-APACHE"; DestDir: "{app}"; Flags: ignoreversion
 [Icons]
 ; Même nom que installer.ps1 : relancer l'exécutable montre la fenêtre de
 ; l'instance en cours.
-Name: "{userprograms}\OpenHeadset Control"; Filename: "{app}\momentum-winui.exe"; WorkingDir: "{app}"; Comment: "{cm:ShortcutComment}"
+Name: "{userprograms}\Momentum 5 Control"; Filename: "{app}\momentum-winui.exe"; WorkingDir: "{app}"; Comment: "{cm:ShortcutComment}"
+
+[InstallDelete]
+; Raccourci des versions 1.9.1 et antérieures, sous l'ancien nom du projet.
+Type: files; Name: "{userprograms}\OpenHeadset Control.lnk"
 
 [Registry]
 ; Même entrée que l'interface et installer.ps1 (réglable dans l'interface).
+; Le nom de la valeur est une clé interne : le changer créerait un second
+; démarrage chez ceux qui mettent à jour.
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "OpenHeadset Control"; ValueData: """{app}\momentum-winui.exe"" --cache"; Tasks: demarrage; Flags: uninsdeletevalue
 ; L'entrée reste à la désinstallation si l'utilisateur l'a créée depuis
 ; l'interface sans la tâche : elle est retirée ici dans tous les cas.

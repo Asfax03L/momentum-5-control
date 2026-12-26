@@ -47,7 +47,7 @@ pub fn steps(platform: Platform) -> Vec<Step> {
         step(
             tr("Bienvenue"),
             tr(
-                "OpenHeadset Control règle le Sennheiser MOMENTUM 5 depuis ce PC : réduction de bruit, égaliseur, scènes, batterie. Projet non officiel, sans lien avec Sennheiser ni Sonova. Seuls les réglages documentés sont modifiés ; le reste est en lecture seule.",
+                "Momentum 5 Control règle le Sennheiser MOMENTUM 5 depuis ce PC : réduction de bruit, égaliseur, scènes, batterie. Projet non officiel, sans lien avec Sennheiser ni Sonova. Seuls les réglages documentés sont modifiés ; le reste est en lecture seule.",
             ),
         ),
         Step {
@@ -69,7 +69,7 @@ pub fn steps(platform: Platform) -> Vec<Step> {
             ..step(
                 tr("Appairage"),
                 tr(
-                    "Appairez le casque avec ce PC dans les paramètres Bluetooth du système (mode appairage : voir la notice du casque). OpenHeadset Control n'appaire rien lui-même : il trouve ensuite le casque tout seul.",
+                    "Appairez le casque avec ce PC dans les paramètres Bluetooth du système (mode appairage : voir la notice du casque). Momentum 5 Control n'appaire rien lui-même : il trouve ensuite le casque tout seul.",
                 ),
             )
         },
@@ -82,7 +82,7 @@ pub fn steps(platform: Platform) -> Vec<Step> {
     }
     list.push(step(
         tr("Multipoint"),
-        tr("Avec le Multipoint, le casque reste connecté à deux appareils à la fois, par exemple deux PC ou un PC et un téléphone. OpenHeadset Control peut tourner sur chaque PC. Couper le Multipoint déconnecte l'autre appareil."),
+        tr("Avec le Multipoint, le casque reste connecté à deux appareils à la fois, par exemple deux PC ou un PC et un téléphone. Momentum 5 Control peut tourner sur chaque PC. Couper le Multipoint déconnecte l'autre appareil."),
     ));
     list.push(step(
         tr("C'est prêt"),

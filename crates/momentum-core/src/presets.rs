@@ -464,7 +464,7 @@ pub fn format_graphic_eq(gains: &[i8]) -> Result<String, String> {
         .map(|(hz, &g)| format!("{hz} {:.1}", f32::from(g) / 10.0))
         .collect();
     Ok(format!(
-        "# Courbe du MOMENTUM 5 exportée par OpenHeadset Control (format GraphicEQ d'Equalizer APO).\n\
+        "# Courbe du MOMENTUM 5 exportée par Momentum 5 Control (format GraphicEQ d'Equalizer APO).\n\
          # Correspondance approchée : filtres du casque non documentés ; amplification des basses non reproduite.\n\
          GraphicEQ: {}\n",
         points.join("; ")
