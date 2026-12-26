@@ -43,7 +43,7 @@ kpackagetool6 --type Plasma/Applet --install plasma/org.openheadset.control.plas
 
 ## Tray icon
 
-- **Left click** opens the quick panel next to the Windows clock or at the KWin position on KDE. It shows battery and chosen noise, slider, profile and scene controls and, since 1.9.0, buttons for the PC media players. Configure it in Settings on Windows or Scenes on KDE.
+- **Left click** opens the quick panel next to the Windows clock or at the KWin position on KDE. It shows battery and chosen noise, slider, profile and scene controls and, since 1.9.0, buttons for the PC media players. Configure it in Settings on Windows or Scenes on KDE. On Windows, Escape closes it.
 - **Right click** opens five steps of ANC ↔ transparency, noise mode, wind reduction, spatial audio, Speech Clarity, personalized profile, Equalizer, headset settings, scenes, PC media players and sleep timer (1.9.0), autostart and Quit.
 - **Tooltip and color** show headset name, battery and current mode. Blue means ANC, teal adaptive, orange transparency, light grey off, and grey disconnected.
 - **Global shortcuts** use the Settings editor or `raccourcis.txt`. For example `scene:Nom = Ctrl+Alt+1`. Defaults are Ctrl+Alt+N for next noise mode, Ctrl+Alt+P for personalized profile or EQ, Ctrl+Alt+M to open the window. KDE uses KGlobalAccel and System Settings can change them.

@@ -107,11 +107,11 @@ jobs:
           done
       # Consignes de mise à jour des notes, depuis la dernière stable publiée :
       # le nouveau service répond et les données de l'utilisateur restent.
-      - name: Mise à jour depuis la 1.8.0
+      - name: Mise à jour depuis la 1.9.0
         timeout-minutes: 5
         env:
           BUNDLE: ${{ inputs.bundle || 'openheadset-control.flatpak' }}
-          PRECEDENTE: v1.8.0
+          PRECEDENTE: v1.9.0
         run: |
           fichier="openheadset-control-$PRECEDENTE-x86_64.flatpak"
           mkdir -p precedente
