@@ -3406,3 +3406,6 @@ My current location
 
 La position est lue par Windows une fois par minute, tant qu'une scène en a besoin. Elle reste sur ce PC, dans scenes.txt.
 Windows reads the location once a minute while a scene needs it. It stays on this PC, in scenes.txt.
+
+aucun son en cours
+no sound playing

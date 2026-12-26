@@ -26,7 +26,7 @@ use momentum_core::transport::bluez_rfcomm::{
 use momentum_core::transport::choice::{Candidate, Choice, choose, fingerprint};
 #[cfg(windows)]
 use momentum_core::transport::windows_rfcomm::{
-    RfcommTransport as PlatformTransport, list_gaia_services,
+    RfcommTransport as PlatformTransport, list_gaia_services, reach_gaia_services,
 };
 use tracing::{debug, info, warn};
 #[cfg(windows)]
@@ -38,6 +38,10 @@ const REPLY_TIMEOUT: Duration = Duration::from_secs(3);
 const POLL_INTERVAL: Duration = Duration::from_millis(200);
 /// Pause entre deux tentatives de connexion.
 const RETRY_DELAY: Duration = Duration::from_secs(5);
+/// Écoute en USB seulement : pause entre deux ouvertures de la liaison, pour
+/// ne pas appeler sans cesse un casque éteint.
+#[cfg(windows)]
+const REACH_DELAY: Duration = Duration::from_secs(30);
 /// Relecture complète périodique (sert aussi à détecter un lien mort).
 const FULL_REFRESH: Duration = Duration::from_secs(60);
 /// Délai avant de relire les connexions après un changement (Multipoint,
@@ -343,9 +347,31 @@ fn pick(candidates: &[Candidate]) -> Result<usize, String> {
 /// fois validé) et canal GAIA ouvert.
 type Found = (String, String, Headset<PlatformTransport>);
 
+/// Faut-il ouvrir soi-même la liaison ? Seulement si l'utilisateur a choisi
+/// l'écoute en USB, et pas trop souvent.
+#[cfg(windows)]
+fn may_reach() -> bool {
+    static LAST: std::sync::Mutex<Option<Instant>> = std::sync::Mutex::new(None);
+    let Ok(mut last) = LAST.lock() else {
+        return false;
+    };
+    if last.is_some_and(|at| at.elapsed() < REACH_DELAY)
+        || !matches!(crate::bluetooth_audio::is_used(), Ok(Some(false)))
+    {
+        return false;
+    }
+    *last = Some(Instant::now());
+    true
+}
+
 #[cfg(windows)]
 fn connect() -> Result<Found, String> {
-    let mut found = list_gaia_services().map_err(|e| e.to_string())?;
+    let found = if may_reach() {
+        reach_gaia_services()
+    } else {
+        list_gaia_services()
+    };
+    let mut found = found.map_err(|e| e.to_string())?;
     let candidates: Vec<Candidate> = found
         .iter()
         .map(|s| Candidate {
