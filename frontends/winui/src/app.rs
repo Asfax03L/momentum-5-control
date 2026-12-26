@@ -18,6 +18,7 @@ use momentum_core::alerts::NotificationPrefs;
 use momentum_core::assistant::{self, Platform, StepAction};
 use momentum_core::audio_check::WindowsAudio;
 use momentum_core::battery_log::{self, BatteryLog};
+use momentum_core::btd700;
 use momentum_core::device::{
     AUTO_OFF_CHOICES, NoiseModeRequest, PromptMode, SIDETONE_LEVELS, check_name,
     prompt_volume_from_percent,
@@ -413,6 +414,8 @@ enum Msg {
     /// relu dans Windows (`None` : casque inconnu de Windows).
     UsbOnly(bool),
     BluetoothAudioRead(Result<Option<bool>, String>),
+    /// État de la clé BTD 700 (`Ok(None)` : pas branchée).
+    KeyRead(Result<Option<btd700::Status>, String>),
 }
 
 // Le contenu de `Incoming` ne passe qu'une fois d'un thread à l'autre.
@@ -540,6 +543,7 @@ struct Root {
     bluetooth_audio: Option<bool>,
     bluetooth_audio_busy: bool,
     bluetooth_audio_problem: Option<String>,
+    key: Result<Option<btd700::Status>, String>,
     notifications: NotificationPrefs,
 }
 
@@ -797,16 +801,19 @@ impl Root {
     }
 
     /// Change de page et relit ce qu'elle affiche depuis les fichiers.
-    /// Usage de l'audio Bluetooth par Windows, lu à l'ouverture de la page
-    /// « Connexion et audio ». Simulé en démonstration.
+    /// Usage de l'audio Bluetooth par Windows et clé BTD 700, lus à
+    /// l'ouverture de la page « Connexion et audio ». Simulés en
+    /// démonstration.
     fn read_bluetooth_audio(&mut self, context: &ComponentContext<Self>) {
         if self.page != Page::Audio || self.bluetooth_audio_busy {
             return;
         }
         if demo::requested() {
             self.bluetooth_audio.get_or_insert(true);
+            self.key = Ok(Some(btd700::Status::demo()));
         } else {
             context.spawn_background(|_| Msg::BluetoothAudioRead(bluetooth_audio::is_used()));
+            context.spawn_background(|_| Msg::KeyRead(momentum_service::btd700::read()));
         }
     }
 
@@ -1510,6 +1517,7 @@ impl Component for Root {
             bluetooth_audio: None,
             bluetooth_audio_busy: false,
             bluetooth_audio_problem: None,
+            key: Ok(None),
             notifications: NotificationPrefs::load(),
         };
         let mut root = root;
@@ -1787,7 +1795,10 @@ impl Component for Root {
                 self.reload_battery();
             }
             Msg::BatterySpan(None) => {}
-            Msg::ReadWindowsAudio => self.read_windows_audio(),
+            Msg::ReadWindowsAudio => {
+                self.read_windows_audio();
+                self.read_bluetooth_audio(context);
+            }
             Msg::Theme(Some(i)) => {
                 let dark = i == 1;
                 if self.dark != Some(dark) {
@@ -1930,6 +1941,7 @@ impl Component for Root {
                     });
                 }
             }
+            Msg::KeyRead(result) => self.key = result,
             Msg::UsbOnly(only) => {
                 if demo::requested() {
                     self.bluetooth_audio = Some(!only);
@@ -4532,6 +4544,34 @@ impl Root {
         )).into()
     }
 
+    /// Clé USB BTD 700, seulement si elle est branchée (ou illisible).
+    fn key_card(&self) -> View {
+        let lines: Vec<String> = match &self.key {
+            Ok(None) => return StackPanel::new().into(),
+            Ok(Some(status)) => status
+                .lines()
+                .into_iter()
+                .map(|(label, value)| trf("{} : {}", &[&label, &value]))
+                .collect(),
+            Err(reason) => vec![trf("Lecture impossible : {}.", &[reason])],
+        };
+        let lines = lines.into_iter().enumerate().map(|(i, line)| {
+            KeyedView::new(
+                format!("cle-{i}"),
+                TextBlock::new()
+                    .text(line)
+                    .text_wrapping(TextWrapping::Wrap),
+            )
+        });
+        card(
+            tr("Clé BTD 700"),
+            StackPanel::new().spacing(8.0).children((
+                StackPanel::new().spacing(6.0).keyed_children(lines),
+                small(tr("Lecture seule : le mode, le codec et le micrologiciel de la clé se changent dans l'application de Sennheiser.")),
+            )),
+        )
+    }
+
     /// « Écouter seulement en USB », si Windows connaît le casque.
     fn usb_only(&self, context: &mut ViewContext<Self>) -> View {
         let Some(used) = self.bluetooth_audio else {
@@ -4625,6 +4665,7 @@ impl Root {
                     )),
                 ),
                 card(tr("Flux Bluetooth"), rows("flux", v.stream)),
+                self.key_card(),
             ))
             .into()
     }

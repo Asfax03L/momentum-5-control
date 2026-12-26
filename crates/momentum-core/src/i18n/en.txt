@@ -3325,3 +3325,60 @@ battery
 
 ConnectProfile GAIA
 GAIA ConnectProfile
+
+valeur inconnue
+unknown value
+
+au repos
+idle
+
+casque déconnecté
+headphones disconnected
+
+casque connecté
+headphones connected
+
+lecture en cours
+playing
+
+appel en cours
+on a call
+
+État
+Status
+
+qualité
+quality
+
+faible latence
+low latency
+
+diffusion (Auracast)
+broadcast (Auracast)
+
+Bluetooth classique
+Bluetooth Classic
+
+Bluetooth LE Audio
+Bluetooth LE Audio
+
+deux appareils
+two devices
+
+Format
+Format
+
+Micrologiciel de la clé
+Key firmware
+
+la clé ne répond pas
+the key does not answer
+
+Lecture impossible : {}.
+Could not read: {}.
+
+Clé BTD 700
+BTD 700 key
+
+Lecture seule : le mode, le codec et le micrologiciel de la clé se changent dans l'application de Sennheiser.
+Read only: change the key's mode, codec and firmware in Sennheiser's app.

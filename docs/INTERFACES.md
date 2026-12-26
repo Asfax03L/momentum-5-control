@@ -86,7 +86,9 @@ fictives).
   casque piloté). Le codec du casque en Multipoint reste une source distincte.
   Sous Windows, « Écouter seulement en USB » retire le casque des appareils
   audio Bluetooth de Windows (musique, appels, touches de lecture), pour que
-  le câble soit la seule sortie ; les réglages restent en Bluetooth.
+  le câble soit la seule sortie ; les réglages restent en Bluetooth. Si une
+  clé USB BTD 700 est branchée, son état est affiché (liaison, codec, format,
+  mode, micrologiciel), en lecture seule.
 - **À propos** : modèle, micrologiciel, révision matérielle, et
   **diagnostic expurgé** à copier dans un rapport de bogue (ni nom, ni
   adresse Bluetooth, ni numéro de série, ni chemin personnel, ni profil

@@ -12,6 +12,7 @@ pub mod assistant;
 pub mod audio_check;
 pub mod battery_log;
 pub mod bluetooth_codec;
+pub mod btd700;
 pub mod client;
 pub mod device;
 pub mod diagnostic;
