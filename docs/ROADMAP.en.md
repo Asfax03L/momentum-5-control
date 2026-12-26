@@ -2,9 +2,9 @@
 
 [Français](ROADMAP.md)
 
-Latest stable: [v1.9.0](https://github.com/Asfax03L/momentum-5-control/releases/tag/v1.9.0), 24 December 2026. It brings pause in transparency, PC-side features and reliability fixes. The former 1.8 and 1.9 milestones described below shipped together in [v1.8.0](https://github.com/Asfax03L/momentum-5-control/releases/tag/v1.8.0). See the [changelog](../CHANGELOG.md).
+Latest stable: [v1.9.0](https://github.com/Asfax03L/momentum-5-control/releases/tag/v1.9.0), 26 December 2026. It brings pause in transparency, PC-side features and reliability fixes. The former 1.8 and 1.9 milestones described below shipped together in [v1.8.0](https://github.com/Asfax03L/momentum-5-control/releases/tag/v1.8.0). See the [changelog](../CHANGELOG.md).
 
-**Checks still open on 24 December 2026.** Reconnect from Windows Bluetooth Settings, physical reconnect on Bazzite, a GNOME desktop session, Narrator and Orca listening tests, and Decky in game mode ([1.8.0 candidate report](ESSAI-SAMSUNG-1.8.0.en.md)). For 1.9.0, also the headset on KDE and GNOME, MPRIS players, and a scene triggered by a network change.
+**Checks still open on 26 December 2026.** Reconnect from Windows Bluetooth Settings, physical reconnect on Bazzite, a GNOME desktop session, Narrator and Orca listening tests, and Decky in game mode ([1.8.0 candidate report](ESSAI-SAMSUNG-1.8.0.en.md)). For 1.9.0, also the headset on KDE and GNOME, MPRIS players, and a scene triggered by a network change.
 
 ## Qualification rules
 
@@ -69,7 +69,7 @@ The software changes shipped in 1.8.0. See the [work log](CHANTIER.md) and [feat
 
 | Version | Date | Highlights |
 |---|---|---|
-| 1.9.0 | 24 December 2026 | Pause in transparency; PC media players, sleep timer, AutoEq import, program and network scenes, usage; noise settings confirmed three times faster; Windows, KDE and GNOME reliability. |
+| 1.9.0 | 26 December 2026 | Pause in transparency; PC media players, sleep timer, AutoEq import, program and network scenes, usage; noise settings confirmed three times faster; Windows, KDE and GNOME reliability. |
 | 1.8.0 | 29 November 2026 | Windows prerequisites, Flatpak activation, GNOME parity and service robustness. |
 | 1.7.0 | 4 November 2026 | GNOME quick panel, global shortcuts and packages, Windows system battery, 100% notice. |
 | 1.6.0 | 4 November 2026 | GNOME client, Linux codec selection, system battery. |

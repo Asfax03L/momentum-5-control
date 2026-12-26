@@ -12,41 +12,47 @@ refuse de publier sans elles) :
 - « À faire après la mise à jour » : les actions concrètes par système,
   ou « Rien de particulier » avec la raison.
 
-## v1.9.0 — 24/12/2026
+## v1.9.0 — 26/12/2026
 
 ### En bref
 
 - **Nouveau réglage du casque, la pause en transparence** : la lecture se met en pause quand la transparence s'active, comme avec l'interrupteur « Pause automatique » de Smart Control Plus. Disponible sous Windows, KDE et GNOME, et avec `ctl pause-transparence on|off`. C'est la seule nouvelle commande envoyée au casque.
-- **Lecteurs du PC** : le panneau rapide a trois nouveaux boutons, piste précédente, lecture ou pause, piste suivante. Une **minuterie de sommeil** (de 15 minutes à 2 heures) met la lecture en pause à la fin du délai : menu de l'icône sous Windows et KDE, `ctl minuterie 30` sur tous les systèmes.
+- **Lecteurs du PC** : le panneau rapide a trois nouveaux boutons, piste précédente, lecture ou pause, piste suivante. Une **minuterie de sommeil** (de 15 minutes à 2 heures) met la lecture en pause à la fin du délai.
 - **Import AutoEq ou Equalizer APO** : un profil de correction téléchargé est ramené aux huit bandes du casque.
 - **Scènes automatiques** : une scène peut aussi se lancer quand un programme démarre ou quand le PC rejoint un réseau.
 - **Utilisation du casque** (page Batterie) : heures de connexion à ce PC et part de chaque mode de bruit, calculées avec les données déjà gardées sur le PC.
-- **Plus rapide** : le curseur ANC, le mode de bruit et l'anti-vent se confirment environ trois fois plus vite (0,25 s au lieu de 0,8 s). Sous Windows, les réglages du casque sont utilisables 1,7 s après l'ouverture de l'application, au lieu de 3,2 s.
-- **Plus fiable** : une scène n'est annoncée « appliquée » qu'après relecture du casque. Sous Windows, le panneau rapide ne surcharge plus le service quand on l'ouvre souvent. Sous KDE et GNOME, un arrêt du service se voit tout de suite.
-- **Interface en anglais** : les messages et les refus ne restent plus en français, et le bouton « Connect » d'un appareil appairé fonctionne sous KDE et GNOME.
+- **Plus rapide** : le curseur ANC, le mode de bruit et l'anti-vent se confirment environ trois fois plus vite (0,25 s au lieu de 0,8 s pour le curseur, mesuré sous Windows). Sous Windows, quand l'application doit lancer le service, les réglages sont utilisables en 1,7 s au lieu de 3,2 s.
+- **Plus fiable** : une scène n'est annoncée « appliquée » qu'après relecture du casque. Une scène créée avec « Enregistrer l'état actuel comme scène » en mode Égaliseur s'applique maintenant : la 1.8.0 la refusait. Sous Windows, le panneau rapide ne surcharge plus le service quand on l'ouvre souvent. Sous KDE et GNOME, un arrêt du service se voit tout de suite.
+- **Interface en anglais** (Windows, KDE, GNOME) : les messages et les refus ne restent plus en français, et le bouton « Connect » d'un appareil appairé fonctionne sous KDE et GNOME.
 - **GNOME** : une confirmation est demandée avant de couper le Multipoint ou de déconnecter un appareil, et chaque curseur a un nom pour les lecteurs d'écran.
+- **Dépendances et outils mis à jour** : bibliothèques Rust, compilateur, outils de construction et extension Decky. Les contrôles RustSec et npm ne signalent plus aucune faille connue.
 
 ### À faire après la mise à jour
 
 Les réglages, scènes, préréglages et historiques sont conservés. Le service et l'interface doivent être de la même version : les relancer tous les deux.
 
-1. **Windows** : ouvrir l'installateur 1.9.0, ou décompresser l'archive et lancer `installer.ps1`, selon la méthode déjà utilisée. La version en place est arrêtée puis remplacée. Si l'interface de la 1.8.0 s'ouvrait, aucun composant Microsoft n'est à ajouter. Sinon, l'installation s'arrête sans rien changer et indique ce qui manque : Windows App Runtime 2 x64 (2.4.0.0 ou plus récent) ou le redistribuable Visual C++ v14 x64.
-2. **Flatpak (Bazzite, SteamOS…)** : quitter l'application, installer le nouveau fichier, relancer. Deux autorisations s'ajoutent : les lecteurs multimédias (`org.mpris.MediaPlayer2.*`), pour les boutons de lecture et la minuterie, et NetworkManager, pour lire le nom du réseau dans les scènes.
-3. **`.deb`, `.rpm` et archive Linux** : installer par la méthode déjà utilisée, relancer le service avec `systemctl --user daemon-reload` puis `systemctl --user try-restart momentum-daemon.service`, et enfin rouvrir l'interface.
+1. **Windows** : ouvrir l'installateur 1.9.0, ou décompresser l'archive et lancer `installer.ps1`, selon la méthode déjà utilisée. La version en place est arrêtée puis remplacée. Si l'interface de la 1.8.0 s'ouvrait, aucun composant Microsoft n'est à ajouter. S'il en manque un, l'installation s'arrête sans rien changer et l'indique : Windows App Runtime 2 x64 (2.4.0.0 ou plus récent) ou redistribuable Visual C++ v14 x64. Si vous aviez coupé le lancement au démarrage de Windows depuis l'application, la mise à jour le réactive : décocher la case dans l'installateur, ou le couper à nouveau dans Paramètres.
+2. **Flatpak (Bazzite, SteamOS…)** : quitter l'application (menu de l'icône > Quitter), arrêter le service avec `flatpak kill io.github.asfax03l.openheadset-control`, installer le nouveau fichier, puis rouvrir l'application. Sans cet arrêt, la nouvelle interface continue de parler à l'ancien service. Deux autorisations s'ajoutent : les lecteurs multimédias (`org.mpris.MediaPlayer2.*`), pour les boutons de lecture et la minuterie, et NetworkManager, pour connaître le nom du réseau (scènes liées à un réseau).
+3. **`.deb`, `.rpm` et archive Linux** : installer par la méthode déjà utilisée, puis relancer le service avec `systemctl --user daemon-reload` et `systemctl --user try-restart momentum-daemon.service` (le script de l'archive s'en charge). Quitter ensuite l'interface et la rouvrir : menu de l'icône > Quitter sous KDE, Ctrl+Q sous GNOME. Fermer la fenêtre ne suffit pas, l'ancienne version reste en mémoire. Si le widget Plasma est affiché, rouvrir la session.
 4. **Widget Plasma installé à part** (avec le Flatpak, par exemple) : le mettre à jour avec le fichier `.plasmoid`, puis rouvrir la session. Sans cela, son bouton « Ouvrir » cherche encore l'ancien nom du Flatpak.
 5. **Extension Decky** : la réinstaller avec le nouveau ZIP. L'extension 1.8.0 reste compatible en attendant.
-6. **Scripts qui appellent `ctl`** :
-   - sans `--json`, `ctl connexions` et `ctl nom` rendent maintenant le code `1` quand le casque est absent (avant : `0`, sans rien afficher) ;
-   - avec `--json`, la réponse à `mode`, `niveau`, `anti-vent`, `nom` et `volume-invites` ne contient que les valeurs qui viennent d'être relues, les autres valent `null`. Pour la batterie ou un autre réglage, appeler `ctl --json etat` ;
-   - `--device` refuse un nom vide ou commun à plusieurs casques.
-7. **Retour éventuel à la 1.8.0** : elle ignore les scènes liées à un programme ou à un réseau.
+6. **Scènes enregistrées avec la 1.8.0 par « Enregistrer l'état actuel comme scène » en mode Égaliseur** : elles restent refusées tant que leur courbe n'est pas associée au casque. Cliquer une fois sur « Associer les anciens préréglages à cet égaliseur », page Égaliseur (sous GNOME : page Mon son, « Associer »).
+7. **Scripts qui appellent `ctl`** :
+   - sans `--json`, `ctl connexions` et `ctl nom` rendent maintenant le code `1` et la raison quand le casque est absent (avant : `0`, avec une liste vide ou « nom non lu ») ;
+   - avec `--json`, la réponse à `mode`, `niveau`, `anti-vent`, `nom` et `volume-invites` ne contient que les valeurs qui viennent d'être relues, les autres valent `null`. Pour la batterie, appeler `ctl --json etat` ;
+   - `ctl scene` rend `2` si la relecture ne montre pas les réglages demandés, et `3` si elle n'a pas pu se faire (avant : `0` dès que le casque les avait acceptés) ;
+   - `--device` est maintenant vérifié aussi quand le service tourne (avant : ignoré). Un nom vide, commun à plusieurs casques ou différent de celui du casque connecté est refusé. `reconnecter` et `codec` n'acceptent pas cette option.
+8. **Retour éventuel à la 1.8.0** : avant, remettre « Automatique » sur « jamais » pour les scènes liées à un programme ou à un réseau. Sinon, la 1.8.0 ne les montre plus et refuse d'enregistrer une scène ou de sauvegarder les réglages. Rien n'est effacé.
+
+Pour vérifier que le nouveau service tourne, casque connecté : `ctl etat` affiche « Pause en transparence : activée » ou « désactivée ». « non lu » veut dire que l'ancien service est encore en mémoire.
 
 Facultatif, où trouver les nouveautés :
 
 - **Pause en transparence** : page Paramètres.
-- **Boutons de lecture** : affichés d'office dans le panneau rapide. Pour les masquer, « Lecteurs du PC (lecture, pistes) », page Paramètres sous Windows, page Scènes sous KDE et GNOME. Quand plusieurs lecteurs sont ouverts, les boutons commandent celui que Windows met en avant, ou celui qui joue sous Linux ; la minuterie les met tous en pause.
+- **Boutons de lecture** : affichés d'office dans le panneau rapide. Pour les masquer, désactiver « Lecteurs du PC (lecture, pistes) », page Paramètres sous Windows, page Scènes sous KDE et GNOME. Quand plusieurs lecteurs sont ouverts, les boutons commandent celui que Windows met en avant, ou celui qui joue sous Linux ; la minuterie les met tous en pause.
+- **Minuterie de sommeil** : clic droit sur l'icône, « Lecteurs du PC », « Minuterie de sommeil » (Windows et KDE). Elle s'annule si l'on quitte l'application. Sous GNOME : `ctl minuterie 30`, dans un terminal laissé ouvert.
 - **Import AutoEq** : page Égaliseur, « Importer une courbe… » (sous GNOME : page Mon son, « Courbe (fichier) »). Prendre le profil du MOMENTUM 5, pas celui d'un autre casque.
-- **Scènes automatiques** : éditeur de scènes, liste « Automatique ». Le casque doit déjà être connecté. Un programme déjà ouvert ou un réseau déjà rejoint au démarrage du service ne déclenche rien.
+- **Scènes automatiques** : éditeur de scènes, liste « Automatique ». Le casque doit déjà être connecté. Écrire le nom du réseau exactement comme le système l'affiche, majuscules comprises ; pour un programme, les majuscules et « .exe » ne comptent pas. Un programme déjà ouvert ou un réseau déjà rejoint au démarrage du service ne déclenche rien.
 
 ### Détails et qualification
 
@@ -54,63 +60,77 @@ Facultatif, où trouver les nouveautés :
 
 - `ctl essais` : 14 réglages sur 14 écrits, relus, puis remis à leur valeur d'origine et relus, dont la pause en transparence.
 - L'interface Windows a lancé son service, lu les réglages, puis basculé la pause en transparence dans les deux sens : l'écran et le casque ont donné la même valeur à chaque fois.
-- Une scène liée à un programme s'est appliquée 11 secondes après son lancement (le service regarde toutes les 20 secondes). Le nom du programme n'a été écrit ni dans le journal ni dans l'historique.
+- Une scène liée à un programme s'est appliquée 11 secondes après le lancement de ce programme (le service regarde toutes les 20 secondes). Le nom du programme n'a été écrit ni dans le journal ni dans l'historique.
 - `ctl media` et `ctl minuterie` ont commandé un vrai lecteur Windows : pause, reprise, puis pause au bout d'une minute. Le bouton du panneau rapide l'a aussi mis en pause.
-- Curseur ANC, de la demande à la confirmation, le 23/12/2026 sur le même code : médiane de 807 ms avant, 251 et 274 ms après (dix essais par série).
-- Réglages utilisables après l'ouverture de l'application : 3,3 et 3,1 s avec la 1.8.0, 1,8 et 1,6 s avec la 1.9.0 (deux essais par version, même PC).
+- Curseur ANC, de la demande à la confirmation, mesuré le 23/12/2026 avec le code repris dans la 1.9.0 : médiane de 807 ms avec l'ancienne relecture complète, 251 et 274 ms avec la nouvelle (dix essais par série).
+- Réglages utilisables après l'ouverture de l'application, service arrêté : 3,3 et 3,1 s avec la 1.8.0, 1,8 et 1,6 s avec la 1.9.0 (deux essais par version, même PC).
 
-**Vérifié automatiquement, sans casque** : tests sous Windows et Linux ; interfaces Windows, KDE et GNOME ouvertes en démonstration, en français et en anglais ; mise à jour depuis la 1.8.0 et la 0.13.0 par l'installateur Windows, le `.deb` (Debian 13, Ubuntu 26.04) et le `.rpm` (Fedora 43 et 44) ; installation sur Arch Linux.
+**Vérifié automatiquement, sans casque** : tests sous Windows et Linux ; interfaces Windows, KDE et GNOME ouvertes en démonstration, en français et en anglais ; mise à jour depuis la 1.8.0 par l'installateur Windows, le `.deb` (Debian 13, Ubuntu 26.04), le `.rpm` (Fedora 44 et 45), le Flatpak et l'archive Linux, données conservées ; installation sur Arch Linux.
 
-**Pas encore essayé** : la 1.9.0 avec le casque sous KDE, sous GNOME et en mode jeu avec Decky ; les lecteurs sous Linux ; une scène déclenchée par un changement de réseau ; l'écoute avec Narrateur ou Orca.
+**Pas encore essayé** : la 1.9.0 avec le casque sous KDE, sous GNOME et en mode jeu avec Decky ; les lecteurs multimédias et une scène liée à un programme sous Linux, dans une vraie session ; une scène déclenchée par un changement de réseau ; l'écoute avec Narrateur ou Orca.
 
 **Limites connues** :
 
 - Dans le Flatpak, une scène ne peut pas se lancer avec un programme : le bac à sable ne voit pas ceux du PC.
+- Le `.rpm` est construit pour Fedora 44 et suivantes : Fedora 43 n'est plus maintenue depuis le 2 décembre 2026.
+- Sur Ubuntu 24.04 et ses dérivées, le Flatpak peut ne pas joindre son service, à cause d'un composant ancien du système (`xdg-dbus-proxy` 0.1.5). C'était déjà le cas possible avec la 1.8.0, et ce n'est pas essayé ici.
 - Sous Linux, le nom du réseau vient de NetworkManager. Sans lui, une scène liée à un réseau ne se lance pas.
 - L'import AutoEq est une approximation : le profil est lu à la fréquence de chaque bande, le préampli est ignoré et une courbe trop haute est abaissée en entier.
+- Les heures d'utilisation d'avant la mise à jour peuvent être trop basses : la 1.8.0 notait moins de mesures.
 - Sous Windows, « Déconnecter » puis « Connecter » dans les paramètres Bluetooth avait échoué avec la 1.8.0 et n'a pas été réessayé. Éteindre puis rallumer le casque avait rétabli la liaison.
+- `ctl`, le diagnostic et les refus que montre l'extension Decky restent en français.
 
 **À savoir aussi** :
 
 - Une sauvegarde des réglages contient le texte des scènes, donc les noms de programmes et de réseaux saisis. Les vérifier avant de partager ce fichier.
-- Les commentaires et les lignes non reconnues de `prereglages.txt` sont conservés à l'enregistrement.
-- Quand le service ne répond pas, l'écran le dit et indique quoi faire. Un service arrêté volontairement n'est plus relancé par une fenêtre KDE ou GNOME déjà ouverte : rouvrir l'application ou relancer le service.
+- Pour les scènes liées à un programme, le service lit la liste des programmes ouverts, seulement si une scène le demande, et n'écrit aucun de ces noms ([détails](docs/SECURITE.md)).
+- Corrigé sous Windows : un second clic sur l'icône ferme le panneau rapide, une scène lancée depuis la liste de raccourcis de la barre des tâches attend que le casque soit lu, et un mode choisi juste après le curseur ANC n'est plus annulé.
+- Un autre appareil Bluetooth qui ne répond pas ne provoque plus d'avis « déconnecté » puis « reconnecté » en boucle.
+- Quand le service ne répond pas, l'écran le dit et indique quoi faire. Un service arrêté volontairement reste arrêté tant que l'application n'est pas quittée puis rouverte. Dans le Flatpak, la fenêtre ouverte le relance une fois.
+- Les commentaires de `prereglages.txt` sont conservés à l'enregistrement, à la fin du fichier ; une ligne non reconnue y est gardée en commentaire.
 - Le projet s'appelle maintenant **Momentum 5 Control**. Les menus, les fichiers publiés et les identifiants gardent « OpenHeadset Control » pour ne pas casser les installations existantes.
-- `serde_json` passe en 1.0.157, qui corrige trois avis de sécurité RustSec.
+- Le changement de compilateur (Rust 1.99.0 vers 1.100.1) écarte un défaut connu : sous Linux, une valeur oui ou non transmise à l'interface KDE pouvait être mal lue. Aucun cas n'a été observé ici.
+- Pas encore mis à jour, volontairement : les bibliothèques de l'interface Windows (`windows`, `windows-reactor`, `tray-icon`), car leur nouvelle version demande de réécrire une partie de l'interface, et les versions publiées depuis moins d'une semaine.
 
 ### English highlights
 
 - **New headphone setting, pause in transparency:** playback pauses when transparency turns on, like the “Automatic pause” switch in Smart Control Plus. Available on Windows, KDE and GNOME, and with `ctl pause-transparence on|off`. This is the only new command sent to the headphones.
-- **PC media players:** the quick panel has three new buttons, previous track, play or pause, next track. A **sleep timer** (15 minutes to 2 hours) pauses playback when the time is up: tray icon menu on Windows and KDE, `ctl minuterie 30` on every system.
+- **PC media players:** the quick panel has three new buttons, previous track, play or pause, next track. A **sleep timer** (15 minutes to 2 hours) pauses playback when the time is up.
 - **AutoEq and Equalizer APO import:** a downloaded correction profile is mapped to the eight bands of the headphones.
 - **Automatic scenes:** a scene can also run when a program starts or when the PC joins a network.
 - **Headphone usage** (Battery page): hours connected to this PC and share of each noise mode, computed from data already kept on the PC.
-- **Faster:** the ANC slider, noise mode and anti-wind are confirmed about three times faster (0.25 s instead of 0.8 s). On Windows, the headphone settings can be used 1.7 s after opening the app, instead of 3.2 s.
-- **More reliable:** a scene is reported as applied only after the headphones have been read back. On Windows, opening the quick panel often no longer overloads the service. On KDE and GNOME, a stopped service shows immediately.
-- **English interface:** messages and refusals no longer stay in French, and the “Connect” button of a paired device works on KDE and GNOME.
+- **Faster:** the ANC slider, noise mode and anti-wind are confirmed about three times faster (0.25 s instead of 0.8 s for the slider, measured on Windows). On Windows, when the app has to start the service, the settings can be used after 1.7 s instead of 3.2 s.
+- **More reliable:** a scene is reported as applied only after the headphones have been read back. A scene created with “Save the current state as a scene” in Equalizer mode now applies: 1.8.0 refused it. On Windows, opening the quick panel often no longer overloads the service. On KDE and GNOME, a stopped service shows immediately.
+- **English interface** (Windows, KDE, GNOME): messages and refusals no longer stay in French, and the “Connect” button of a paired device works on KDE and GNOME.
 - **GNOME:** a confirmation is required before turning Multipoint off or disconnecting a device, and each slider has a name for screen readers.
+- **Dependencies and tools updated:** Rust libraries, compiler, build tools and Decky plugin. The RustSec and npm checks no longer report any known vulnerability.
 
 ### After updating
 
 Settings, scenes, presets and history are kept. The service and the app must be the same version, so restart both.
 
-1. **Windows:** open the 1.9.0 installer, or extract the archive and run `installer.ps1`, whichever you already use. The installed version is stopped and replaced. If the 1.8.0 app opened, no Microsoft component is needed. Otherwise setup stops without changing anything and tells you what is missing: Windows App Runtime 2 x64 (2.4.0.0 or later) or the Visual C++ v14 x64 Redistributable.
-2. **Flatpak (Bazzite, SteamOS…):** quit the app, install the new file, reopen it. Two permissions are added: media players (`org.mpris.MediaPlayer2.*`) for the playback buttons and the timer, and NetworkManager to read the network name for scenes.
-3. **`.deb`, `.rpm` and Linux archive:** install the same way as before, restart the service with `systemctl --user daemon-reload` then `systemctl --user try-restart momentum-daemon.service`, and reopen the app.
+1. **Windows:** open the 1.9.0 installer, or extract the archive and run `installer.ps1`, whichever you already use. The installed version is stopped and replaced. If the 1.8.0 app opened, there is no Microsoft component to add. If one is missing, setup stops without changing anything and tells you which: Windows App Runtime 2 x64 (2.4.0.0 or later) or the Visual C++ v14 x64 Redistributable. If you had turned off starting with Windows from the app, the update turns it back on: untick the box in the installer, or turn it off again in Settings.
+2. **Flatpak (Bazzite, SteamOS…):** quit the app (tray icon menu > Quit), stop the service with `flatpak kill io.github.asfax03l.openheadset-control`, install the new file, then reopen the app. Otherwise the new app keeps talking to the old service. Two permissions are added: media players (`org.mpris.MediaPlayer2.*`), for the playback buttons and the timer, and NetworkManager, to know the network name (scenes tied to a network).
+3. **`.deb`, `.rpm` and Linux archive:** install the same way as before, then restart the service with `systemctl --user daemon-reload` and `systemctl --user try-restart momentum-daemon.service` (the archive script does it for you). Then quit the app and open it again: tray icon menu > Quit on KDE, Ctrl+Q on GNOME. Closing the window is not enough, the old version stays in memory. If the Plasma widget is shown, log in again.
 4. **Plasma widget installed separately** (with the Flatpak, for example): update it with the `.plasmoid` file, then log in again. Otherwise its “Open” button still looks for the old Flatpak name.
 5. **Decky plugin:** reinstall it from the new ZIP. The 1.8.0 plugin stays compatible in the meantime.
-6. **Scripts calling `ctl`:**
-   - without `--json`, `ctl connexions` and `ctl nom` now exit with code `1` when the headphones are absent (previously `0`, with no output);
-   - with `--json`, the reply to `mode`, `niveau`, `anti-vent`, `nom` and `volume-invites` holds only the values just read back, and the others are `null`. For the battery or another setting, call `ctl --json etat`;
-   - `--device` rejects an empty name or one shared by several headphones.
-7. **Going back to 1.8.0:** that version ignores scenes tied to a program or a network.
+6. **Scenes saved with 1.8.0 by “Save the current state as a scene” in Equalizer mode:** they stay refused until their curve is associated with the headphones. Click “Associate older presets with this equalizer” once, on the Equalizer page (on GNOME: My sound page, “Associate”).
+7. **Scripts calling `ctl`:**
+   - without `--json`, `ctl connexions` and `ctl nom` now exit with code `1` and the reason when the headphones are absent (previously `0`, with an empty list or “nom non lu”);
+   - with `--json`, the reply to `mode`, `niveau`, `anti-vent`, `nom` and `volume-invites` holds only the values just read back, and the others are `null`. For the battery, call `ctl --json etat`;
+   - `ctl scene` returns `2` if the read-back does not show the requested settings, and `3` if it could not be done (previously `0` as soon as the headphones had accepted them);
+   - `--device` is now checked when the service is running too (previously ignored). An empty name, one shared by several headphones or one that does not match the connected headphones is rejected. `reconnecter` and `codec` do not accept this option.
+8. **Going back to 1.8.0:** first set “Automatic” to “never” for scenes tied to a program or a network. Otherwise 1.8.0 no longer shows them and refuses to save a scene or back up the settings. Nothing is deleted.
+
+To check that the new service is running, with the headphones connected: `ctl etat` shows “Pause en transparence : activée” or “désactivée”. “non lu” means that the old service is still in memory.
 
 Optional, where to find the new features:
 
 - **Pause in transparency:** Settings page.
 - **Playback buttons:** shown in the quick panel by default. To hide them, turn off “PC media players (play, tracks)” on the Settings page on Windows, or on the Scenes page on KDE and GNOME. When several players are open, the buttons control the one Windows puts forward, or the one playing on Linux; the timer pauses them all.
+- **Sleep timer:** right-click the tray icon, “PC media players”, “Sleep timer” (Windows and KDE). Quitting the app cancels it. On GNOME: `ctl minuterie 30`, in a terminal left open.
 - **AutoEq import:** Equalizer page, “Import a curve…” (on GNOME: My sound page, “Curve (file)”). Use the MOMENTUM 5 profile, not one made for other headphones.
-- **Automatic scenes:** scene editor, “Automatic” list. The headphones must already be connected. A program already running or a network already joined when the service starts triggers nothing.
+- **Automatic scenes:** scene editor, “Automatic” list. The headphones must already be connected. Type the network name exactly as the system shows it, including capitals; for a program, capitals and “.exe” do not matter. A program already running or a network already joined when the service starts triggers nothing.
 
 ### Details and qualification
 
@@ -118,29 +138,37 @@ Optional, where to find the new features:
 
 - `ctl essais`: 14 out of 14 settings written, read back, then restored and read back again, including pause in transparency.
 - The Windows app started its service, read the settings, then switched pause in transparency both ways: the screen and the headphones gave the same value each time.
-- A scene tied to a program was applied 11 seconds after the program started (the service checks every 20 seconds). The program name was written neither to the event log nor to the history.
+- A scene tied to a program was applied 11 seconds after that program started (the service checks every 20 seconds). The program name was written neither to the event log nor to the history.
 - `ctl media` and `ctl minuterie` controlled a real Windows player: pause, resume, then pause after one minute. The quick panel button also paused it.
-- ANC slider, from request to confirmation, on 23 December 2026 with the same code: median 807 ms before, 251 and 274 ms after (ten tries per series).
-- Settings ready after opening the app: 3.3 and 3.1 s with 1.8.0, 1.8 and 1.6 s with 1.9.0 (two tries per version, same PC).
+- ANC slider, from request to confirmation, measured on 23 December 2026 with the code now in 1.9.0: median 807 ms with the former full read-back, 251 and 274 ms with the new one (ten tries per series).
+- Settings ready after opening the app with the service stopped: 3.3 and 3.1 s with 1.8.0, 1.8 and 1.6 s with 1.9.0 (two tries per version, same PC).
 
-**Checked automatically, without headphones:** tests on Windows and Linux; Windows, KDE and GNOME apps opened in demo mode, in French and English; update from 1.8.0 and 0.13.0 with the Windows installer, the `.deb` (Debian 13, Ubuntu 26.04) and the `.rpm` (Fedora 43 and 44); installation on Arch Linux.
+**Checked automatically, without headphones:** tests on Windows and Linux; Windows, KDE and GNOME apps opened in demo mode, in French and English; update from 1.8.0 with the Windows installer, the `.deb` (Debian 13, Ubuntu 26.04), the `.rpm` (Fedora 44 and 45), the Flatpak and the Linux archive, with data kept; installation on Arch Linux.
 
-**Not tested yet:** 1.9.0 with the headphones on KDE, on GNOME and in game mode with Decky; media players on Linux; a scene triggered by a network change; listening tests with Narrator or Orca.
+**Not tested yet:** 1.9.0 with the headphones on KDE, on GNOME and in game mode with Decky; media players and a scene tied to a program on Linux, in a real session; a scene triggered by a network change; listening tests with Narrator or Orca.
 
 **Known limits:**
 
 - In the Flatpak, a scene cannot start with a program: the sandbox does not see the programs of the PC.
+- The `.rpm` is built for Fedora 44 and later: Fedora 43 has been out of support since 2 December 2026.
+- On Ubuntu 24.04 and its derivatives, the Flatpak may not reach its service, because of an old system component (`xdg-dbus-proxy` 0.1.5). This could already happen with 1.8.0 and has not been tested here.
 - On Linux, the network name comes from NetworkManager. Without it, a scene tied to a network does not run.
 - AutoEq import is an approximation: the profile is read at the frequency of each band, the preamp is ignored, and a curve that is too high is lowered as a whole.
+- Usage hours from before the update may be too low: 1.8.0 recorded fewer measurements.
 - On Windows, “Disconnect” then “Connect” in Bluetooth settings failed with 1.8.0 and has not been tried again. Turning the headphones off and on had restored the link.
+- `ctl`, the diagnostic and the refusals shown by the Decky plugin stay in French.
 
 **Also good to know:**
 
 - A settings backup contains the text of the scenes, including the program and network names you entered. Check them before sharing the file.
-- Comments and unrecognized lines in `prereglages.txt` are kept when saving.
-- When the service does not answer, the screen says so and what to do. A service stopped on purpose is no longer restarted by a KDE or GNOME window that is already open: reopen the app or restart the service.
+- For scenes tied to a program, the service reads the list of running programs, only if a scene asks for it, and writes none of these names ([details](docs/SECURITE.en.md)).
+- Fixed on Windows: a second click on the icon closes the quick panel, a scene started from the taskbar jump list waits until the headphones have been read, and a mode chosen right after the ANC slider is no longer cancelled.
+- Another Bluetooth device that does not answer no longer causes a loop of “disconnected” then “reconnected” notices.
+- When the service does not answer, the screen says so and what to do. A service stopped on purpose stays stopped until the app is quit and opened again. In the Flatpak, the open window restarts it once.
+- Comments in `prereglages.txt` are kept when saving, at the end of the file; an unrecognized line is kept there as a comment.
 - The project is now called **Momentum 5 Control**. Menus, published files and identifiers keep “OpenHeadset Control” so that existing installations are not broken.
-- `serde_json` moves to 1.0.157, which fixes three RustSec advisories.
+- The compiler change (Rust 1.99.0 to 1.100.1) removes a known defect: on Linux, a yes or no value passed to the KDE app could be misread. No case was observed here.
+- Not updated yet, on purpose: the libraries of the Windows app (`windows`, `windows-reactor`, `tray-icon`), because their new version requires rewriting part of the app, and versions published less than a week ago.
 
 For packages, installation steps and verification in English, see the [download center](https://asfax03l.github.io/momentum-5-control/en/download.html), the [installation guide](https://github.com/Asfax03L/momentum-5-control/blob/v1.9.0/docs/INSTALLATION.en.md) and the [verification guide](https://github.com/Asfax03L/momentum-5-control/blob/v1.9.0/docs/VERIFIER.en.md).
 

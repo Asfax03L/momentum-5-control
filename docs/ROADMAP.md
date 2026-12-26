@@ -2,9 +2,9 @@
 
 [English](ROADMAP.en.md)
 
-Dernière stable : [v1.9.0](https://github.com/Asfax03L/momentum-5-control/releases/tag/v1.9.0), 24 décembre 2026. Elle apporte la pause en transparence, des fonctions côté PC et des corrections de fiabilité. Les anciens jalons 1.8 et 1.9 décrits plus bas ont été livrés ensemble dans la [v1.8.0](https://github.com/Asfax03L/momentum-5-control/releases/tag/v1.8.0). Les changements figurent dans le [journal des versions](../CHANGELOG.md).
+Dernière stable : [v1.9.0](https://github.com/Asfax03L/momentum-5-control/releases/tag/v1.9.0), 26 décembre 2026. Elle apporte la pause en transparence, des fonctions côté PC et des corrections de fiabilité. Les anciens jalons 1.8 et 1.9 décrits plus bas ont été livrés ensemble dans la [v1.8.0](https://github.com/Asfax03L/momentum-5-control/releases/tag/v1.8.0). Les changements figurent dans le [journal des versions](../CHANGELOG.md).
 
-**Essais encore ouverts au 24 décembre 2026.** Reconnexion depuis les paramètres Bluetooth de Windows, reconnexion physique sous Bazzite, session GNOME, écoute avec Narrateur et Orca et mode jeu Decky ([rapport du candidat 1.8.0](ESSAI-SAMSUNG-1.8.0.md)). S'y ajoutent pour la 1.9.0 le casque sous KDE et GNOME, les lecteurs MPRIS et une scène déclenchée par un changement de réseau.
+**Essais encore ouverts au 26 décembre 2026.** Reconnexion depuis les paramètres Bluetooth de Windows, reconnexion physique sous Bazzite, session GNOME, écoute avec Narrateur et Orca et mode jeu Decky ([rapport du candidat 1.8.0](ESSAI-SAMSUNG-1.8.0.md)). S'y ajoutent pour la 1.9.0 le casque sous KDE et GNOME, les lecteurs MPRIS et une scène déclenchée par un changement de réseau.
 
 ## Règles qui ne changent pas
 
@@ -104,7 +104,7 @@ Les étapes de la série 0.x et des versions 1.0 à 1.7, avec leurs décisions :
 
 | Version | Date | Apport principal |
 |---|---|---|
-| 1.9.0 | 24/12/2026 | Pause en transparence ; lecteurs du PC, minuterie, import AutoEq, scènes par programme ou réseau, utilisation ; réglages de bruit confirmés trois fois plus vite ; fiabilité Windows, KDE et GNOME |
+| 1.9.0 | 26/12/2026 | Pause en transparence ; lecteurs du PC, minuterie, import AutoEq, scènes par programme ou réseau, utilisation ; réglages de bruit confirmés trois fois plus vite ; fiabilité Windows, KDE et GNOME |
 | 1.8.0 | 29/11/2026 | Prérequis Windows, activation du Flatpak, parité GNOME et robustesse du service |
 | 1.7.0 | 04/11/2026 | GNOME : panneau rapide, raccourcis globaux, paquets ; batterie système sous Windows ; avis 100 % |
 | 1.6.0 | 04/11/2026 | Client GNOME complet ; choix du codec sous Linux ; batterie annoncée par le système |

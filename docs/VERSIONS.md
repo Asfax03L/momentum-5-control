@@ -107,16 +107,19 @@ Le client GNOME accepte `--panneau` et `--cache`.
 `panneau.txt` gagne la clé `lecteurs` (`oui` par défaut) : boutons des lecteurs
 du PC. Un fichier sans cette clé garde ses autres choix. Dans `scenes.txt`,
 `auto` accepte aussi `application:NOM` et `reseau:NOM`. Une version plus
-ancienne ignore ces scènes en le signalant, et refuse une sauvegarde qui en
-contient.
+ancienne ignore ces scènes, et refuse d'enregistrer une scène ou de sauvegarder
+les réglages tant qu'elles existent. Elle refuse aussi une sauvegarde dont
+`panneau.txt` contient `lecteurs`.
 
 `ctl` gagne `pause-transparence`, `media` et `minuterie`, et la sortie `--json`
 des réglages la clé `pause_transparence`. Après `mode`, `niveau`, `anti-vent`,
 `nom` et `volume-invites`, `etat` ne contient que les valeurs relues, comme la
 documentation l'annonçait déjà ; les autres valent `null`. Le format de
 `ctl etat --json` ne change pas. En texte, `ctl connexions` et `ctl nom`
-rendent le code `1` quand le casque est absent. `--device` refuse un nom vide ou
-commun à plusieurs casques.
+rendent le code `1` quand le casque est absent. `ctl scene` rend `2` ou `3`
+quand la relecture contredit la demande ou n'a pas pu se faire. `--device` est
+vérifié aussi quand le service tourne : un nom vide, commun à plusieurs casques
+ou différent de celui du casque connecté est refusé.
 
 L'API D-Bus garde ses méthodes, son signal et ses propriétés. L'état et les
 commandes en JSON gagnent le réglage de pause en transparence.

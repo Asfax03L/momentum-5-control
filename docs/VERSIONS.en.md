@@ -47,9 +47,9 @@ When the service cannot reach the headset, it also reports the battery level sup
 
 ## Since 1.9.0
 
-`panneau.txt` gains the `lecteurs` key (default `oui`) for the PC media player buttons. A file without this key keeps its other choices. In `scenes.txt`, `auto` also accepts `application:NOM` and `reseau:NOM`. An older version ignores these scenes, reports them, and rejects a backup that contains any.
+`panneau.txt` gains the `lecteurs` key (default `oui`) for the PC media player buttons. A file without this key keeps its other choices. In `scenes.txt`, `auto` also accepts `application:NOM` and `reseau:NOM`. An older version ignores these scenes, and refuses to save a scene or back up the settings while they exist. It also rejects a backup whose `panneau.txt` contains `lecteurs`.
 
-`ctl` gains `pause-transparence`, `media` and `minuterie`, and the `--json` output of settings gains the `pause_transparence` key. After `mode`, `niveau`, `anti-vent`, `nom` and `volume-invites`, `etat` holds only the values read back, as the documentation already stated, and the others are `null`. The `ctl etat --json` output keeps its shape. In text mode, `ctl connexions` and `ctl nom` exit with code `1` when the headphones are absent. `--device` rejects an empty name or one shared by several headphones.
+`ctl` gains `pause-transparence`, `media` and `minuterie`, and the `--json` output of settings gains the `pause_transparence` key. After `mode`, `niveau`, `anti-vent`, `nom` and `volume-invites`, `etat` holds only the values read back, as the documentation already stated, and the others are `null`. The `ctl etat --json` output keeps its shape. In text mode, `ctl connexions` and `ctl nom` exit with code `1` when the headphones are absent. `ctl scene` exits with `2` or `3` when the read-back contradicts the request or could not be done. `--device` is also checked while the service is running: an empty name, one shared by several headphones, or one that does not match the connected headphones is rejected.
 
 The D-Bus API keeps its methods, signal and properties. The JSON state and commands gain the pause in transparency setting.
 

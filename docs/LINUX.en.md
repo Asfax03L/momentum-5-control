@@ -89,7 +89,7 @@ See the [Flathub preparation](historique/FLATHUB.md).
 
 ## Debian and Fedora packages
 
-The x86-64 packages include the KDE app, the GNOME app (since 1.7.0), the service, CLI and completions, widget, icons and AppStream. DEB builds on Debian 13 and is tested on Debian 13 and Ubuntu 26.04. RPM builds on Fedora 43 and is tested on Fedora 43/44. The package manager installs Qt 6, Kirigami, KDE style, D-Bus and BlueZ dependencies.
+The x86-64 packages include the KDE app, the GNOME app (since 1.7.0), the service, CLI and completions, widget, icons and AppStream. DEB builds on Debian 13 and is tested on Debian 13 and Ubuntu 26.04. RPM builds on Fedora 44 and is tested on Fedora 44/45. The package manager installs Qt 6, Kirigami, KDE style, D-Bus and BlueZ dependencies.
 
 Choose Flatpak on Bazzite. Before switching channels, use the existing channel's uninstall method. Shared D-Bus naming prevents running native, Flatpak and script-installed services together. Package removal retains personal data. Download the package and its `.sha256` from the same release and replace `X.Y.Z` with the version you downloaded.
 
@@ -104,7 +104,7 @@ Debian 13 or Ubuntu 26.04:
 sudo apt install ./openheadset-control_X.Y.Z-1_amd64.deb
 ```
 
-Fedora (CI covers 43 and 44):
+Fedora (CI covers 44 and 45):
 
 ```sh
 sudo dnf install ./openheadset-control-X.Y.Z-1.x86_64.rpm

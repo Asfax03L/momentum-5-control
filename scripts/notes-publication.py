@@ -134,7 +134,7 @@ def main():
     if deb:
         w(f"| Debian 13, Ubuntu 26.04 | `{deb}` | client KDE{gnome}, service, `ctl`, widget Plasma, manuel |")
     if rpm:
-        w(f"| Fedora 43 et suivantes (pas Bazzite) | `{rpm}` | client KDE{gnome}, service, `ctl`, widget Plasma, manuel |")
+        w(f"| Fedora 44 et suivantes (pas Bazzite) | `{rpm}` | client KDE{gnome}, service, `ctl`, widget Plasma, manuel |")
     if tar:
         widget = ", widget Plasma" if v09 else ""
         w(f"| Autre Linux avec KDE Plasma 6 | `{tar}` | client KDE{gnome}, service, `ctl`{widget}, installateur sans sudo |")
@@ -295,7 +295,7 @@ def main():
             w(f"sudo apt install ./{deb}")
             w("```")
         if rpm:
-            w("Fedora 43 et suivantes (installation et mise à jour) :")
+            w("Fedora 44 et suivantes (installation et mise à jour) :")
             w("```sh")
             w(f"sudo dnf install ./{rpm}")
             w("```")

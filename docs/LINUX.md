@@ -216,7 +216,7 @@ contenant le client KDE, le client GNOME (depuis la 1.7.0), le service,
 `ctl`, son manuel et ses complétions,
 le widget Plasma, les icônes et la fiche AppStream. Le `.deb` est construit
 sur Debian 13 et testé sur Debian 13 et Ubuntu 26.04 ; le `.rpm` est construit
-sur Fedora 43 et testé sur Fedora 43 et 44. Les dépendances Qt 6, Kirigami,
+sur Fedora 44 et testé sur Fedora 44 et 45. Les dépendances Qt 6, Kirigami,
 le style KDE, D-Bus et BlueZ sont installées par le gestionnaire de paquets.
 
 **Sur Bazzite, utiliser le Flatpak ci-dessus, pas le `.rpm`.** Ces paquets
@@ -240,7 +240,7 @@ Debian 13 / Ubuntu 26.04 :
 sudo apt install ./openheadset-control_X.Y.Z-1_amd64.deb
 ```
 
-Fedora 43 et suivantes (vérifiées en CI : 43 et 44) :
+Fedora 44 et suivantes (vérifiées en CI : 44 et 45) :
 
 ```sh
 sudo dnf install ./openheadset-control-X.Y.Z-1.x86_64.rpm
