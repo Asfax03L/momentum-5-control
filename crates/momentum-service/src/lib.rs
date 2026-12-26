@@ -13,6 +13,8 @@
 
 #[cfg(windows)]
 pub mod audio_output;
+#[cfg(windows)]
+pub mod bluetooth_audio;
 
 #[cfg(windows)]
 pub mod desktop;

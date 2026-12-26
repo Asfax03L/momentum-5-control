@@ -2174,6 +2174,24 @@ a Microsoft component is missing; open the release and run the installer yoursel
 l'installateur s'est arrêté (code {})
 the installer stopped (code {})
 
+Écouter seulement en USB
+Listen over USB only
+
+Windows n'utilise plus le casque en audio Bluetooth : ni son, ni micro sans le câble. Les réglages du casque continuent de passer en Bluetooth.
+Windows stops using the headphones for Bluetooth audio: no sound and no microphone without the cable. Headphone settings still go over Bluetooth.
+
+Windows change ses réglages… Compter une dizaine de secondes.
+Windows is changing its settings… Allow about ten seconds.
+
+Changement impossible : {}.
+Change failed: {}.
+
+casque non mémorisé
+headphones not remembered
+
+Windows a refusé : {}
+Windows refused: {}
+
 le fichier reçu ne correspond pas à la publication
 the downloaded file does not match the release
 
