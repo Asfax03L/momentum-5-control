@@ -34,6 +34,7 @@ use momentum_core::tray_menu::{self, MenuAction, MenuContext, MenuEntry};
 use momentum_core::ui::{IconKind, band_label, icon_rgba, tooltip};
 use momentum_core::update_check;
 use momentum_core::viewmodel::{self, ConnectionRow};
+use momentum_service::bluetooth_audio;
 use momentum_service::desktop::HotkeyThread;
 use momentum_service::system::{Autostart, Instance, acquire_named_instance};
 use tray_icon::menu::{
@@ -408,6 +409,10 @@ enum Msg {
     /// réussite arrête ce programme.
     UpdateInstall,
     UpdateInstallFailed(String),
+    /// Écoute en USB seulement : demande, puis usage de l'audio Bluetooth
+    /// relu dans Windows (`None` : casque inconnu de Windows).
+    UsbOnly(bool),
+    BluetoothAudioRead(Result<Option<bool>, String>),
 }
 
 // Le contenu de `Incoming` ne passe qu'une fois d'un thread à l'autre.
@@ -532,6 +537,9 @@ struct Root {
     update_busy: bool,
     update_installing: bool,
     update_problem: Option<String>,
+    bluetooth_audio: Option<bool>,
+    bluetooth_audio_busy: bool,
+    bluetooth_audio_problem: Option<String>,
     notifications: NotificationPrefs,
 }
 
@@ -789,6 +797,19 @@ impl Root {
     }
 
     /// Change de page et relit ce qu'elle affiche depuis les fichiers.
+    /// Usage de l'audio Bluetooth par Windows, lu à l'ouverture de la page
+    /// « Connexion et audio ». Simulé en démonstration.
+    fn read_bluetooth_audio(&mut self, context: &ComponentContext<Self>) {
+        if self.page != Page::Audio || self.bluetooth_audio_busy {
+            return;
+        }
+        if demo::requested() {
+            self.bluetooth_audio.get_or_insert(true);
+        } else {
+            context.spawn_background(|_| Msg::BluetoothAudioRead(bluetooth_audio::is_used()));
+        }
+    }
+
     fn open_page(&mut self, page: Page) {
         self.page = page;
         match page {
@@ -1486,6 +1507,9 @@ impl Component for Root {
             update_busy: false,
             update_installing: false,
             update_problem: None,
+            bluetooth_audio: None,
+            bluetooth_audio_busy: false,
+            bluetooth_audio_problem: None,
             notifications: NotificationPrefs::load(),
         };
         let mut root = root;
@@ -1498,6 +1522,7 @@ impl Component for Root {
         // Scènes du menu de l'icône.
         root.reload_scenes();
         root.open_page(page);
+        root.read_bluetooth_audio(context);
         root.listen(context);
         root.listen_desk(context);
         context.spawn_background(|_| Msg::Attach(0));
@@ -1589,6 +1614,7 @@ impl Component for Root {
             Msg::Navigate(tag) => {
                 if let Some(page) = tag.as_deref().and_then(Page::from_tag) {
                     self.open_page(page);
+                    self.read_bluetooth_audio(context);
                 }
             }
             Msg::ApplyScene(i) => {
@@ -1903,6 +1929,25 @@ impl Component for Root {
                         Msg::UpdateInstallFailed(update::install(&installer, autostart))
                     });
                 }
+            }
+            Msg::UsbOnly(only) => {
+                if demo::requested() {
+                    self.bluetooth_audio = Some(!only);
+                } else if self.bluetooth_audio == Some(only) && !self.bluetooth_audio_busy {
+                    self.bluetooth_audio_busy = true;
+                    self.bluetooth_audio_problem = None;
+                    context.spawn_background(move |_| {
+                        Msg::BluetoothAudioRead(bluetooth_audio::set_used(!only).map(Some))
+                    });
+                }
+            }
+            Msg::BluetoothAudioRead(result) => {
+                self.bluetooth_audio_busy = false;
+                match result {
+                    Ok(used) => self.bluetooth_audio = used,
+                    Err(reason) => self.bluetooth_audio_problem = Some(reason),
+                }
+                self.read_windows_audio();
             }
             Msg::UpdateInstallFailed(reason) => {
                 self.update_installing = false;
@@ -4487,6 +4532,33 @@ impl Root {
         )).into()
     }
 
+    /// « Écouter seulement en USB », si Windows connaît le casque.
+    fn usb_only(&self, context: &mut ViewContext<Self>) -> View {
+        let Some(used) = self.bluetooth_audio else {
+            return StackPanel::new().into();
+        };
+        let note = if self.bluetooth_audio_busy {
+            Some(tr("Windows change ses réglages… Compter une dizaine de secondes.").to_string())
+        } else {
+            self.bluetooth_audio_problem
+                .as_ref()
+                .map(|reason| trf("Changement impossible : {}.", &[reason]))
+        };
+        StackPanel::new()
+            .spacing(4.0)
+            .keyed_children(present([
+                some(switch_row(
+                    tr("Écouter seulement en USB"),
+                    tr("Windows n'utilise plus le casque en audio Bluetooth : ni son, ni micro sans le câble. Les réglages du casque continuent de passer en Bluetooth."),
+                    !used,
+                    !self.bluetooth_audio_busy,
+                    context.callback(Msg::UsbOnly),
+                )),
+                note.map(small),
+            ]))
+            .into()
+    }
+
     fn audio_page(&self, context: &mut ViewContext<Self>) -> View {
         let connections: Vec<_> = self
             .snapshot
@@ -4549,6 +4621,7 @@ impl Root {
                         Button::new()
                             .on_click(context.message(Msg::ReadWindowsAudio))
                             .content(tr("Relire les sorties de Windows")),
+                        self.usb_only(context),
                     )),
                 ),
                 card(tr("Flux Bluetooth"), rows("flux", v.stream)),

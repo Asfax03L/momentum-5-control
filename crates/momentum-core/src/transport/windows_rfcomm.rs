@@ -58,6 +58,17 @@ pub struct GaiaService {
 /// (F04 de la revue : le nom du casque peut être changé). Un appareil non
 /// connecté n'est pas interrogé : la recherche ne réveille rien.
 pub fn list_gaia_services() -> Result<Vec<GaiaService>, TransportError> {
+    search(None)
+}
+
+/// Comme [`list_gaia_services`], mais ouvre au besoin la liaison avec le
+/// casque mémorisé, et lui seul. Pour l'écoute en USB : quand Windows n'a
+/// plus d'usage audio du casque, personne d'autre n'ouvre cette liaison.
+pub fn reach_gaia_services() -> Result<Vec<GaiaService>, TransportError> {
+    search(crate::paths::load_headset_fingerprint())
+}
+
+fn search(reach: Option<String>) -> Result<Vec<GaiaService>, TransportError> {
     let os = |ctx| move |e: windows::core::Error| TransportError::os(ctx, &e);
     let selector = BluetoothDevice::GetDeviceSelectorFromPairingState(true)
         .map_err(os("sélecteur d'appareils appairés"))?;
@@ -87,7 +98,9 @@ pub fn list_gaia_services() -> Result<Vec<GaiaService>, TransportError> {
                 continue;
             }
         };
-        if device.ConnectionStatus().ok() != Some(BluetoothConnectionStatus::Connected) {
+        if device.ConnectionStatus().ok() != Some(BluetoothConnectionStatus::Connected)
+            && reach.as_deref() != Some(super::choice::fingerprint(&id.to_string_lossy()).as_str())
+        {
             continue;
         }
         let services = wait("services RFCOMM", DISCOVERY_TIMEOUT, |tx| {
@@ -128,6 +141,25 @@ pub fn list_gaia_services() -> Result<Vec<GaiaService>, TransportError> {
 /// avec lui. Aucune recherche SDP : la liaison GAIA peut être occupée.
 /// `None` sans casque mémorisé, s'il n'est pas connecté ou sans valeur.
 pub fn connected_headset_battery() -> Option<u8> {
+    let device = remembered_headset()?;
+    if device.ConnectionStatus().ok() != Some(BluetoothConnectionStatus::Connected) {
+        return None;
+    }
+    let address = device.BluetoothAddress().ok().filter(|a| *a != 0)?;
+    system_battery_for(&format!("{address:012x}"))
+}
+
+/// Adresse Bluetooth du casque mémorisé, connecté ou non (jamais affichée ni
+/// journalisée). `None` sans casque mémorisé ou s'il n'est plus appairé.
+pub fn remembered_headset_address() -> Option<u64> {
+    remembered_headset()?
+        .BluetoothAddress()
+        .ok()
+        .filter(|a| *a != 0)
+}
+
+/// Casque mémorisé parmi les appareils appairés, sans échange avec lui.
+fn remembered_headset() -> Option<BluetoothDevice> {
     let remembered = crate::paths::load_headset_fingerprint()?;
     let selector = BluetoothDevice::GetDeviceSelectorFromPairingState(true).ok()?;
     let infos = wait(
@@ -147,17 +179,12 @@ pub fn connected_headset_battery() -> Option<u8> {
         if super::choice::fingerprint(&id.to_string_lossy()) != remembered {
             continue;
         }
-        let device = wait("ouverture de l'appareil", DISCOVERY_TIMEOUT, |tx| {
+        return wait("ouverture de l'appareil", DISCOVERY_TIMEOUT, |tx| {
             BluetoothDevice::FromIdAsync(&id)?.when(move |r| {
                 let _ = tx.send(r);
             })
         })
-        .ok()?;
-        if device.ConnectionStatus().ok() != Some(BluetoothConnectionStatus::Connected) {
-            return None;
-        }
-        let address = device.BluetoothAddress().ok().filter(|a| *a != 0)?;
-        return system_battery_for(&format!("{address:012x}"));
+        .ok();
     }
     None
 }
