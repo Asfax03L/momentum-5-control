@@ -23,6 +23,7 @@ to confirm.
 | System | File | How |
 |---|---|---|
 | Windows 11 x86-64 | `openheadset-control-vX.Y.Z-windows-x86_64-installateur.exe` | Run it. Per-user install, no administrator rights. Uninstall from Settings > Apps |
+| Windows, portable version | `openheadset-control-vX.Y.Z-windows-x86_64-portable.zip` | Extract, then run `momentum-winui.exe`. Nothing to install; settings stay in its `Donnees` folder |
 | Windows, without the installer | `openheadset-control-vX.Y.Z-windows-x86_64.zip` | Extract, then run `installer.ps1` |
 | Bazzite and other read-only systems | `openheadset-control-vX.Y.Z-x86_64.flatpak` | `flatpak install --user openheadset-control-vX.Y.Z-x86_64.flatpak` |
 | Debian, Ubuntu | `.deb` package | Install with your package manager |

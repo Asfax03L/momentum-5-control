@@ -34,6 +34,24 @@ jobs:
         with:
           command: check advisories licenses sources bans
 
+  # Version portable de Windows, sans Windows App Runtime sur le runner.
+  portable:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: "1.100.1"
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          cache-directories: target/portable
+      - name: Construire et essayer la version portable
+        shell: pwsh
+        run: |
+          $version = (Select-String -Path Cargo.toml -Pattern '^version = "(.*)"$' | Select-Object -First 1).Matches.Groups[1].Value
+          ./packaging/windows/empaqueter-portable.ps1 -Version $version -Sortie portable
+          ./scripts/essai-portable-windows.ps1 -Archive "portable/openheadset-control-v$version-windows-x86_64-portable.zip"
+
   check:
     runs-on: windows-latest
     steps:

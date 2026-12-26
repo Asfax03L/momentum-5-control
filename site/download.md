@@ -27,6 +27,12 @@ Windows App Runtime 2 x64 (2.6.4.0 minimum), redistribuable Visual C++ v14 x64 e
 
 <p data-paquet="exe" hidden></p>
 
+**Version portable**
+
+Rien à installer, pas même les composants de Microsoft. Décompressez, puis lancez `momentum-winui.exe`. Les réglages restent dans le dossier `Donnees`.
+
+<p data-paquet="portable" hidden></p>
+
 **Archive Windows**
 
 Alternative. Décompressez l’archive, puis suivez le guide pour utiliser le script fourni. Les mêmes prérequis Windows s’appliquent à l’archive.
