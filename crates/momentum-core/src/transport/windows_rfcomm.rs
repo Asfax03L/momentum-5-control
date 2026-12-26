@@ -58,6 +58,17 @@ pub struct GaiaService {
 /// (F04 de la revue : le nom du casque peut être changé). Un appareil non
 /// connecté n'est pas interrogé : la recherche ne réveille rien.
 pub fn list_gaia_services() -> Result<Vec<GaiaService>, TransportError> {
+    search(None)
+}
+
+/// Comme [`list_gaia_services`], mais ouvre au besoin la liaison avec le
+/// casque mémorisé, et lui seul. Pour l'écoute en USB : quand Windows n'a
+/// plus d'usage audio du casque, personne d'autre n'ouvre cette liaison.
+pub fn reach_gaia_services() -> Result<Vec<GaiaService>, TransportError> {
+    search(crate::paths::load_headset_fingerprint())
+}
+
+fn search(reach: Option<String>) -> Result<Vec<GaiaService>, TransportError> {
     let os = |ctx| move |e: windows::core::Error| TransportError::os(ctx, &e);
     let selector = BluetoothDevice::GetDeviceSelectorFromPairingState(true)
         .map_err(os("sélecteur d'appareils appairés"))?;
@@ -87,7 +98,9 @@ pub fn list_gaia_services() -> Result<Vec<GaiaService>, TransportError> {
                 continue;
             }
         };
-        if device.ConnectionStatus().ok() != Some(BluetoothConnectionStatus::Connected) {
+        if device.ConnectionStatus().ok() != Some(BluetoothConnectionStatus::Connected)
+            && reach.as_deref() != Some(super::choice::fingerprint(&id.to_string_lossy()).as_str())
+        {
             continue;
         }
         let services = wait("services RFCOMM", DISCOVERY_TIMEOUT, |tx| {
