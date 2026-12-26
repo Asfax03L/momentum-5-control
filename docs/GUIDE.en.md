@@ -151,7 +151,7 @@ An accessibility problem is a bug: please report it (section 8).
 
 Settings > backup: export scenes, presets, shortcuts, panel and appearance
 to a JSON file, then review it before importing it on another PC. The
-battery history is only included on request. The backup includes scene rules with the network and program names you entered. Review these before sharing the file. No hearing profile and no
+battery history is only included on request. The backup includes scene rules with the network and program names you entered, and your places. Review these before sharing the file. No hearing profile and no
 device identifier is exported.
 
 ## 8. Report a problem
@@ -223,6 +223,12 @@ It holds `scenes.txt`, `prereglages.txt`, `raccourcis.txt`, `panneau.txt`,
   commands are sent, and each application is logged. In `scenes.txt`:
   `auto = connexion`, `auto = 08:30`, `auto = application:steam.exe` or
   `auto = reseau:Wi-Fi name`.
+  On Windows, a scene can also start **when you arrive at a place**: a point
+  and a radius (50 m to 50 km), filled in by “My current location” or written
+  `auto = lieu:48.8584,2.2945,200`. Location must be allowed for desktop apps
+  in Windows. The position is read once a minute, only while a scene needs it;
+  the place stays in `scenes.txt`, and the application sends nothing. If you
+  are already there at startup, nothing is triggered.
 - **Export for Equalizer APO** (Equalizer page): the headphones' curve in
   Equalizer APO's GraphicEQ format (Windows), in Documents, to reproduce it
   on the PC. Approximate match: the headphones' filter shapes are not

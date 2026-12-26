@@ -27,6 +27,7 @@ use momentum_core::diagnostic::{self, DiagnosticInput};
 use momentum_core::hotkeys::{self, HotkeyAction};
 use momentum_core::journal;
 use momentum_core::paths;
+use momentum_core::place::{self, Place};
 use momentum_core::presets::{self, AbCompare, Preset};
 use momentum_core::quick_panel::PanelPrefs;
 use momentum_core::scene_editor::{self, SceneEditor};
@@ -370,6 +371,9 @@ enum Msg {
     SceneName(String),
     SceneLevel(String),
     SceneAutoTime(String),
+    /// Remplir le lieu avec la position actuelle : demande, puis résultat.
+    SceneHere,
+    SceneHereRead(Option<Place>),
     /// Liste déroulante du formulaire (champ, choix).
     SceneChoice(SceneField, Option<usize>),
     SceneSave,
@@ -544,6 +548,7 @@ struct Root {
     bluetooth_audio_busy: bool,
     bluetooth_audio_problem: Option<String>,
     key: Result<Option<btd700::Status>, String>,
+    position_busy: bool,
     notifications: NotificationPrefs,
 }
 
@@ -1518,6 +1523,7 @@ impl Component for Root {
             bluetooth_audio_busy: false,
             bluetooth_audio_problem: None,
             key: Ok(None),
+            position_busy: false,
             notifications: NotificationPrefs::load(),
         };
         let mut root = root;
@@ -1749,6 +1755,27 @@ impl Component for Root {
                 if text != self.scene_form.level {
                     self.scene_form.level = text;
                     self.scene_form_changed();
+                }
+            }
+            Msg::SceneHere => {
+                if !self.position_busy && !demo::requested() {
+                    self.position_busy = true;
+                    context.spawn_background(|_| {
+                        Msg::SceneHereRead(
+                            momentum_service::presence::position().and_then(|p| Place::around(&p)),
+                        )
+                    });
+                }
+            }
+            Msg::SceneHereRead(found) => {
+                self.position_busy = false;
+                match found {
+                    Some(here) if self.scene_form.auto == 5 => {
+                        self.scene_form.auto_time = here.code();
+                        self.scene_form_changed();
+                    }
+                    Some(_) => {}
+                    None => self.scene_notice = Some(place::unavailable()),
                 }
             }
             Msg::SceneAutoTime(text) => {
@@ -4295,9 +4322,10 @@ impl Root {
                     TextBox::new()
                         .text(f.auto_time.clone())
                         .placeholder_text(viewmodel::scene_auto_hint(f.auto))
-                        .automation_name(tr("Heure, programme ou réseau"))
+                        .automation_name(tr("Heure, programme, réseau ou lieu"))
                         .is_enabled(f.auto >= 2)
                         .on_text_changed(typed(context, Msg::SceneAutoTime)),
+                    self.scene_place(f.auto == 5, context),
                     TextBlock::new()
                         .text(e.preview())
                         .font_size(12.0)
@@ -4542,6 +4570,28 @@ impl Root {
                 )),
             ),
         )).into()
+    }
+
+    /// Bouton « Ma position actuelle » de l'éditeur, pour une scène liée à
+    /// un lieu.
+    fn scene_place(&self, shown: bool, context: &mut ViewContext<Self>) -> View {
+        if !shown {
+            return StackPanel::new().into();
+        }
+        StackPanel::new()
+            .spacing(4.0)
+            .children((
+                Button::new()
+                    .is_enabled(!self.position_busy)
+                    .on_click(context.message(Msg::SceneHere))
+                    .content(if self.position_busy {
+                        tr("Lecture de la position…")
+                    } else {
+                        tr("Ma position actuelle")
+                    }),
+                small(tr("La position est lue par Windows une fois par minute, tant qu'une scène en a besoin. Elle reste sur ce PC, dans scenes.txt.")),
+            ))
+            .into()
     }
 
     /// Clé USB BTD 700, seulement si elle est branchée (ou illisible).

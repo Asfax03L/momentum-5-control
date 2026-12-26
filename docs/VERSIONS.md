@@ -102,6 +102,13 @@ ses autres choix. Sous Windows, le service transmet aussi la batterie annoncée
 par le système quand il ne joint pas le casque, comme sous Linux depuis la 1.6.0.
 Le client GNOME accepte `--panneau` et `--cache`.
 
+## Après la 1.9.1
+
+Dans `scenes.txt`, `auto` accepte aussi `lieu:LATITUDE,LONGITUDE,RAYON`. Une
+version plus ancienne ignore ces scènes, et refuse d'enregistrer une scène ou
+de sauvegarder les réglages tant qu'elles existent. Sous Linux, elles sont
+gardées mais ne se déclenchent pas.
+
 ## Depuis la 1.9.0
 
 `panneau.txt` gagne la clé `lecteurs` (`oui` par défaut) : boutons des lecteurs

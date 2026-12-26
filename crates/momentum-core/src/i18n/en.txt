@@ -2963,11 +2963,11 @@ when {} starts
 sur le réseau {}
 on the {} network
 
-Heure, programme ou réseau
-Time, program or network
+Heure, programme, réseau ou lieu
+Time, program, network or place
 
-Heure, programme ou réseau :
-Time, program or network:
+Heure, programme, réseau ou lieu :
+Time, program, network or place:
 
 appareil simulé non connecté par son bouton
 simulated device not connected by its button
@@ -3382,3 +3382,27 @@ BTD 700 key
 
 Lecture seule : le mode, le codec et le micrologiciel de la clé se changent dans l'application de Sennheiser.
 Read only: change the key's mode, codec and firmware in Sennheiser's app.
+
+lieu : latitude, longitude, rayon en mètres ({} à {}), par exemple 48.8584, 2.2945, 200
+place: latitude, longitude, radius in metres ({} to {}), for example 48.8584, 2.2945, 200
+
+en arrivant à un lieu (rayon {} m)
+when arriving at a place (radius {} m)
+
+en arrivant à un lieu (Windows)
+when arriving at a place (Windows)
+
+Latitude, longitude, rayon en mètres
+Latitude, longitude, radius in metres
+
+Position indisponible : autorisez la localisation pour les applications de bureau, dans les paramètres de confidentialité de Windows.
+Location unavailable: allow location for desktop apps in the Windows privacy settings.
+
+Lecture de la position…
+Reading the location…
+
+Ma position actuelle
+My current location
+
+La position est lue par Windows une fois par minute, tant qu'une scène en a besoin. Elle reste sur ce PC, dans scenes.txt.
+Windows reads the location once a minute while a scene needs it. It stays on this PC, in scenes.txt.

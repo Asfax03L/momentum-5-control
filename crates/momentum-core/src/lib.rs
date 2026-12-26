@@ -27,6 +27,7 @@ pub mod paths;
 #[cfg(windows)]
 pub mod pipe;
 pub mod pipewire_audio;
+pub mod place;
 pub mod preset_choice;
 pub mod presets;
 pub mod profile;

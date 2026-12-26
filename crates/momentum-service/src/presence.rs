@@ -97,6 +97,45 @@ pub fn running_programs() -> Observation {
     Ok(list)
 }
 
+/// Position du PC donnée par Windows, si l'utilisateur l'autorise ; au plus
+/// une minute d'âge, dix secondes d'attente. Jamais journalisée ni envoyée
+/// par le projet.
+#[cfg(windows)]
+pub fn position() -> Option<momentum_core::place::Position> {
+    use windows::Devices::Geolocation::{GeolocationAccessStatus, Geolocator};
+    use windows::Foundation::TimeSpan;
+    use windows::Win32::System::Com::{COINIT_MULTITHREADED, CoInitializeEx};
+
+    // TimeSpan compte par 100 ns.
+    let seconds = |n: i64| TimeSpan {
+        duration: n * 10_000_000,
+    };
+    // SAFETY: COM initialisé pour ce fil (sans effet s'il l'est déjà).
+    let _ = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
+    let read = || -> windows::core::Result<Option<momentum_core::place::Position>> {
+        if Geolocator::RequestAccessAsync()?.join()? != GeolocationAccessStatus::Allowed {
+            return Ok(None);
+        }
+        let coordinate = Geolocator::new()?
+            .GetGeopositionAsyncWithAgeAndTimeout(seconds(60), seconds(10))?
+            .join()?
+            .Coordinate()?;
+        let point = coordinate.Point()?.Position()?;
+        Ok(Some(momentum_core::place::Position {
+            latitude: point.Latitude,
+            longitude: point.Longitude,
+            accuracy: coordinate.Accuracy()?,
+        }))
+    };
+    read().ok().flatten()
+}
+
+/// Sous Linux, aucune source de position n'est utilisée.
+#[cfg(target_os = "linux")]
+pub fn position() -> Option<momentum_core::place::Position> {
+    None
+}
+
 /// Noms des réseaux connectés (profils réseau de Windows).
 #[cfg(windows)]
 pub fn network_names() -> Observation {

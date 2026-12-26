@@ -163,7 +163,7 @@ Une gêne d'accessibilité est un bogue : la signaler (section 8).
 Paramètres > sauvegarde : exporter les scènes, préréglages, raccourcis,
 panneau et apparence dans un fichier JSON, puis l'examiner avant de
 l'importer sur un autre PC. L'historique de batterie n'est inclus que sur
-demande. La sauvegarde contient le texte des règles des scènes, y compris les noms des réseaux et des programmes saisis. Vérifiez-les avant de partager le fichier. Aucun profil auditif ni identifiant d'appareil n'est exporté.
+demande. La sauvegarde contient le texte des règles des scènes, y compris les noms des réseaux et des programmes saisis, et les lieux. Vérifiez-les avant de partager le fichier. Aucun profil auditif ni identifiant d'appareil n'est exporté.
 
 ## 8. Signaler un problème
 
@@ -238,6 +238,13 @@ du service.
   chaque application est notée au journal. Dans `scenes.txt` :
   `auto = connexion`, `auto = 08:30`, `auto = application:steam.exe` ou
   `auto = reseau:Nom du Wi-Fi`.
+  Sous Windows, une scène peut aussi se lancer **en arrivant à un lieu** : un
+  point et un rayon (50 m à 50 km), remplis par « Ma position actuelle » ou
+  écrits `auto = lieu:48.8584,2.2945,200`. Il faut autoriser la localisation
+  pour les applications de bureau dans Windows. La position est lue une fois
+  par minute, seulement si une scène en a besoin ; le lieu reste dans
+  `scenes.txt`, et rien n'est envoyé par l'application. Déjà sur place au
+  démarrage, rien ne se déclenche.
 - **Export pour Equalizer APO** (page Égaliseur) : la courbe du casque au
   format GraphicEQ d'Equalizer APO (Windows), dans Documents, pour la
   reproduire côté PC. Correspondance approchée : la forme des filtres du

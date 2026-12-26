@@ -47,6 +47,7 @@ commande ; le widget Plasma se limite aux réglages rapides.
 | Minuterie de sommeil (menu de l'icône) | ✅ | ✅ | met en pause les lecteurs du PC ; aussi `ctl minuterie` |
 | Utilisation : temps connecté, part des modes de bruit | ✅ | ✅ | calculée avec l'historique de batterie et le journal |
 | Scènes au lancement d'un programme ou sur un réseau | ✅ | ✅ | relevés du service ; programmes invisibles dans le Flatpak |
+| Scènes en arrivant à un lieu | ✅ | — | position de Windows ; pas de source retenue sous Linux |
 | Thème clair ou sombre | ✅ | ✅ | sous Plasma : jeu Breeze clair ou sombre pour l'application seule |
 | Lancement à l'ouverture de session | ✅ | ✅ | Flatpak : portail du bureau |
 | Une seule instance | ✅ | ✅ | |
