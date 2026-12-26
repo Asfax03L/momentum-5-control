@@ -76,7 +76,7 @@ Alternatively, export settings to Documents from the old installation and import
 
 ### Local Flatpak build
 
-Use `flatpak-builder` and the Flathub KDE 6.11 environment. Locking Cargo sources requires Python 3 and network access. The build itself runs with no network.
+Use `flatpak-builder` and the Flathub KDE 6.12 environment. Locking Cargo sources requires Python 3 and network access. The build itself runs with no network.
 
 ```bash
 sh packaging/flatpak/sources-cargo.sh

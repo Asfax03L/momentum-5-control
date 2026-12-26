@@ -16,8 +16,8 @@ use std::pin::Pin;
 use std::task::Poll;
 
 use futures_core::Stream;
+use zbus::block_on;
 use zbus::proxy;
-use zbus::{Connection, block_on};
 
 // `Event` est aussi le nom du type de signal généré par le proxy.
 use crate::{BUS_NAME, ClientError, Command, Event as ApiEvent, OBJECT_PATH, Snapshot};
@@ -90,7 +90,7 @@ impl Client {
     /// Ouvre le bus de session et vérifie que le service répond.
     pub fn connect() -> Result<Self, ClientError> {
         let proxy = block_on(async {
-            let connection = Connection::session().await?;
+            let connection = crate::bus::session().await?;
             ControlProxy::builder(&connection)
                 .destination(BUS_NAME)
                 .path(OBJECT_PATH)
@@ -114,7 +114,7 @@ impl Client {
     /// interrogé en boucle ne doit pas relancer un service arrêté.
     pub fn connect_running() -> Result<Self, ClientError> {
         let (proxy, running) = block_on(async {
-            let connection = Connection::session().await?;
+            let connection = crate::bus::session().await?;
             let bus = zbus::fdo::DBusProxy::new(&connection).await?;
             let name = zbus::names::BusName::try_from(BUS_NAME)?;
             let running = bus.name_has_owner(name).await?;

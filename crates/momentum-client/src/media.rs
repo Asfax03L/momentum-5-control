@@ -106,7 +106,7 @@ async fn send_mpris(action: MediaAction) -> zbus::Result<Result<usize, String>> 
     const PATH: &str = "/org/mpris/MediaPlayer2";
     const PLAYER: &str = "org.mpris.MediaPlayer2.Player";
 
-    let connection = zbus::Connection::session().await?;
+    let connection = crate::bus::session().await?;
     let names = zbus::fdo::DBusProxy::new(&connection)
         .await?
         .list_names()

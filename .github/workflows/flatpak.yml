@@ -44,6 +44,8 @@ jobs:
     needs: sources
     runs-on: ubuntu-24.04
     container:
+      # Pas d'image kde-6.12 publiée : l'environnement 6.12 demandé par le
+      # manifeste est téléchargé depuis Flathub pendant la construction.
       image: ghcr.io/flathub-infra/flatpak-github-actions:kde-6.11
       options: --privileged
       # Docker copie le SDK de l'image dans ce volume. Les mises à jour
@@ -157,3 +159,30 @@ jobs:
           echo "$resultat" | awk '/"errors"/ { e = 1; next } e && /\]/ { e = 0 } e { gsub(/[ ",]/, ""); print }' > erreurs.txt
           ! grep -v -x -e appstream-screenshots-not-mirrored-in-ostree \
               -e appstream-external-screenshot-url erreurs.txt
+
+  # Flatpak 1.14 et xdg-dbus-proxy 0.1.5 : relais D-Bus du projet
+  # (crates/momentum-client/src/bus.rs).
+  ubuntu:
+    needs: flatpak
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      BUNDLE: ${{ inputs.bundle || 'openheadset-control.flatpak' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: flatpak
+      - name: Flatpak d'Ubuntu 24.04
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -qy flatpak dbus-daemon libglib2.0-bin
+          dpkg-query -W flatpak xdg-dbus-proxy
+          # L'essai n'a de sens qu'avec l'ancien composant.
+          dpkg --compare-versions "$(dpkg-query -W -f '${Version}' xdg-dbus-proxy)" lt 0.1.6
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+      - name: Service du Flatpak sous Ubuntu 24.04
+        run: |
+          flatpak install --user --noninteractive -y "./$BUNDLE"
+          export XDG_DATA_DIRS="$HOME/.local/share/flatpak/exports/share:/usr/local/share:/usr/share"
+          dbus-run-session -- sh scripts/essai-flatpak-ancien.sh "$APP"
