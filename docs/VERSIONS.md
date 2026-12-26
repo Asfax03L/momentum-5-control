@@ -102,7 +102,7 @@ ses autres choix. Sous Windows, le service transmet aussi la batterie annoncée
 par le système quand il ne joint pas le casque, comme sous Linux depuis la 1.6.0.
 Le client GNOME accepte `--panneau` et `--cache`.
 
-## Après la 1.9.1
+## Depuis la 1.10.0
 
 Dans `scenes.txt`, `auto` accepte aussi `lieu:LATITUDE,LONGITUDE,RAYON`. Une
 version plus ancienne ignore ces scènes, et refuse d'enregistrer une scène ou

@@ -14,7 +14,7 @@ The desktop interfaces send requests through `momentum-daemon`, the sole owner o
 | Export a hearing profile | `~/Documents` | User's Documents folder |
 | Notifications | Session bus | Windows notifications |
 | Scenes tied to a program or a network, only if a scene asks for it (1.9.0) | `/proc` (running programs), system bus (NetworkManager) | Process list, Windows network profiles |
-| Scenes tied to a place, only if a scene asks for it (after 1.9.1) | — | Location from Windows, once a minute, with its permission; Windows may use the network to compute it |
+| Scenes tied to a place, only if a scene asks for it (1.10.0) | — | Location from Windows, once a minute, with its permission; Windows may use the network to compute it |
 
 The service requires no IP network access or elevated privileges. For these scenes, it compares the observed names with the rules every 20 seconds. It keeps only the matches, in memory, and writes no program or network name to its logs. The full Linux unit hides the rest of the home directory since v0.15.1. See the Ubuntu exception below. The Windows service runs with the current user's ordinary access.
 

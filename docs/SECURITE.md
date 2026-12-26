@@ -16,7 +16,7 @@ faire sur le système, et ce qui le limite.
 | Exporter le profil auditif | `~/Documents` | `Documents` de l'utilisateur |
 | Notifications | bus de session | notifications de Windows |
 | Scènes liées à un programme ou à un réseau, seulement si une scène le demande (1.9.0) | `/proc` (programmes ouverts), bus système (NetworkManager) | liste des processus, profils réseau de Windows |
-| Scènes liées à un lieu, seulement si une scène le demande (après la 1.9.1) | — | position donnée par Windows, une fois par minute, avec son autorisation ; Windows peut utiliser le réseau pour la calculer |
+| Scènes liées à un lieu, seulement si une scène le demande (1.10.0) | — | position donnée par Windows, une fois par minute, avec son autorisation ; Windows peut utiliser le réseau pour la calculer |
 
 Rien d'autre : ni accès à Internet, ni privilèges. Pour ces scènes, le service
 compare toutes les 20 secondes les noms relevés à ceux des règles. Il garde en

@@ -27,7 +27,7 @@ permissions:
 env:
   # Référence historique puis dernière stable publiée : la mise à jour est
   # essayée depuis chacune (réinstallation si les numéros sont égaux).
-  REFERENCES: "v0.13.0 v1.9.0"
+  REFERENCES: "v0.13.0 v1.9.1"
   GH_TOKEN: ${{ github.token }}
 
 jobs:
