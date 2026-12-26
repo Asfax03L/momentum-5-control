@@ -203,7 +203,7 @@ pub fn run() -> anyhow::Result<()> {
     };
     let flatpak_id = std::env::var("FLATPAK_ID").ok().filter(|id| id != BUS_NAME);
     let (connection, iface) = zbus::block_on(async {
-        let connection = zbus::connection::Builder::session()
+        let connection = momentum_client::bus::session_builder()
             .name(BUS_NAME)
             .serve_at(OBJECT_PATH, control)
             .serve_at(RUNNER_PATH, runner)

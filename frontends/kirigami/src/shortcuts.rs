@@ -15,8 +15,8 @@ use std::pin::Pin;
 
 use futures_core::Stream;
 use momentum_core::hotkeys::HotkeyAction;
+use zbus::Proxy;
 use zbus::wire::OwnedObjectPath;
-use zbus::{Connection, Proxy};
 
 const SERVICE: &str = "org.kde.kglobalaccel";
 /// Composant. Pas de nom en `.desktop` : KDE traiterait alors les
@@ -63,7 +63,7 @@ fn action_id(action: &HotkeyAction) -> Vec<String> {
 pub fn run(scenes: &[String], mut on_pressed: impl FnMut(HotkeyAction)) -> zbus::Result<()> {
     // zbus 6 n'a plus d'API bloquante : tout le fil tourne dans `block_on`.
     zbus::block_on(async {
-        let connection = Connection::session().await?;
+        let connection = momentum_client::bus::session().await?;
         let accel = Proxy::new(
             &connection,
             SERVICE,

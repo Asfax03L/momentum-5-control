@@ -43,7 +43,7 @@ pub fn attach(qt_thread: CxxQtThread<Headset>) {
 
 pub fn acquire() -> zbus::Result<Instance> {
     zbus::block_on(async {
-        let connection = Connection::session().await?;
+        let connection = momentum_client::bus::session().await?;
         connection.object_server().at(PATH, Window).await?;
         // zbus rend un nom déjà pris par l'erreur `NameTaken`.
         match connection

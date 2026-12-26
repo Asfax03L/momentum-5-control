@@ -195,7 +195,7 @@ l'historique de la batterie seulement avec `--avec-batterie`).
 
 ### Construction locale
 
-Outil `flatpak-builder`, environnement KDE 6.11 de Flathub. Les sources
+Outil `flatpak-builder`, environnement KDE 6.12 de Flathub. Les sources
 Cargo sont d'abord figées (réseau et `python3` nécessaires), puis la
 construction se fait sans réseau :
 
