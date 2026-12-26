@@ -56,14 +56,14 @@ Facultatif, où trouver les nouveautés :
 
 ### Détails et qualification
 
-**Essayé sur le casque** (MOMENTUM 5 M5AEBT, micrologiciel 6.21.5, Windows 11, binaires 1.9.0, le 24/12/2026) :
+**Essayé sur le casque** (MOMENTUM 5 M5AEBT, micrologiciel 6.21.5, Windows 11, le 26/12/2026 avec les binaires définitifs, sauf mention contraire) :
 
 - `ctl essais` : 14 réglages sur 14 écrits, relus, puis remis à leur valeur d'origine et relus, dont la pause en transparence.
 - L'interface Windows a lancé son service, lu les réglages, puis basculé la pause en transparence dans les deux sens : l'écran et le casque ont donné la même valeur à chaque fois.
-- Une scène liée à un programme s'est appliquée 11 secondes après le lancement de ce programme (le service regarde toutes les 20 secondes). Le nom du programme n'a été écrit ni dans le journal ni dans l'historique.
-- `ctl media` et `ctl minuterie` ont commandé un vrai lecteur Windows : pause, reprise, puis pause au bout d'une minute. Le bouton du panneau rapide l'a aussi mis en pause.
+- Une scène liée à un programme s'est appliquée 17 secondes après le lancement de ce programme (le service regarde toutes les 20 secondes). Le nom du programme n'a été écrit ni dans le journal ni dans l'historique.
+- Le 24/12/2026, avant la mise à jour des dépendances, `ctl media` et `ctl minuterie` ont commandé un vrai lecteur Windows : pause, reprise, puis pause au bout d'une minute. Le bouton du panneau rapide l'a aussi mis en pause.
 - Curseur ANC, de la demande à la confirmation, mesuré le 23/12/2026 avec le code repris dans la 1.9.0 : médiane de 807 ms avec l'ancienne relecture complète, 251 et 274 ms avec la nouvelle (dix essais par série).
-- Réglages utilisables après l'ouverture de l'application, service arrêté : 3,3 et 3,1 s avec la 1.8.0, 1,8 et 1,6 s avec la 1.9.0 (deux essais par version, même PC).
+- Réglages utilisables après l'ouverture de l'application, service arrêté : 3,3 et 3,1 s avec la 1.8.0, 1,8 et 1,6 s avec la 1.9.0 (le 24/12/2026, deux essais par version, même PC).
 
 **Vérifié automatiquement, sans casque** : tests sous Windows et Linux ; interfaces Windows, KDE et GNOME ouvertes en démonstration, en français et en anglais ; mise à jour depuis la 1.8.0 par l'installateur Windows, le `.deb` (Debian 13, Ubuntu 26.04), le `.rpm` (Fedora 44 et 45), le Flatpak et l'archive Linux, données conservées ; installation sur Arch Linux.
 
@@ -134,14 +134,14 @@ Optional, where to find the new features:
 
 ### Details and qualification
 
-**Tested on the headphones** (MOMENTUM 5 M5AEBT, firmware 6.21.5, Windows 11, 1.9.0 binaries, 24 December 2026):
+**Tested on the headphones** (MOMENTUM 5 M5AEBT, firmware 6.21.5, Windows 11, on 26 December 2026 with the final binaries unless stated otherwise):
 
 - `ctl essais`: 14 out of 14 settings written, read back, then restored and read back again, including pause in transparency.
 - The Windows app started its service, read the settings, then switched pause in transparency both ways: the screen and the headphones gave the same value each time.
-- A scene tied to a program was applied 11 seconds after that program started (the service checks every 20 seconds). The program name was written neither to the event log nor to the history.
-- `ctl media` and `ctl minuterie` controlled a real Windows player: pause, resume, then pause after one minute. The quick panel button also paused it.
+- A scene tied to a program was applied 17 seconds after that program started (the service checks every 20 seconds). The program name was written neither to the event log nor to the history.
+- On 24 December 2026, before the dependency update, `ctl media` and `ctl minuterie` controlled a real Windows player: pause, resume, then pause after one minute. The quick panel button also paused it.
 - ANC slider, from request to confirmation, measured on 23 December 2026 with the code now in 1.9.0: median 807 ms with the former full read-back, 251 and 274 ms with the new one (ten tries per series).
-- Settings ready after opening the app with the service stopped: 3.3 and 3.1 s with 1.8.0, 1.8 and 1.6 s with 1.9.0 (two tries per version, same PC).
+- Settings ready after opening the app with the service stopped: 3.3 and 3.1 s with 1.8.0, 1.8 and 1.6 s with 1.9.0 (24 December 2026, two tries per version, same PC).
 
 **Checked automatically, without headphones:** tests on Windows and Linux; Windows, KDE and GNOME apps opened in demo mode, in French and English; update from 1.8.0 with the Windows installer, the `.deb` (Debian 13, Ubuntu 26.04), the `.rpm` (Fedora 44 and 45), the Flatpak and the Linux archive, with data kept; installation on Arch Linux.
 
