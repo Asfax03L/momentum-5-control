@@ -13,7 +13,7 @@ body:
     attributes:
       label: Version
       description: Shown in “About”, or by `ctl --version` · Visible dans « À propos » ou avec `ctl --version`.
-      placeholder: "1.9.1"
+      placeholder: "1.10.0"
     validations:
       required: true
   - type: dropdown

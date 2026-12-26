@@ -173,7 +173,7 @@ jobs:
         run: |
           $version = (Select-String -Path Cargo.toml -Pattern '^version = "(.*)"$' | Select-Object -First 1).Matches.Groups[1].Value
           ./packaging/windows/construire-installateur.ps1 -Version $version -Bin target/release -Sortie installateur
-          foreach ($tag in @('v0.13.0', 'v1.9.0')) {
+          foreach ($tag in @('v0.13.0', 'v1.9.1')) {
             $dir = "precedente/$tag"
             gh release download $tag -p '*-windows-x86_64.zip' -D $dir
             if ($LASTEXITCODE) { throw "Téléchargement de $tag impossible" }
@@ -235,14 +235,14 @@ jobs:
       # Installateur Linux dans un faux dossier personnel : première
       # installation, panne injectée annoncée, reprise, désinstallation (A08).
       # D'abord une mise à jour depuis l'archive de la dernière stable publiée.
-      - name: Installateur Linux et mise à jour depuis la 1.9.0
+      - name: Installateur Linux et mise à jour depuis la 1.9.1
         env:
           QMAKE: /usr/bin/qmake6
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release download v1.9.0 -p '*-linux-x86_64.tar.gz' -p '*-linux-x86_64.tar.gz.sha256' -D precedente
+          gh release download v1.9.1 -p '*-linux-x86_64.tar.gz' -p '*-linux-x86_64.tar.gz.sha256' -D precedente
           (cd precedente && sha256sum -c ./*.sha256 && tar -xzf ./*.tar.gz)
-          sh scripts/essai-installateur-linux.sh "$PWD/precedente/openheadset-control-v1.9.0-linux-x86_64"
+          sh scripts/essai-installateur-linux.sh "$PWD/precedente/openheadset-control-v1.9.1-linux-x86_64"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: openheadset-linux-x86_64

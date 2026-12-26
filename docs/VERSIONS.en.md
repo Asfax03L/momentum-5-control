@@ -45,7 +45,7 @@ When the service cannot reach the headset, it also reports the battery level sup
 
 `notifications.txt` gains the `batterie-pleine` key (default `oui`) for a notification when the headset reports 100% while plugged in. A file without this key keeps its other choices. On Windows, the service can now report the system battery level when the headset is unreachable, as on Linux since 1.6.0. The GNOME client accepts `--panneau` and `--cache`.
 
-## After 1.9.1
+## Since 1.10.0
 
 In `scenes.txt`, `auto` also accepts `lieu:LATITUDE,LONGITUDE,RADIUS`. An older version ignores these scenes, and refuses to save a scene or back up the settings while they exist. On Linux they are kept but never triggered.
 

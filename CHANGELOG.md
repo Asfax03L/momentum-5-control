@@ -12,6 +12,96 @@ refuse de publier sans elles) :
 - « À faire après la mise à jour » : les actions concrètes par système,
   ou « Rien de particulier » avec la raison.
 
+## v1.10.0 — 26/12/2026
+
+### En bref
+
+- **L'application s'affiche maintenant sous le nom « Momentum 5 Control »** partout : fenêtres, icône, notifications, menus, widget Plasma, extension Decky, installateur. Les noms des fichiers à télécharger ne changent pas.
+- **Windows, mise à jour en un clic** : quand une nouvelle version est annoncée, le bouton « Mettre à jour » la télécharge, vérifie son empreinte, l'installe et relance l'application. Réglages et démarrage avec Windows sont gardés. Il servira à partir de la version suivante.
+- **Windows, version portable** : une archive à décompresser et lancer, sans rien installer. Les composants de Microsoft sont dedans, les réglages restent dans son dossier.
+- **Windows, écouter seulement en USB** : pour qui écoute par le câble, un interrupteur empêche Windows d'utiliser aussi le casque en audio Bluetooth. Les réglages continuent de passer en Bluetooth.
+- **Windows, scènes par lieu** : une scène peut se lancer toute seule en arrivant à la maison ou au bureau. La position est lue par Windows et reste sur le PC.
+- **Windows, clé USB BTD 700** : si elle est branchée, son état est affiché (liaison, codec, format, mode, micrologiciel), en lecture seule.
+- **Flatpak sous Ubuntu 24.04, Debian 12 et leurs dérivées** : le service garde enfin sa connexion. Un composant ancien du système la lui faisait perdre après chaque réponse. Le Flatpak passe aussi à l'environnement KDE 6.12.
+- **Interface Windows** : bibliothèques mises à jour, même apparence. Il faut Windows App Runtime 2.6.4 ou plus récent.
+
+### À faire après la mise à jour
+
+- **Windows, installateur ou archive** :
+  1. Ouvrir l'installateur 1.10.0, ou décompresser l'archive et lancer `installer.ps1`, selon la méthode déjà utilisée.
+  2. S'il annonce que Windows App Runtime manque ou est trop ancien, l'installer depuis [la page de Microsoft](https://aka.ms/windowsappsdk/2.7/latest/windowsappruntimeinstall-x64.exe), puis relancer. La version en place n'est pas touchée tant qu'il manque.
+  3. Si vous aviez coupé le lancement au démarrage de Windows depuis l'application, décocher la case dans l'installateur, sinon il est réactivé.
+  4. Dans le menu Démarrer, chercher « Momentum 5 Control ». L'ancien raccourci est retiré ; s'il était épinglé, épingler le nouveau.
+- **Windows, version portable** : quitter d'abord la version installée, une seule peut tenir le casque. Garder `portable.txt` et le dossier `Donnees` lors des mises à jour.
+- **Flatpak** : arrêter le service avant d'installer (`flatpak kill io.github.asfax03l.openheadset-control`). L'environnement KDE 6.12 est téléchargé la première fois ; l'ancien se retire ensuite avec `flatpak uninstall --unused`.
+- **Widget Plasma** : le mettre à jour aussi, pour qu'il affiche le nouveau nom.
+- **KDE** : dans les raccourcis du système, la rubrique s'appelle maintenant « Momentum 5 Control ». Les touches choisies sont gardées.
+- **Decky** : installer la nouvelle archive par-dessus l'ancienne. Si les deux noms apparaissent, redémarrer Steam.
+- **Depuis la 1.8.0 ou avant** : lire aussi les consignes de la [v1.9.0](https://github.com/Asfax03L/momentum-5-control/releases/tag/v1.9.0).
+
+Où trouver les nouveautés, sous Windows :
+
+- **Mise à jour en un clic** : Paramètres, activer « Avis de nouvelle version » (désactivé par défaut).
+- **Écouter seulement en USB** et **clé BTD 700** : page « Connexion et audio ». La bascule prend une dizaine de secondes et coupe le son ; sans le câble, il n'y a plus ni son ni micro.
+- **Scènes par lieu** : éditeur de scènes, « Automatique », « en arrivant à un lieu », puis « Ma position actuelle ». Autoriser la localisation des applications de bureau dans les paramètres de confidentialité de Windows. Une version plus ancienne de l'application ignore ces scènes et refuse de sauvegarder les réglages tant qu'elles existent.
+
+### Détails et qualification
+
+- **Essayé sur le casque** (MOMENTUM 5 M5AEBT, micrologiciel 6.21.5, Windows 11, 26/12/2026) : les 14 réglages de la suite d'essais, chacun écrit, relu, remis et relu ; le panneau rapide et son anti-vent ; la bascule « Écouter seulement en USB » dans les deux sens, réglages toujours connectés et modifiables.
+- **Essayé sur une vraie clé BTD 700** (micrologiciel 3.11.0) : les six informations, sans aucune écriture.
+- **Essayé sous Ubuntu 24.04** (Flatpak 1.14.6, `xdg-dbus-proxy` 0.1.5) : trois démarrages du service, puis 24 demandes simultanées sur la même connexion. Avec la 1.9.1, le service disparaissait du bus après chaque réponse.
+- **Mise à jour en un clic** : l'installateur est lancé par la CI avec les mêmes options, application ouverte, et l'application est relancée. Le téléchargement et le contrôle de l'empreinte sont essayés sur l'installateur publié de la 1.9.1. L'enchaînement complet ne pourra être essayé qu'avec la version suivante.
+- **Version portable** : essayée sur une machine sans Windows App Runtime ; le composant et les données viennent bien de son dossier.
+- **Position de Windows** : lue sur un PC, à 212 m près par le Wi-Fi.
+- **Pas essayé** : une arrivée réelle à un lieu, le son par le câble pendant l'écoute en USB, le nouveau nom dans Decky et dans les raccourcis de KDE sur un vrai bureau, l'interface KDE sous Ubuntu 24.04, l'écoute avec Narrateur ou Orca.
+- Aucune commande du casque ajoutée ni modifiée. Les noms internes gardent « openheadset » (identifiant Flatpak, dossiers, fichiers publiés), pour ne rien dédoubler lors d'une mise à jour.
+- L'installateur n'est pas signé. L'empreinte contrôlée par la mise à jour en un clic vient de GitHub : elle ne protège pas d'un compte GitHub compromis. Détails : [sécurité](https://github.com/Asfax03L/momentum-5-control/blob/v1.10.0/docs/SECURITE.md).
+
+### English highlights
+
+- **The app is now called “Momentum 5 Control” everywhere**: windows, icon, notifications, menus, Plasma widget, Decky plugin, installer. Download file names do not change.
+- **Windows, one-click update:** when a new version is announced, “Update now” downloads it, checks its hash, installs it and restarts the app. Your settings and the start with Windows choice are kept. It will be useful from the next version on.
+- **Windows, portable version:** an archive to extract and run, with nothing to install. The Microsoft components are included and settings stay in its folder.
+- **Windows, listen over USB only:** if you listen through the cable, a switch stops Windows from also using the headphones for Bluetooth audio. Settings still go over Bluetooth.
+- **Windows, scenes by place:** a scene can start by itself when you arrive home or at the office. Windows reads the location and it stays on the PC.
+- **Windows, BTD 700 USB key:** when plugged in, its state is shown (link, codec, format, mode, firmware), read only.
+- **Flatpak on Ubuntu 24.04, Debian 12 and derivatives:** the service finally keeps its connection. An old system component made it lose the connection after each answer. The Flatpak also moves to the KDE 6.12 environment.
+- **Windows interface:** updated libraries, same look. Windows App Runtime 2.6.4 or later is required.
+
+### After updating
+
+- **Windows, installer or archive:**
+  1. Open the 1.10.0 installer, or extract the archive and run `installer.ps1`, whichever you already use.
+  2. If it reports that Windows App Runtime is missing or too old, install it from [Microsoft's page](https://aka.ms/windowsappsdk/2.7/latest/windowsappruntimeinstall-x64.exe), then run it again. The version in place is left alone until then.
+  3. If you had turned off starting with Windows from the app, untick the box in the installer, otherwise it is turned back on.
+  4. In the Start menu, look for “Momentum 5 Control”. The old shortcut is removed; if you had pinned it, pin the new one.
+- **Windows, portable version:** quit the installed version first, only one can hold the headphones. Keep `portable.txt` and the `Donnees` folder when updating.
+- **Flatpak:** stop the service before installing (`flatpak kill io.github.asfax03l.openheadset-control`). The KDE 6.12 environment is downloaded the first time; remove the old one afterwards with `flatpak uninstall --unused`.
+- **Plasma widget:** update it too, so that it shows the new name.
+- **KDE:** in the system shortcuts, the section is now called “Momentum 5 Control”. Your keys are kept.
+- **Decky:** install the new archive over the old one. If both names appear, restart Steam.
+- **From 1.8.0 or earlier:** also read the instructions of [v1.9.0](https://github.com/Asfax03L/momentum-5-control/releases/tag/v1.9.0).
+
+Where to find the new features on Windows:
+
+- **One-click update:** Settings, turn on “New version notice” (off by default).
+- **Listen over USB only** and **BTD 700 key:** “Connection and audio” page. Switching takes about ten seconds and interrupts the sound; without the cable there is no sound and no microphone.
+- **Scenes by place:** scene editor, “Automatic”, “when arriving at a place”, then “My current location”. Allow location for desktop apps in the Windows privacy settings. An older version of the app ignores these scenes and refuses to back up the settings while they exist.
+
+### Details and qualification
+
+- **Tested on the headphones** (MOMENTUM 5 M5AEBT, firmware 6.21.5, Windows 11, 26 December 2026): the 14 settings of the test suite, each written, read back, restored and read again; the quick panel and its anti-wind tile; switching “Listen over USB only” both ways, with settings still connected and changeable.
+- **Tested on a real BTD 700 key** (firmware 3.11.0): all six values, without any write.
+- **Tested on Ubuntu 24.04** (Flatpak 1.14.6, `xdg-dbus-proxy` 0.1.5): three service starts, then 24 simultaneous requests on the same connection. With 1.9.1 the service vanished from the bus after each answer.
+- **One-click update:** CI runs the installer with the same options while the app is open, and the app is restarted. Download and hash check were tested on the published 1.9.1 installer. The full sequence can only be tested with the next version.
+- **Portable version:** tested on a machine without Windows App Runtime; the component and the data do come from its folder.
+- **Windows location:** read on one PC, accurate to 212 m over Wi-Fi.
+- **Not tested:** a real arrival at a place, sound through the cable while listening over USB only, the new name in Decky and in the KDE shortcuts on a real desktop, the KDE interface on Ubuntu 24.04, listening with Narrator or Orca.
+- No headphone command added or changed. Internal names keep “openheadset” (Flatpak identifier, folders, published files) so that updating does not create duplicates.
+- The installer is not signed. The hash checked by the one-click update comes from GitHub: it does not protect against a compromised GitHub account. Details: [security](https://github.com/Asfax03L/momentum-5-control/blob/v1.10.0/docs/SECURITE.en.md).
+
+For packages, installation steps and verification in English, see the [download center](https://asfax03l.github.io/momentum-5-control/en/download.html), the [installation guide](https://github.com/Asfax03L/momentum-5-control/blob/v1.10.0/docs/INSTALLATION.en.md) and the [verification guide](https://github.com/Asfax03L/momentum-5-control/blob/v1.10.0/docs/VERIFIER.en.md).
+
 ## v1.9.1 — 26/12/2026
 
 ### En bref
