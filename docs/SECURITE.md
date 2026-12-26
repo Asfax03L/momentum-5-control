@@ -162,8 +162,15 @@ activé seulement par l'utilisateur dans les Paramètres
 le seul en-tête `User-Agent: Momentum-5-Control`. GitHub voit l'adresse IP,
 rien d'autre n'est envoyé. La réponse est analysée par
 `momentum_core::update_check`, qui n'accepte qu'une publication du dépôt
-(ni brouillon, ni préversion) et n'ouvre que sa page, sur demande. Rien
-n'est téléchargé ni installé. Jamais en démonstration, jamais dans le
+(ni brouillon, ni préversion) et n'ouvre que sa page, sur demande.
+
+Sous Windows, le bouton « Mettre à jour » télécharge l'installateur de cette
+publication : nom et adresse exacts, taille et empreinte SHA-256 annoncées
+par GitHub, sinon rien n'est lancé. Il s'exécute avec les droits de
+l'utilisateur. L'empreinte protège d'un fichier abîmé ou remplacé en route,
+pas d'un compte GitHub compromis : l'exécutable n'est pas signé, et
+l'attestation de provenance se vérifie à la main ([VERIFIER.md](VERIFIER.md)).
+Rien n'est téléchargé ni installé sans ce clic. Jamais en démonstration, jamais dans le
 Flatpak (sans permission réseau ; mises à jour par Flatpak).
 
 ## Signaler une faille

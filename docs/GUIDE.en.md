@@ -174,9 +174,11 @@ than a bug:
 
 Settings > **New version notice** (off by default): at startup, the
 interface reads the latest release on GitHub and points out a newer
-version, with a “View the release” button. Only your IP address and the
-application name reach GitHub; nothing is downloaded or installed
-automatically. The Flatpak is updated by Flatpak. What each version
+version, with a “View the release” button. On Windows, when the app was
+installed, an **Update now** button downloads the installer, checks its
+hash, installs it and restarts the app; your settings and the start with
+Windows choice are kept. Only your IP address and the application name reach
+GitHub; nothing is downloaded or installed without a click. The Flatpak is updated by Flatpak. What each version
 guarantees: [version policy](VERSIONS.en.md).
 
 ## 10. Where your data lives

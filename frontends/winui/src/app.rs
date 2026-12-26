@@ -42,7 +42,7 @@ use tray_icon::menu::{
 use tray_icon::{Icon, MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent};
 use windows_reactor::*;
 
-use crate::{desktop, taskbar};
+use crate::{desktop, taskbar, update};
 
 /// Pause avant de recontacter un service injoignable.
 const RETRY: Duration = Duration::from_secs(3);
@@ -404,6 +404,10 @@ enum Msg {
     UpdateCheck,
     UpdateResult(update_check::Outcome),
     OpenRelease,
+    /// Mise à jour en un clic demandée, puis la raison d'un échec : une
+    /// réussite arrête ce programme.
+    UpdateInstall,
+    UpdateInstallFailed(String),
 }
 
 // Le contenu de `Incoming` ne passe qu'une fois d'un thread à l'autre.
@@ -526,6 +530,8 @@ struct Root {
     update_enabled: bool,
     update: Option<update_check::Outcome>,
     update_busy: bool,
+    update_installing: bool,
+    update_problem: Option<String>,
     notifications: NotificationPrefs,
 }
 
@@ -1478,9 +1484,12 @@ impl Component for Root {
             update_enabled: update_check::load_enabled(),
             update: None,
             update_busy: false,
+            update_installing: false,
+            update_problem: None,
             notifications: NotificationPrefs::load(),
         };
         let mut root = root;
+        update::clean();
         // Avis de nouvelle version : une lecture au lancement, si activé.
         if root.update_enabled && !demo::requested() {
             root.update_busy = true;
@@ -1880,6 +1889,24 @@ impl Component for Root {
             Msg::UpdateResult(outcome) => {
                 self.update_busy = false;
                 self.update = Some(outcome);
+            }
+            Msg::UpdateInstall => {
+                if let Some(update_check::Outcome::Available(r)) = &self.update
+                    && let Some(installer) = r.installer.clone()
+                    && !self.update_installing
+                    && update::installed()
+                {
+                    self.update_installing = true;
+                    self.update_problem = None;
+                    let autostart = Autostart::named(AUTOSTART_VALUE).is_enabled();
+                    context.spawn_background(move |_| {
+                        Msg::UpdateInstallFailed(update::install(&installer, autostart))
+                    });
+                }
+            }
+            Msg::UpdateInstallFailed(reason) => {
+                self.update_installing = false;
+                self.update_problem = Some(reason);
             }
             Msg::OpenRelease => {
                 // Page vérifiée par `parse_latest` : publication du dépôt.
@@ -2979,7 +3006,11 @@ impl Root {
             return None;
         }
         let current = env!("CARGO_PKG_VERSION");
-        let text = if self.update_busy {
+        let text = if self.update_installing {
+            tr("Téléchargement puis installation… L'application va redémarrer.").to_string()
+        } else if let Some(reason) = &self.update_problem {
+            trf("Mise à jour impossible : {}.", &[reason])
+        } else if self.update_busy {
             tr("Vérification en cours…").to_string()
         } else {
             self.update
@@ -2987,28 +3018,44 @@ impl Root {
                 .map(|o| o.text(current))
                 .unwrap_or_default()
         };
-        let available = matches!(self.update, Some(update_check::Outcome::Available(_)));
-        some(
-            StackPanel::new()
-                .orientation(Orientation::Horizontal)
-                .spacing(8.0)
-                .children((
-                    TextBlock::new()
-                        .text(text)
-                        .vertical_alignment(VerticalAlignment::Center)
-                        .text_wrapping(TextWrapping::Wrap),
-                    if available {
-                        Button::new()
-                            .on_click(context.message(Msg::OpenRelease))
-                            .content(tr("Voir la publication"))
-                    } else {
-                        Button::new()
-                            .is_enabled(!self.update_busy && !demo::requested())
-                            .on_click(context.message(Msg::UpdateCheck))
-                            .content(tr("Vérifier maintenant"))
-                    },
-                )),
-        )
+        let release = match &self.update {
+            Some(update_check::Outcome::Available(release)) => Some(release),
+            _ => None,
+        };
+        // Un clic suffit quand l'application est installée et que la
+        // publication porte un installateur vérifiable.
+        let one_click = release.is_some_and(|r| r.installer.is_some()) && update::installed();
+        let label = TextBlock::new()
+            .text(text)
+            .vertical_alignment(VerticalAlignment::Center)
+            .text_wrapping(TextWrapping::Wrap);
+        let buttons = StackPanel::new()
+            .orientation(Orientation::Horizontal)
+            .spacing(8.0)
+            .keyed_children(present([
+                one_click.then(|| {
+                    Button::new()
+                        .style(ButtonStyle::Accent)
+                        .is_enabled(!self.update_installing)
+                        .on_click(context.message(Msg::UpdateInstall))
+                        .content(tr("Mettre à jour"))
+                        .into()
+                }),
+                release.map(|_| {
+                    Button::new()
+                        .on_click(context.message(Msg::OpenRelease))
+                        .content(tr("Voir la publication"))
+                        .into()
+                }),
+                release.is_none().then(|| {
+                    Button::new()
+                        .is_enabled(!self.update_busy && !demo::requested())
+                        .on_click(context.message(Msg::UpdateCheck))
+                        .content(tr("Vérifier maintenant"))
+                        .into()
+                }),
+            ]));
+        some(StackPanel::new().spacing(8.0).children((label, buttons)))
     }
 
     fn home(&self, context: &mut ViewContext<Self>) -> View {
