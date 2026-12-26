@@ -1,6 +1,6 @@
 # Étude d'un client Web Momentum 5 Control
 
-Décision à prendre après revue de cette étude. Le client, le prototype RFCOMM et l'adaptateur WASM sont au stade de proposition.
+WEB-01 a été autorisée pour la preuve de faisabilité en lecture seule. Les résultats et réserves figurent dans le [rapport WEB-01](WEB-01.md). Les phases suivantes restent à décider.
 
 ## Transport et compatibilité
 

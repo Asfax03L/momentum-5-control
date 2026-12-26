@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>OpenHeadset Control · WEB-01</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <main>
+    <h1>Vérifier la liaison avec le MOMENTUM 5</h1>
+    <p>Prototype local en lecture seule. Appairez d’abord le casque dans les réglages Bluetooth du système. Quittez le client natif si le port est occupé.</p>
+    <div class="actions">
+      <button id="connect" disabled>Sélectionner le casque</button>
+      <button id="stop" disabled>Fermer le port</button>
+    </div>
+    <p id="status" role="status">Vérification du navigateur…</p>
+    <dl aria-label="Dernières lectures">
+      <dt>Modèle</dt><dd id="model">—</dd>
+      <dt>Micrologiciel</dt><dd id="firmware">—</dd>
+      <dt>Batterie</dt><dd id="battery">—</dd>
+    </dl>
+  </main>
+  <script type="module" src="./main.ts"></script>
+</body>
+</html>
