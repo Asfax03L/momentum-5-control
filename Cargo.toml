@@ -61,7 +61,7 @@ windows = { version = "0.101.0", features = [
     "Foundation_Collections",
     "Media_Control",
     "Devices_Bluetooth",
-    "Win32_Devices_Bluetooth",
+    "Win32_Devices_Bluetooth", "Win32_Devices_HumanInterfaceDevice",
     "Devices_Bluetooth_Rfcomm",
     "Devices_Bluetooth_GenericAttributeProfile",
     "Devices_Enumeration",
