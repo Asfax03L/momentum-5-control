@@ -73,7 +73,7 @@ Facultatif, où trouver les nouveautés :
 
 - Dans le Flatpak, une scène ne peut pas se lancer avec un programme : le bac à sable ne voit pas ceux du PC.
 - Le `.rpm` est construit pour Fedora 44 et suivantes : Fedora 43 n'est plus maintenue depuis le 2 décembre 2026.
-- Sur Ubuntu 24.04 et ses dérivées, le Flatpak peut ne pas joindre son service, à cause d'un composant ancien du système (`xdg-dbus-proxy` 0.1.5). C'était déjà le cas possible avec la 1.8.0, et ce n'est pas essayé ici.
+- Sur Ubuntu 24.04 et ses dérivées, le Flatpak peut ne pas joindre son service, à cause d'un composant ancien du système (`xdg-dbus-proxy` 0.1.5). C'était déjà possible avec la 1.8.0 ; ce cas n'a pas été essayé.
 - Sous Linux, le nom du réseau vient de NetworkManager. Sans lui, une scène liée à un réseau ne se lance pas.
 - L'import AutoEq est une approximation : le profil est lu à la fréquence de chaque bande, le préampli est ignoré et une courbe trop haute est abaissée en entier.
 - Les heures d'utilisation d'avant la mise à jour peuvent être trop basses : la 1.8.0 notait moins de mesures.
@@ -83,7 +83,7 @@ Facultatif, où trouver les nouveautés :
 **À savoir aussi** :
 
 - Une sauvegarde des réglages contient le texte des scènes, donc les noms de programmes et de réseaux saisis. Les vérifier avant de partager ce fichier.
-- Pour les scènes liées à un programme, le service lit la liste des programmes ouverts, seulement si une scène le demande, et n'écrit aucun de ces noms ([détails](docs/SECURITE.md)).
+- Pour les scènes liées à un programme, le service lit la liste des programmes ouverts, seulement si une scène le demande, et n'écrit aucun de ces noms ([détails](https://github.com/Asfax03L/momentum-5-control/blob/v1.9.0/docs/SECURITE.md)).
 - Corrigé sous Windows : un second clic sur l'icône ferme le panneau rapide, une scène lancée depuis la liste de raccourcis de la barre des tâches attend que le casque soit lu, et un mode choisi juste après le curseur ANC n'est plus annulé.
 - Un autre appareil Bluetooth qui ne répond pas ne provoque plus d'avis « déconnecté » puis « reconnecté » en boucle.
 - Quand le service ne répond pas, l'écran le dit et indique quoi faire. Un service arrêté volontairement reste arrêté tant que l'application n'est pas quittée puis rouverte. Dans le Flatpak, la fenêtre ouverte le relance une fois.
@@ -161,7 +161,7 @@ Optional, where to find the new features:
 **Also good to know:**
 
 - A settings backup contains the text of the scenes, including the program and network names you entered. Check them before sharing the file.
-- For scenes tied to a program, the service reads the list of running programs, only if a scene asks for it, and writes none of these names ([details](docs/SECURITE.en.md)).
+- For scenes tied to a program, the service reads the list of running programs, only if a scene asks for it, and writes none of these names ([details](https://github.com/Asfax03L/momentum-5-control/blob/v1.9.0/docs/SECURITE.en.md)).
 - Fixed on Windows: a second click on the icon closes the quick panel, a scene started from the taskbar jump list waits until the headphones have been read, and a mode chosen right after the ANC slider is no longer cancelled.
 - Another Bluetooth device that does not answer no longer causes a loop of “disconnected” then “reconnected” notices.
 - When the service does not answer, the screen says so and what to do. A service stopped on purpose stays stopped until the app is quit and opened again. In the Flatpak, the open window restarts it once.
