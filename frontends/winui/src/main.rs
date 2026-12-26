@@ -21,6 +21,8 @@ mod desktop;
 mod panel;
 #[cfg(windows)]
 mod taskbar;
+#[cfg(windows)]
+mod update;
 
 fn main() {
     #[cfg(windows)]

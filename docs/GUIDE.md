@@ -184,9 +184,12 @@ Une question plutôt qu'un bogue :
 
 Paramètres > **Avis de nouvelle version** (désactivé par défaut) : au
 lancement, l'interface lit la dernière publication sur GitHub et signale
-une version plus récente, avec un bouton « Voir la publication ». Seules
-votre adresse IP et le nom de l'application parviennent à GitHub ; rien
-n'est téléchargé ni installé automatiquement. Le Flatpak se met à jour par
+une version plus récente, avec un bouton « Voir la publication ». Sous
+Windows, si l'application a été installée, un bouton **Mettre à jour**
+télécharge l'installateur, vérifie son empreinte, l'installe puis relance
+l'application ; réglages et choix du démarrage avec Windows sont gardés.
+Seules votre adresse IP et le nom de l'application parviennent à GitHub ;
+rien n'est téléchargé ni installé sans un clic. Le Flatpak se met à jour par
 Flatpak. Ce que garantit chaque version :
 [politique de versions](VERSIONS.md).
 

@@ -2159,6 +2159,24 @@ Checking…
 Voir la publication
 View the release
 
+Mettre à jour
+Update now
+
+Téléchargement puis installation… L'application va redémarrer.
+Downloading, then installing… The app will restart.
+
+Mise à jour impossible : {}.
+Update failed: {}.
+
+il manque un composant de Microsoft ; ouvrez la publication et lancez l'installateur à la main, il dira lequel
+a Microsoft component is missing; open the release and run the installer yourself, it will say which one
+
+l'installateur s'est arrêté (code {})
+the installer stopped (code {})
+
+le fichier reçu ne correspond pas à la publication
+the downloaded file does not match the release
+
 Vérifier maintenant
 Check now
 

@@ -109,6 +109,27 @@ Installer
 '== réinstallation par-dessus'
 Installer
 
+if ($VerifierDemarrage) {
+    '== mise à jour demandée depuis l''application (mêmes options)'
+    Start-Process (Join-Path $dest 'momentum-winui.exe') -ArgumentList '--cache'
+    Start-Sleep -Seconds 3
+    $avant = Get-Process momentum-winui -ErrorAction SilentlyContinue | Where-Object { $_.Path -and [IO.Path]::GetDirectoryName($_.Path) -eq $dest }
+    Verifier $avant 'application en marche avant la mise à jour'
+    $p = Start-Process $Installateur -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/RELANCER', '/TASKS=demarrage' -PassThru
+    # Pas de -Wait : il attendrait aussi l'application relancée.
+    $null = $p.Handle
+    if (-not $p.WaitForExit(120000)) { throw 'Mise à jour sans fin' }
+    Verifier ($p.ExitCode -eq 0) "mise à jour terminée (code $($p.ExitCode))"
+    $limite = (Get-Date).AddSeconds(15)
+    do {
+        Start-Sleep -Milliseconds 500
+        $apres = Get-Process momentum-winui -ErrorAction SilentlyContinue | Where-Object { $_.Path -and [IO.Path]::GetDirectoryName($_.Path) -eq $dest }
+    } while (-not $apres -and (Get-Date) -lt $limite)
+    Verifier ($apres -and $apres.Id -ne $avant.Id) 'application relancée après la mise à jour'
+    Get-Process momentum-winui, momentum-daemon -ErrorAction SilentlyContinue |
+        Where-Object { $_.Path -and [IO.Path]::GetDirectoryName($_.Path) -eq $dest } | Stop-Process -Force
+}
+
 $serviceRepond = $null
 if ($VerifierDemarrage) {
     '== démarrage de WinUI et réponse du daemon'

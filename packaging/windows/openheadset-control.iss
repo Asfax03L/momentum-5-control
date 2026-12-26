@@ -112,6 +112,11 @@ Type: filesandordirs; Name: "{localappdata}\Programs\momentum-ctl-win.nouveau"
 Filename: "{app}\momentum-winui.exe"; Description: "{cm:RunApp}"; Flags: nowait postinstall skipifsilent
 
 [Code]
+{ Mise à jour demandée depuis l'application (/RELANCER) : elle est arrêtée
+  pour être remplacée, puis relancée ici, même si l'installation a échoué. }
+var
+  Arretee: Boolean;
+
 function PowerShell(Script: String): Integer;
 var
   Code: Integer;
@@ -186,8 +191,19 @@ end;
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
   Result := '';
-  if not StopInstalled() then
+  Arretee := StopInstalled();
+  if not Arretee then
     Result := ExpandConstant('{cm:ProcessusActif}');
+end;
+
+procedure DeinitializeSetup();
+var
+  Code: Integer;
+  Programme: String;
+begin
+  Programme := ExpandConstant('{localappdata}\Programs\momentum-ctl-win\momentum-winui.exe');
+  if Arretee and (Pos('/RELANCER', UpperCase(GetCmdTail)) > 0) and FileExists(Programme) then
+    Exec(Programme, '', '', SW_SHOWNORMAL, ewNoWait, Code);
 end;
 
 function InitializeUninstall(): Boolean;

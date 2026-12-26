@@ -2,8 +2,10 @@
 //! dans les Paramètres, l'interface lit au lancement la dernière
 //! publication du dépôt sur l'API GitHub (une requête GET, sans autre
 //! donnée que l'adresse IP et l'en-tête `User-Agent`), puis la compare à sa
-//! propre version. Aucune télémétrie, aucun téléchargement : l'utilisateur
-//! ouvre la page de la publication s'il le souhaite.
+//! propre version. Aucune télémétrie, et rien n'est téléchargé sans un clic :
+//! l'utilisateur ouvre la page de la publication ou, sous Windows avec
+//! l'application installée, demande la mise à jour. L'installateur doit alors
+//! venir de la même publication et avoir l'empreinte que GitHub annonce.
 //!
 //! La requête elle-même appartient aux interfaces (WinRT sous Windows,
 //! `XMLHttpRequest` de QML sous KDE). Jamais en démonstration ; jamais dans
@@ -26,6 +28,61 @@ pub struct Release {
     pub version: (u64, u64, u64),
     pub tag: String,
     pub url: String,
+    /// Installateur Windows de cette publication, s'il est complet et sûr.
+    pub installer: Option<Installer>,
+}
+
+/// Installateur Windows joint à une publication.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Installer {
+    pub name: String,
+    pub url: String,
+    pub size: u64,
+    pub sha256: [u8; 32],
+}
+
+/// Bien plus que l'installateur (environ 5 Mo) : au-delà, on refuse.
+const MAX_INSTALLER: u64 = 200 * 1024 * 1024;
+
+/// Installateur de l'étiquette `tag` : nom et adresse exacts, taille et
+/// empreinte annoncées par GitHub. `None` au moindre écart.
+fn parse_installer(release: &serde_json::Value, tag: &str) -> Option<Installer> {
+    let name = format!("openheadset-control-{tag}-windows-x86_64-installateur.exe");
+    let url = format!("{RELEASES_PREFIX}download/{tag}/{name}");
+    let asset = release
+        .get("assets")?
+        .as_array()?
+        .iter()
+        .find(|a| a.get("name").and_then(|n| n.as_str()) == Some(&name))?;
+    if asset.get("browser_download_url")?.as_str()? != url
+        || asset.get("state")?.as_str()? != "uploaded"
+    {
+        return None;
+    }
+    let size = asset.get("size")?.as_u64()?;
+    if size == 0 || size > MAX_INSTALLER {
+        return None;
+    }
+    let sha256 = parse_sha256(asset.get("digest")?.as_str()?)?;
+    Some(Installer {
+        name,
+        url,
+        size,
+        sha256,
+    })
+}
+
+/// Empreinte `sha256:<64 chiffres hexadécimaux>`.
+fn parse_sha256(text: &str) -> Option<[u8; 32]> {
+    let hex = text.strip_prefix("sha256:")?;
+    if hex.len() != 64 || !hex.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return None;
+    }
+    let mut out = [0; 32];
+    for (i, byte) in out.iter_mut().enumerate() {
+        *byte = u8::from_str_radix(&hex[2 * i..2 * i + 2], 16).ok()?;
+    }
+    Some(out)
 }
 
 /// `MAJEUR.MINEUR.CORRECTIF` d'une étiquette `vX.Y.Z` ou d'une version.
@@ -58,6 +115,7 @@ pub fn parse_latest(json: &str) -> Option<Release> {
     }
     Some(Release {
         version: parse_version(&tag)?,
+        installer: parse_installer(&value, &tag),
         tag,
         url,
     })
@@ -167,6 +225,58 @@ mod tests {
             Outcome::from_response("1.2.0", Ok(&json)),
             Outcome::UpToDate
         );
+    }
+
+    #[test]
+    fn the_installer_must_match_the_release_exactly() {
+        let nom = "openheadset-control-v2.0.0-windows-x86_64-installateur.exe";
+        let adresse = format!("{RELEASES_PREFIX}download/v2.0.0/{nom}");
+        let empreinte = format!("sha256:{}", "0a".repeat(32));
+        let lire = |nom: &str, url: &str, digest: &str, taille: u64, etat: &str| {
+            let json = format!(
+                r#"{{"tag_name":"v2.0.0","html_url":"{RELEASES_PREFIX}tag/v2.0.0","draft":false,"prerelease":false,
+                "assets":[{{"name":"autre.zip"}},{{"name":"{nom}","browser_download_url":"{url}","digest":"{digest}","size":{taille},"state":"{etat}"}}]}}"#
+            );
+            // La publication reste annoncée, avec ou sans installateur.
+            parse_latest(&json).expect("publication").installer
+        };
+        let bon = lire(nom, &adresse, &empreinte, 4_633_585, "uploaded").expect("installateur");
+        assert_eq!(bon.sha256, [0x0a; 32]);
+        assert_eq!((bon.size, bon.url.as_str()), (4_633_585, adresse.as_str()));
+
+        let ailleurs = format!("https://example.com/{nom}");
+        let autre_version = format!("{RELEASES_PREFIX}download/v1.0.0/{nom}");
+        for (n, u, d, t, e) in [
+            (
+                "installateur.exe",
+                adresse.as_str(),
+                empreinte.as_str(),
+                10,
+                "uploaded",
+            ),
+            (nom, ailleurs.as_str(), empreinte.as_str(), 10, "uploaded"),
+            (
+                nom,
+                autre_version.as_str(),
+                empreinte.as_str(),
+                10,
+                "uploaded",
+            ),
+            (nom, adresse.as_str(), "", 10, "uploaded"),
+            (nom, adresse.as_str(), "sha256:0a", 10, "uploaded"),
+            (nom, adresse.as_str(), "md5:0a0a", 10, "uploaded"),
+            (nom, adresse.as_str(), empreinte.as_str(), 0, "uploaded"),
+            (
+                nom,
+                adresse.as_str(),
+                empreinte.as_str(),
+                u64::MAX,
+                "uploaded",
+            ),
+            (nom, adresse.as_str(), empreinte.as_str(), 10, "new"),
+        ] {
+            assert_eq!(lire(n, u, d, t, e), None, "{n} {u} {d} {t} {e}");
+        }
     }
 
     #[test]
