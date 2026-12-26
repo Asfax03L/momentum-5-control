@@ -161,17 +161,17 @@ mod tests {
 
     #[test]
     fn only_the_installed_app_updates_itself() {
-        let local = Path::new(r"C:\Users\essai\AppData\Local");
+        let local = Path::new(r"C:\Profils\essai\AppData\Local");
         let at = |p: &str| is_installed_at(Path::new(p), local);
         assert!(at(
-            r"C:\Users\essai\AppData\Local\Programs\momentum-ctl-win\momentum-winui.exe"
+            r"C:\Profils\essai\AppData\Local\Programs\momentum-ctl-win\momentum-winui.exe"
         ));
         assert!(at(
-            r"c:\users\essai\appdata\local\programs\Momentum-ctl-win\momentum-winui.exe"
+            r"c:\profils\essai\appdata\local\programs\Momentum-ctl-win\momentum-winui.exe"
         ));
         assert!(!at(r"D:\Portable\momentum-winui.exe"));
         assert!(!at(
-            r"C:\Users\essai\AppData\Local\Programs\momentum-ctl-win.ancien\momentum-winui.exe"
+            r"C:\Profils\essai\AppData\Local\Programs\momentum-ctl-win.ancien\momentum-winui.exe"
         ));
     }
 
