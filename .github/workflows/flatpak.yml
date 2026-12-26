@@ -181,14 +181,6 @@ jobs:
           # L'essai n'a de sens qu'avec l'ancien composant.
           dpkg --compare-versions "$(dpkg-query -W -f '${Version}' xdg-dbus-proxy)" lt 0.1.6
           flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-      - name: TEMPORAIRE, la 1.9.1 publiée sur ce système
-        continue-on-error: true
-        run: |
-          curl -fsSLO "https://github.com/$GITHUB_REPOSITORY/releases/download/v1.9.1/openheadset-control-v1.9.1-x86_64.flatpak"
-          flatpak install --user --noninteractive -y ./openheadset-control-v1.9.1-x86_64.flatpak
-          export XDG_DATA_DIRS="$HOME/.local/share/flatpak/exports/share:/usr/local/share:/usr/share"
-          dbus-run-session -- sh scripts/essai-flatpak-ancien.sh "$APP" && echo "1.9.1 : OK" || echo "1.9.1 : EN ECHEC"
-          flatpak uninstall --user --noninteractive -y "$APP"
       - name: Service du Flatpak sous Ubuntu 24.04
         run: |
           flatpak install --user --noninteractive -y "./$BUNDLE"
