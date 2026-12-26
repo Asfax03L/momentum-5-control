@@ -14,6 +14,7 @@ use crate::device::{
     AudioMode, DeviceError, EqState, Headset, HeadsetState, NoiseModeRequest, ProfileSelection,
 };
 use crate::i18n::{tr, trf};
+use crate::place::Place;
 use crate::presets::Preset;
 use crate::transport::Transport;
 
@@ -45,9 +46,11 @@ pub const DEFAULT_SCENES: &str = "\
 #   egaliseur = nom d'un préréglage         (exige son = egaliseur)
 #   basses    = on | off                    (exige son = egaliseur)
 #   auto      = connexion | HH:MM | application:NOM | reseau:NOM
+#               | lieu:LATITUDE,LONGITUDE,RAYON
 #               (application automatique, facultative : à la connexion du
 #               casque, chaque jour à cette heure, au lancement d'un
-#               programme ou à la connexion du PC à un réseau ; une seule
+#               programme, à la connexion du PC à un réseau ou, sous
+#               Windows, en arrivant à un lieu, rayon en mètres ; une seule
 #               scène par déclenchement)
 # Les réglages s'appliquent un par un ; l'application s'arrête à la première erreur.
 
@@ -146,11 +149,14 @@ pub enum Trigger {
     /// Quand le PC se connecte à ce réseau (nom du Wi-Fi ou du profil
     /// réseau), si le casque est connecté.
     Network(String),
+    /// En arrivant à ce lieu, si le casque est connecté (Windows).
+    Place(Place),
 }
 
 /// Préfixes des déclenchements par programme et par réseau.
 const APP_PREFIX: &str = "application:";
 const NETWORK_PREFIX: &str = "reseau:";
+const PLACE_PREFIX: &str = "lieu:";
 /// Longueur maximale d'un nom de programme ou de réseau.
 const MAX_TRIGGER_NAME_CHARS: usize = 64;
 
@@ -188,6 +194,9 @@ impl Trigger {
         if let Some(name) = value.strip_prefix(NETWORK_PREFIX) {
             return trigger_name(name, tr("réseau")).map(Trigger::Network);
         }
+        if let Some(place) = value.strip_prefix(PLACE_PREFIX) {
+            return Place::parse(place).map(Trigger::Place);
+        }
         let bad = || {
             tr("auto : connexion, une heure HH:MM (00:00 à 23:59), application:NOM ou reseau:NOM")
                 .to_string()
@@ -209,6 +218,7 @@ impl Trigger {
             Trigger::At { hour, minute } => format!("{hour:02}:{minute:02}"),
             Trigger::App(name) => format!("{APP_PREFIX}{name}"),
             Trigger::Network(name) => format!("{NETWORK_PREFIX}{name}"),
+            Trigger::Place(place) => format!("{PLACE_PREFIX}{}", place.code()),
         }
     }
 
@@ -230,6 +240,7 @@ impl Trigger {
             }
             Trigger::App(name) => trf("au lancement de {}", &[name]),
             Trigger::Network(name) => trf("sur le réseau {}", &[name]),
+            Trigger::Place(place) => place.label(),
         }
     }
 }
@@ -1011,6 +1022,8 @@ mod tests {
             "",
             "application:",
             "reseau:  ",
+            "lieu:",
+            "lieu:95,0,200",
             "application:a#b",
         ] {
             assert!(Trigger::parse(bad).is_err(), "{bad}");

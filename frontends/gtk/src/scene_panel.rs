@@ -102,7 +102,7 @@ impl ScenePanel {
         let auto = combo(tr("Automatique"), &SCENE_AUTO_CHOICES);
         // Heure (HH:MM), nom du programme ou du réseau, selon le choix.
         let auto_time = adw::EntryRow::builder()
-            .title(tr("Heure, programme ou réseau"))
+            .title(tr("Heure, programme, réseau ou lieu"))
             .build();
         let preview = adw::ActionRow::builder().title(tr("Aperçu")).build();
         let notice = adw::ActionRow::new();

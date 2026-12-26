@@ -43,6 +43,7 @@ WinUI and KDE share the `momentum_client::Command` API. Most controls are availa
 | Sleep timer (tray menu) | ✅ | ✅ | Pauses the PC media players; also `ctl minuterie`. |
 | Usage: connected time, noise-mode share | ✅ | ✅ | Computed from the battery history and event log. |
 | Scenes triggered by a program or a network | ✅ | ✅ | Checked by the service; programs are invisible in Flatpak. |
+| Scenes triggered when arriving at a place | ✅ | — | Windows location; no source chosen on Linux. |
 | Light and dark theme | ✅ | ✅ | Application-only Breeze colors under Plasma. |
 | Autostart at login | ✅ | ✅ | Flatpak uses the desktop portal. |
 | Single instance | ✅ | ✅ | |

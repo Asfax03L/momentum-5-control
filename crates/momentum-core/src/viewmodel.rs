@@ -966,21 +966,23 @@ pub const SCENE_SOUND_CHOICES: [&str; 4] = [
 /// Choix du contrôle du bruit d'une scène.
 pub const SCENE_NOISE_CHOICES: [&str; 4] = ["inchangé", "adaptatif", "personnalisé", "arrêt"];
 /// Application automatique d'une scène : jamais, à la connexion, à une
-/// heure, au lancement d'un programme, sur un réseau.
-pub const SCENE_AUTO_CHOICES: [&str; 5] = [
+/// heure, au lancement d'un programme, sur un réseau, à un lieu.
+pub const SCENE_AUTO_CHOICES: [&str; 6] = [
     "jamais",
     "à la connexion",
     "chaque jour à l'heure",
     "au lancement d'un programme",
     "sur le réseau",
+    "en arrivant à un lieu (Windows)",
 ];
 /// Ce qu'il faut saisir dans le champ du déclenchement, selon le choix.
-pub const SCENE_AUTO_HINTS: [&str; 5] = [
+pub const SCENE_AUTO_HINTS: [&str; 6] = [
     "",
     "",
     "Heure (HH:MM)",
     "Programme (ex. : steam.exe, firefox)",
     "Nom du réseau (Wi-Fi)",
+    "Latitude, longitude, rayon en mètres",
 ];
 
 /// Indication du champ du déclenchement pour le choix `auto`.
@@ -1006,7 +1008,7 @@ pub struct SceneForm {
     pub equalizer: i32,
     pub bass_boost: i32,
     /// Indice dans [`SCENE_AUTO_CHOICES`] ; heure `HH:MM` (2), nom du
-    /// programme (3) ou du réseau (4) dans `auto_time`.
+    /// programme (3), du réseau (4) ou lieu (5) dans `auto_time`.
     pub auto: i32,
     pub auto_time: String,
 }
@@ -1077,10 +1079,12 @@ pub fn scene_form(scene: &Scene, equalizers: &[String]) -> SceneForm {
             Some(Trigger::At { .. }) => 2,
             Some(Trigger::App(_)) => 3,
             Some(Trigger::Network(_)) => 4,
+            Some(Trigger::Place(_)) => 5,
         },
         auto_time: match &scene.auto {
             Some(t @ Trigger::At { .. }) => t.code(),
             Some(Trigger::App(name) | Trigger::Network(name)) => name.clone(),
+            Some(Trigger::Place(place)) => place.code(),
             _ => String::new(),
         },
     }
@@ -1123,6 +1127,7 @@ pub fn scene_from_form(form: &SceneForm, equalizers: &[String]) -> Result<Scene,
             2 => Some(Trigger::parse(&form.auto_time)?),
             3 => Some(Trigger::parse(&format!("application:{}", form.auto_time))?),
             4 => Some(Trigger::parse(&format!("reseau:{}", form.auto_time))?),
+            5 => Some(Trigger::parse(&format!("lieu:{}", form.auto_time))?),
             _ => None,
         },
     };

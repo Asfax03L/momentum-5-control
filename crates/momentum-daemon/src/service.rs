@@ -403,8 +403,9 @@ impl Presence {
 
 /// Scènes automatiques, vérifiées toutes les 20 s : à heure fixe (une fois
 /// par jour), au lancement d'un programme et à la connexion du PC à un
-/// réseau ; seulement si le casque est connecté et inscriptible. Les noms
-/// observés ne sont jamais journalisés.
+/// réseau ; toutes les minutes en arrivant à un lieu. Seulement si le casque
+/// est connecté et inscriptible. Programmes, réseaux et position ne sont lus
+/// que si une scène les utilise, et jamais journalisés.
 pub fn spawn_scheduler(shared: Arc<Mutex<Shared>>) -> anyhow::Result<()> {
     use momentum_core::scenes::Trigger;
     use momentum_service::presence;
@@ -414,6 +415,8 @@ pub fn spawn_scheduler(shared: Arc<Mutex<Shared>>) -> anyhow::Result<()> {
             let mut last: Option<(u32, u8, u8)> = None;
             let mut programs = Presence::default();
             let mut networks = Presence::default();
+            let mut arrivals = momentum_core::place::Arrivals::default();
+            let mut turn = 0u8;
             loop {
                 std::thread::sleep(std::time::Duration::from_secs(20));
                 let (scene_list, _) = paths::load_scenes();
@@ -453,6 +456,28 @@ pub fn spawn_scheduler(shared: Arc<Mutex<Shared>>) -> anyhow::Result<()> {
                     due.extend(
                         scenes::scenes_for_new_networks(&scene_list, &before, &now)
                             .into_iter()
+                            .map(|s| s.name.clone()),
+                    );
+                }
+                let places: Vec<_> = scene_list
+                    .iter()
+                    .filter_map(|s| match &s.auto {
+                        Some(Trigger::Place(place)) => Some(*place),
+                        _ => None,
+                    })
+                    .collect();
+                turn = (turn + 1) % 3;
+                if !places.is_empty()
+                    && turn == 0
+                    && let Some(position) = presence::position()
+                {
+                    let arrived = arrivals.observe(&places, &position);
+                    due.extend(
+                        scene_list
+                            .iter()
+                            .filter(|s| {
+                                matches!(&s.auto, Some(Trigger::Place(p)) if arrived.contains(p))
+                            })
                             .map(|s| s.name.clone()),
                     );
                 }
