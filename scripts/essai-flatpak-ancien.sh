@@ -7,18 +7,19 @@
 #   dbus-run-session -- sh scripts/essai-flatpak-ancien.sh identifiant
 set -eu
 app=$1
+erreurs=$(mktemp)
 proprietaire() {
     gdbus call --session --dest org.freedesktop.DBus --object-path /org/freedesktop/DBus \
         --method org.freedesktop.DBus.GetNameOwner org.openheadset.Control
 }
 etat() {
-    timeout --kill-after=5s 25s flatpak run --command=ctl "$app" --service-requis --json etat 2>/dev/null |
+    timeout --kill-after=5s 25s flatpak run --command=ctl "$app" --service-requis --json etat 2>"$erreurs" |
         python3 -c 'import json,sys; assert json.load(sys.stdin)["version"] == 1'
 }
 trap 'flatpak kill "$app" >/dev/null 2>&1 || :' EXIT
 
 for tentative in 1 2 3; do
-    etat || { echo "réponse $tentative : ÉCHEC"; exit 1; }
+    etat || { echo "réponse $tentative : ÉCHEC"; cat "$erreurs"; exit 1; }
     echo "réponse $tentative : le service répond"
 done
 avant=$(proprietaire)

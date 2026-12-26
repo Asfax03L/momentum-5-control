@@ -187,12 +187,10 @@ jobs:
           curl -fsSLO "https://github.com/$GITHUB_REPOSITORY/releases/download/v1.9.1/openheadset-control-v1.9.1-x86_64.flatpak"
           flatpak install --user --noninteractive -y ./openheadset-control-v1.9.1-x86_64.flatpak
           export XDG_DATA_DIRS="$HOME/.local/share/flatpak/exports/share:/usr/local/share:/usr/share"
-          export DBUS_SYSTEM_BUS_ADDRESS="unix:path=$RUNNER_TEMP/ohc-no-system-bus"
           dbus-run-session -- sh scripts/essai-flatpak-ancien.sh "$APP" && echo "1.9.1 : OK" || echo "1.9.1 : EN ECHEC"
           flatpak uninstall --user --noninteractive -y "$APP"
       - name: Service du Flatpak sous Ubuntu 24.04
         run: |
           flatpak install --user --noninteractive -y "./$BUNDLE"
           export XDG_DATA_DIRS="$HOME/.local/share/flatpak/exports/share:/usr/local/share:/usr/share"
-          export DBUS_SYSTEM_BUS_ADDRESS="unix:path=$RUNNER_TEMP/ohc-no-system-bus"
           dbus-run-session -- sh scripts/essai-flatpak-ancien.sh "$APP"
