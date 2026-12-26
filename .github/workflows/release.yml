@@ -277,5 +277,8 @@ jobs:
             ./*
           # Tous les fichiers sont bien attachés avant de rendre public.
           count=$(gh release view "${GITHUB_REF_NAME}" --json assets --jq '.assets | length')
-          test "$count" -eq 18
+          # Nombre compté sur place : un paquet ajouté ne bloque plus la fin.
+          attendus=$(find . -maxdepth 1 -type f | wc -l)
+          echo "$count fichiers attachés sur $attendus"
+          test "$count" -eq "$attendus"
           gh release edit "${GITHUB_REF_NAME}" --draft=false
