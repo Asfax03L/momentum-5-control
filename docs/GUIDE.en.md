@@ -18,7 +18,7 @@ update, no factory reset.
 2. Run it: per-user installation, no administrator rights. The executables
    are not signed: SmartScreen may ask for confirmation (“More info” > “Run
    anyway”).
-3. The interface needs **Windows App Runtime 2 x64** (2.4.0.0 or later) and
+3. The interface needs **Windows App Runtime 2 x64** (2.6.4.0 or later) and
    the **Visual C++ v14 x64 Redistributable**. If one is missing, the
    installer stops without changing anything and tells you
    ([where to get them](INSTALLATION.en.md)). Windows 10 and ARM64 still need

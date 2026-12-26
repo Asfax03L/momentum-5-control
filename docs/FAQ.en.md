@@ -58,7 +58,7 @@ checksum and provenance attestation ([verification guide](VERIFIER.en.md)).
 
 ### “Windows App Runtime 2 not found”.
 
-The WinUI interface depends on it, version 2.4.0.0 or later. Install it from
+The WinUI interface depends on it, version 2.6.4.0 or later. Install it from
 <https://aka.ms/windowsappsdk/2.7/latest/windowsappruntimeinstall-x64.exe>
 or with `winget install Microsoft.WindowsAppRuntime.2`, then run the
 installer again. It also requires the

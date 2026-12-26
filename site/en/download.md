@@ -23,7 +23,7 @@ Choose your system below. Published packages target x86-64 PCs. Headset writes h
 
 **Per-user installer**
 
-Windows App Runtime 2 x64 (2.4.0.0 or later), the Visual C++ v14 x64 Redistributable and Bluetooth. Windows 10 and ARM64 still need qualification. Run the installer, then launch Momentum 5 Control from the Start menu.
+Windows App Runtime 2 x64 (2.6.4.0 or later), the Visual C++ v14 x64 Redistributable and Bluetooth. Windows 10 and ARM64 still need qualification. Run the installer, then launch Momentum 5 Control from the Start menu.
 
 <p data-paquet="exe" hidden></p>
 

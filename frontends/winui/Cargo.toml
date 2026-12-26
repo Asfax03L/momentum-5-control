@@ -21,7 +21,7 @@ momentum-client.workspace = true
 momentum-service.workspace = true
 tray-icon.workspace = true
 windows.workspace = true
-windows-reactor = "0.100.0"
+windows-reactor = "0.101.0"
 
 [build-dependencies]
 embed-resource.workspace = true

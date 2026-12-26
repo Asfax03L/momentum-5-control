@@ -70,7 +70,7 @@ Each file comes with a SHA-256 checksum and a provenance attestation. See the [v
 
 | System | File |
 |---|---|
-| Windows 11 x86-64 | `…-windows-x86_64-installateur.exe` — per-user installer, no administrator rights; needs Windows App Runtime 2 x64 (2.4.0.0 or later) and the Microsoft Visual C++ v14 x64 Redistributable |
+| Windows 11 x86-64 | `…-windows-x86_64-installateur.exe` — per-user installer, no administrator rights; needs Windows App Runtime 2 x64 (2.6.4.0 or later) and the Microsoft Visual C++ v14 x64 Redistributable |
 | Bazzite and other read-only systems | `…-x86_64.flatpak` — `flatpak install --user …` |
 | Debian, Ubuntu | `openheadset-control_…_amd64.deb` |
 | Fedora | `openheadset-control-….x86_64.rpm` |

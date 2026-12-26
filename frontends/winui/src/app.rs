@@ -3,6 +3,7 @@
 use momentum_core::home_presentation::{self, Availability, availability, headset_summary};
 use momentum_core::i18n::{tr, trf};
 use std::ops::ControlFlow;
+use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex, OnceLock};
@@ -297,7 +298,6 @@ enum Msg {
     /// Message du service, puis attente du suivant.
     Service(Arc<Mutex<Option<Incoming>>>),
     Navigate(Option<String>),
-    PaneOpen(bool),
     ReconnectHeadset,
     NoiseMode(Option<usize>),
     Level(f64, u64),
@@ -426,7 +426,6 @@ struct Root {
     settings_plan: Option<momentum_core::settings_transfer::ImportPlan>,
     page: Page,
     wide_home: bool,
-    nav_open: bool,
     snapshot: Snapshot,
     service_error: Option<String>,
     /// `service_error` ne dit qu'un démarrage en cours.
@@ -1150,10 +1149,9 @@ impl Root {
             }
             Desk::Layout(wide) => {
                 self.wide_home = wide;
-                self.nav_open = wide;
             }
             Desk::Panel => {
-                if !context.open_window(View::component::<crate::panel::Panel>(())) {
+                if !context.open_window::<crate::panel::Panel>(()) {
                     desktop::show();
                 }
             }
@@ -1391,9 +1389,9 @@ impl Component for Root {
                 _ => {}
             }
         }));
-        MenuEvent::set_event_handler(Some(|event: MenuEvent| {
+        MenuEvent::set_event_handler(Some(Arc::new(|event: MenuEvent| {
             let _ = desk().0.send(Desk::Menu(event.id));
-        }));
+        })));
 
         // Raccourcis globaux : `raccourcis.txt` (page Paramètres).
         let (hotkey_thread, errors) = register_hotkeys(&paths::load_hotkey_config());
@@ -1402,7 +1400,6 @@ impl Component for Root {
         let root = Self {
             page,
             wide_home: true,
-            nav_open: true,
             snapshot: Snapshot::default(),
             service_error: None,
             service_starting: false,
@@ -1501,7 +1498,6 @@ impl Component for Root {
     fn update(&mut self, message: Msg, context: &ComponentContext<Self>) {
         let state = self.snapshot.state;
         match message {
-            Msg::PaneOpen(open) => self.nav_open = open,
             Msg::Service(cell) => {
                 let incoming = cell.lock().ok().and_then(|mut c| c.take());
                 match incoming.as_ref() {
@@ -2439,7 +2435,7 @@ impl Component for Root {
         context.window_title(tr("Momentum 5 Control"));
         context.window_visuals(
             WindowVisuals::new()
-                .backdrop(WindowBackdrop::Mica)
+                .backdrop(SystemBackdrop::Mica)
                 .theme(window_theme(self.dark))
                 .client_size(1100.0, 780.0)
                 .constraints(WindowConstraints {
@@ -2467,44 +2463,36 @@ impl Component for Root {
                     // Repères stables pour l'accessibilité et les essais UIA.
                     .automation_id(format!("nav-{tag}"))
                     .is_selected(*p == self.page)
-                    .slots([
-                        SlotView::new(NavigationViewItemSlot::Content, tr(label)),
-                        SlotView::new(NavigationViewItemSlot::Icon, FontIcon::new().glyph(*glyph)),
-                    ]),
+                    .icon(windows_reactor::Icon::font(*glyph))
+                    .content(tr(label)),
             )
         });
+        let mut body = StackPanel::new()
+            .spacing(12.0)
+            .margin(Thickness::new(20.0, 24.0, 20.0, 24.0));
+        if self.page != Page::Home {
+            body = body.max_width(860.0);
+        }
         NavigationView::new()
             .pane_title(tr("Momentum 5 Control"))
             // Mode natif compact/fermé quand la largeur diminue.
             .pane_display_mode(NavigationViewPaneDisplayMode::Auto)
-            .is_pane_open(self.nav_open)
-            .on_is_pane_open_changed(context.callback(Msg::PaneOpen))
             .open_pane_length(220.0)
             .is_settings_visible(false)
             .is_back_button_visible(NavigationViewBackButtonVisible::Collapsed)
-            .on_selected_tag_changed(context.callback(Msg::Navigate))
-            .slots([
-                SlotView::collection(NavigationViewSlot::MenuItems, items),
-                SlotView::new(
-                    NavigationViewSlot::Content,
-                    // Repère de la page affichée (essais UIA) : un panneau
-                    // n'apparaît pas dans l'arbre UI Automation, le
-                    // ScrollViewer si.
-                    ScrollViewer::new()
-                        .automation_id(format!("page-{}", self.page.tag()))
-                        .content(
-                            StackPanel::new()
-                                .spacing(12.0)
-                                .margin(Thickness::new(20.0, 24.0, 20.0, 24.0))
-                                .max_width(if self.page == Page::Home {
-                                    None
-                                } else {
-                                    Some(860.0)
-                                })
-                                .children((self.header(context), page)),
-                        ),
-                ),
-            ])
+            .on_selected_tag_changed(
+                context.callback(|tag: Option<Rc<str>>| Msg::Navigate(tag.map(|t| t.to_string()))),
+            )
+            .keyed_menu_items(items)
+            .content(
+                // Repère de la page affichée (essais UIA) : un panneau
+                // n'apparaît pas dans l'arbre UI Automation, le
+                // ScrollViewer si.
+                ScrollViewer::new()
+                    .automation_id(format!("page-{}", self.page.tag()))
+                    .content(body.children((self.header(context), page))),
+            )
+            .into()
     }
 }
 
@@ -2598,6 +2586,36 @@ pub(crate) fn window_theme(dark: Option<bool>) -> WindowTheme {
     }
 }
 
+/// Enfants présents seulement (`None` : rien à cet endroit). Chacun garde sa
+/// place comme clé : un voisin qui apparaît ne recrée pas les suivants.
+fn present(children: impl IntoIterator<Item = Option<View>>) -> Vec<KeyedView> {
+    let children = children.into_iter().enumerate();
+    children
+        .filter_map(|(place, view)| Some(KeyedView::new(place, view?)))
+        .collect()
+}
+
+/// Enfant toujours présent, pour [`present`].
+fn some(view: impl Into<View>) -> Option<View> {
+    Some(view.into())
+}
+
+/// Texte saisi : `windows-reactor` le donne en `Rc<str>`.
+fn typed(
+    context: &ViewContext<Root>,
+    message: impl Fn(String) -> Msg + 'static,
+) -> Callback<Rc<str>> {
+    context.callback(move |text: Rc<str>| message(text.to_string()))
+}
+
+/// Case à cocher : `None` (indéterminée) n'arrive pas, aucune n'a trois états.
+fn checked(
+    context: &ViewContext<Root>,
+    message: impl Fn(bool) -> Msg + 'static,
+) -> Callback<Option<bool>> {
+    context.callback(move |on: Option<bool>| message(on.unwrap_or(false)))
+}
+
 fn card(title: &str, content: impl Into<View>) -> View {
     Border::new()
         .background(ThemeBrush::CardBackground)
@@ -2615,6 +2633,7 @@ fn card(title: &str, content: impl Into<View>) -> View {
                 content.into(),
             )),
         )
+        .into()
 }
 
 /// Ligne « libellé, description — interrupteur ».
@@ -2647,14 +2666,11 @@ fn switch_row(
                 .automation_name(label)
                 .grid_column(1),
         ))
+        .into()
 }
 
-fn availability_hint(status: Availability) -> View {
-    if status.enabled() {
-        View::empty()
-    } else {
-        small(status.reason())
-    }
+fn availability_hint(status: Availability) -> Option<View> {
+    (!status.enabled()).then(|| small(status.reason()))
 }
 
 /// Cartes de l'accueil : hiérarchie compacte inspirée de la maquette,
@@ -2686,6 +2702,7 @@ fn home_card(title: &str, glyph: &str, content: impl Into<View>) -> View {
                 content.into(),
             )),
         )
+        .into()
 }
 
 /// Le TogglePattern conserve l'état accessible ; le libellé Activé /
@@ -2700,36 +2717,39 @@ fn home_switch(
     if matches!(status, Availability::Unread | Availability::Disconnected) {
         return available_switch(label, description, on, status, toggled);
     }
-    StackPanel::new().spacing(4.0).children((
-        Grid::new()
-            .columns([GridLength::Star(1.0), GridLength::Auto])
-            .column_spacing(14.0)
-            .children((
-                StackPanel::new().spacing(4.0).children((
-                    TextBlock::new()
-                        .text(label)
-                        .text_wrapping(TextWrapping::Wrap),
-                    small(description),
-                )),
-                ToggleSwitch::new()
-                    .is_on(on)
-                    .is_enabled(status.enabled())
-                    .automation_name(label)
-                    .on_toggled(toggled)
-                    .min_width(0.0)
-                    .width(48.0)
-                    .grid_column(1)
-                    .vertical_alignment(VerticalAlignment::Center)
-                    .slots([
-                        SlotView::new(ToggleSwitchSlot::OnContent, TextBlock::new().text("")),
-                        SlotView::new(ToggleSwitchSlot::OffContent, TextBlock::new().text("")),
-                    ]),
-            )),
-        availability_hint(status),
-    ))
+    StackPanel::new()
+        .spacing(4.0)
+        .keyed_children(present([
+            some(
+                Grid::new()
+                    .columns([GridLength::Star(1.0), GridLength::Auto])
+                    .column_spacing(14.0)
+                    .children((
+                        StackPanel::new().spacing(4.0).children((
+                            TextBlock::new()
+                                .text(label)
+                                .text_wrapping(TextWrapping::Wrap),
+                            small(description),
+                        )),
+                        ToggleSwitch::new()
+                            .is_on(on)
+                            .is_enabled(status.enabled())
+                            .automation_name(label)
+                            .on_toggled(toggled)
+                            .min_width(0.0)
+                            .width(48.0)
+                            .grid_column(1)
+                            .vertical_alignment(VerticalAlignment::Center)
+                            .on_content("")
+                            .off_content(""),
+                    )),
+            ),
+            availability_hint(status),
+        ]))
+        .into()
 }
 
-fn small(text: impl Into<String>) -> View {
+fn small(text: impl AsRef<str>) -> View {
     TextBlock::new()
         .text(text)
         .font_size(12.0)
@@ -2747,16 +2767,28 @@ fn available_switch(
     toggled: Callback<bool>,
 ) -> View {
     if matches!(status, Availability::Unread | Availability::Disconnected) {
-        return StackPanel::new().spacing(4.0).children((
-            TextBlock::new().text(label),
-            small(description),
-            availability_hint(status),
-        ));
+        return StackPanel::new()
+            .spacing(4.0)
+            .keyed_children(present([
+                some(TextBlock::new().text(label)),
+                some(small(description)),
+                availability_hint(status),
+            ]))
+            .into();
     }
-    StackPanel::new().spacing(4.0).children((
-        switch_row(label, description, on, status.enabled(), toggled),
-        availability_hint(status),
-    ))
+    StackPanel::new()
+        .spacing(4.0)
+        .keyed_children(present([
+            some(switch_row(
+                label,
+                description,
+                on,
+                status.enabled(),
+                toggled,
+            )),
+            availability_hint(status),
+        ]))
+        .into()
 }
 
 /// Lecture de la dernière publication (fil de fond).
@@ -2869,8 +2901,8 @@ impl Root {
                     )),
                 )
         });
-        StackPanel::new().spacing(8.0).children((
-            TextBlock::new()
+        StackPanel::new().spacing(8.0).keyed_children(present([
+            some(TextBlock::new()
                 .text(if self.page == Page::Home && self.assistant.is_none() {
                     tr("Accueil").to_string()
                 } else {
@@ -2879,8 +2911,8 @@ impl Root {
                 .font_size(28.0)
                 .text_wrapping(TextWrapping::Wrap)
                 .automation_heading_level(AutomationHeadingLevel::Level1)
-                .font_weight(FontWeight::SEMI_BOLD),
-            StackPanel::new()
+                .font_weight(FontWeight::SEMI_BOLD)),
+            some(StackPanel::new()
                 .orientation(Orientation::Horizontal)
                 .spacing(8.0)
                 .children((
@@ -2889,17 +2921,17 @@ impl Root {
                         .width(16.0)
                         .height(16.0),
                     TextBlock::new().text(status).opacity(0.8),
-                )),
-            InfoBar::new()
+                ))),
+            some(InfoBar::new()
                 .is_open(demo::requested())
                 .is_closable(false)
                 .severity(InfoBarSeverity::Informational)
                 .message(tr(
                     "Démonstration : données simulées (aucun casque, aucun service)",
-                )),
+                ))),
             // Hauteur réservée : un retour de lecture ne déplace pas le
             // curseur sous la souris ni le point de défilement.
-            TextBlock::new()
+            some(TextBlock::new()
                 .text(if self.guided_eq.active() {
                     tr("Assistant EQ en cours — ouvrez Égaliseur pour continuer ou restaurer.")
                         .into()
@@ -2916,8 +2948,8 @@ impl Root {
                         .into()
                 } else {
                     self.slider_edits.notice(&self.snapshot)
-                }),
-            InfoBar::new()
+                })),
+            some(InfoBar::new()
                 .is_open(!v.banner.is_empty())
                 .is_closable(false)
                 .severity(if v.banner_is_warning {
@@ -2925,25 +2957,26 @@ impl Root {
                 } else {
                     InfoBarSeverity::Informational
                 })
-                .message(v.banner.clone()),
-            InfoBar::new()
+                .message(v.banner.clone())),
+            some(InfoBar::new()
                 .is_open(self.reconnect_notice.is_some())
                 .is_closable(false)
                 .severity(InfoBarSeverity::Informational)
-                .message(self.reconnect_notice.clone().unwrap_or_default()),
-            confirm.map_or_else(View::empty, View::from),
+                .message(self.reconnect_notice.clone().unwrap_or_default())),
+            confirm.map(View::from),
             match &self.update {
                 Some(update_check::Outcome::Available(_)) => self.update_row(context),
-                _ => View::empty(),
+                _ => None,
             },
-        ))
+        ]))
+        .into()
     }
 
     /// État de l'avis de nouvelle version, avec « Voir la publication »
     /// quand une version plus récente existe.
-    fn update_row(&self, context: &mut ViewContext<Self>) -> View {
+    fn update_row(&self, context: &mut ViewContext<Self>) -> Option<View> {
         if !self.update_enabled {
-            return View::empty();
+            return None;
         }
         let current = env!("CARGO_PKG_VERSION");
         let text = if self.update_busy {
@@ -2955,25 +2988,27 @@ impl Root {
                 .unwrap_or_default()
         };
         let available = matches!(self.update, Some(update_check::Outcome::Available(_)));
-        StackPanel::new()
-            .orientation(Orientation::Horizontal)
-            .spacing(8.0)
-            .children((
-                TextBlock::new()
-                    .text(text)
-                    .vertical_alignment(VerticalAlignment::Center)
-                    .text_wrapping(TextWrapping::Wrap),
-                if available {
-                    Button::new()
-                        .on_click(context.message(Msg::OpenRelease))
-                        .content(tr("Voir la publication"))
-                } else {
-                    Button::new()
-                        .is_enabled(!self.update_busy && !demo::requested())
-                        .on_click(context.message(Msg::UpdateCheck))
-                        .content(tr("Vérifier maintenant"))
-                },
-            ))
+        some(
+            StackPanel::new()
+                .orientation(Orientation::Horizontal)
+                .spacing(8.0)
+                .children((
+                    TextBlock::new()
+                        .text(text)
+                        .vertical_alignment(VerticalAlignment::Center)
+                        .text_wrapping(TextWrapping::Wrap),
+                    if available {
+                        Button::new()
+                            .on_click(context.message(Msg::OpenRelease))
+                            .content(tr("Voir la publication"))
+                    } else {
+                        Button::new()
+                            .is_enabled(!self.update_busy && !demo::requested())
+                            .on_click(context.message(Msg::UpdateCheck))
+                            .content(tr("Vérifier maintenant"))
+                    },
+                )),
+        )
     }
 
     fn home(&self, context: &mut ViewContext<Self>) -> View {
@@ -3012,6 +3047,14 @@ impl Root {
                     .enumerate()
                     .filter(|(i, _)| is_connected(*i) == connected)
                     .map(|(i, row)| {
+                        let mut action = Border::new().grid_column(1);
+                        if row.can_act {
+                            action = action.content(
+                                Button::new()
+                                    .on_click(context.message(Msg::ToggleConnection(i)))
+                                    .content(row.action.clone()),
+                            );
+                        }
                         KeyedView::new(
                             format!("{i}-{}", row.name),
                             Grid::new()
@@ -3024,13 +3067,7 @@ impl Root {
                                             .text_wrapping(TextWrapping::Wrap),
                                         small(row.status.clone()),
                                     )),
-                                    Border::new().grid_column(1).content(if row.can_act {
-                                        Button::new()
-                                            .on_click(context.message(Msg::ToggleConnection(i)))
-                                            .content(row.action.clone())
-                                    } else {
-                                        View::empty()
-                                    }),
+                                    action,
                                 )),
                         )
                     }),
@@ -3082,57 +3119,63 @@ impl Root {
         let noise = home_card(
             tr("Contrôle du bruit"),
             "\u{E7F6}",
-            StackPanel::new().spacing(10.0).children((
-                noise_modes,
+            StackPanel::new().spacing(10.0).keyed_children(present([
+                some(noise_modes),
                 availability_hint(a.noise),
-                Grid::new()
-                    .columns([GridLength::Star(1.0), GridLength::Auto])
-                    .children((
-                        TextBlock::new()
-                            .text(tr("ANC / transparence"))
-                            .vertical_alignment(VerticalAlignment::Center),
-                        TextBlock::new()
-                            .text(trf("{} %", &[&c.level]))
-                            .font_size(22.0)
-                            .font_weight(FontWeight::SEMI_BOLD)
-                            .foreground(ThemeBrush::Accent)
-                            .grid_column(1),
-                    )),
-                Slider::new()
-                    .minimum(0.0)
-                    .maximum(100.0)
-                    .step_frequency(1.0)
-                    .value(f64::from(
-                        self.slider_edits
-                            .value(SliderKey::Level)
-                            .unwrap_or(c.level as i16),
-                    ))
-                    .is_enabled(a.level.enabled())
-                    .automation_name(tr("ANC ↔ transparence"))
-                    .on_value_changed(context.callback({
-                        let epoch = self.slider_edits.epoch();
-                        move |v| Msg::Level(v, epoch)
-                    })),
-                Grid::new()
-                    .columns([GridLength::Star(1.0), GridLength::Star(1.0)])
-                    .children((
-                        small(tr("ANC maximal")),
-                        TextBlock::new()
-                            .text(tr("Transparence maximale"))
-                            .font_size(12.0)
-                            .text_wrapping(TextWrapping::Wrap)
-                            .horizontal_alignment(HorizontalAlignment::Right)
-                            .grid_column(1),
-                    )),
+                some(
+                    Grid::new()
+                        .columns([GridLength::Star(1.0), GridLength::Auto])
+                        .children((
+                            TextBlock::new()
+                                .text(tr("ANC / transparence"))
+                                .vertical_alignment(VerticalAlignment::Center),
+                            TextBlock::new()
+                                .text(trf("{} %", &[&c.level]))
+                                .font_size(22.0)
+                                .font_weight(FontWeight::SEMI_BOLD)
+                                .foreground(ThemeBrush::Accent)
+                                .grid_column(1),
+                        )),
+                ),
+                some(
+                    Slider::new()
+                        .minimum(0.0)
+                        .maximum(100.0)
+                        .step_frequency(1.0)
+                        .value(f64::from(
+                            self.slider_edits
+                                .value(SliderKey::Level)
+                                .unwrap_or(c.level as i16),
+                        ))
+                        .is_enabled(a.level.enabled())
+                        .automation_name(tr("ANC ↔ transparence"))
+                        .on_value_changed(context.callback({
+                            let epoch = self.slider_edits.epoch();
+                            move |v| Msg::Level(v, epoch)
+                        })),
+                ),
+                some(
+                    Grid::new()
+                        .columns([GridLength::Star(1.0), GridLength::Star(1.0)])
+                        .children((
+                            small(tr("ANC maximal")),
+                            TextBlock::new()
+                                .text(tr("Transparence maximale"))
+                                .font_size(12.0)
+                                .text_wrapping(TextWrapping::Wrap)
+                                .horizontal_alignment(HorizontalAlignment::Right)
+                                .grid_column(1),
+                        )),
+                ),
                 availability_hint(a.level),
-                home_switch(
+                some(home_switch(
                     tr("Anti-vent"),
                     tr("Réduit le bruit du vent sur les micros"),
                     c.anti_wind,
                     a.anti_wind,
                     context.callback(Msg::AntiWind),
-                ),
-            )),
+                )),
+            ])),
         );
         let spatial = home_card(
             tr("Audio spatial"),
@@ -3157,39 +3200,40 @@ impl Root {
         let connections = home_card(
             tr("Appareils"),
             "\u{E702}",
-            StackPanel::new().spacing(12.0).children((
-                home_switch(
+            StackPanel::new().spacing(12.0).keyed_children(present([
+                some(home_switch(
                     tr("Multipoint"),
                     tr("Deux appareils à la fois"),
                     multipoint == Some(true),
                     a.multipoint,
                     context.callback(Msg::Multipoint),
-                ),
-                if rows.is_empty() {
-                    small(tr("Liste des appareils non disponible."))
-                } else {
-                    StackPanel::new().spacing(12.0).children((
-                        small(trf("CONNECTÉS · {}", &[&connected_count])),
-                        device_group(true),
-                        if rows.len() > connected_count {
-                            StackPanel::new().spacing(12.0).children((
-                                small(tr("APPAIRÉS NON CONNECTÉS")),
-                                device_group(false),
-                            ))
-                        } else {
-                            View::empty()
-                        },
-                    ))
-                },
-                small(tr(
-                    "La connexion Bluetooth n'indique pas quel appareil diffuse du son.",
                 )),
-                if !v.writable {
-                    availability_hint(Availability::ReadOnly)
+                if rows.is_empty() {
+                    some(small(tr("Liste des appareils non disponible.")))
                 } else {
-                    View::empty()
+                    some(StackPanel::new().spacing(12.0).keyed_children(present([
+                        some(small(trf("CONNECTÉS · {}", &[&connected_count]))),
+                        some(device_group(true)),
+                        (rows.len() > connected_count).then(|| {
+                            StackPanel::new()
+                                .spacing(12.0)
+                                .children((
+                                    small(tr("APPAIRÉS NON CONNECTÉS")),
+                                    device_group(false),
+                                ))
+                                .into()
+                        }),
+                    ])))
                 },
-            )),
+                some(small(tr(
+                    "La connexion Bluetooth n'indique pas quel appareil diffuse du son.",
+                ))),
+                if v.writable {
+                    None
+                } else {
+                    availability_hint(Availability::ReadOnly)
+                },
+            ])),
         );
         let quick = home_card(
             tr("Au quotidien"),
@@ -3229,24 +3273,27 @@ impl Root {
                 })
                 .content(content)
         };
-        StackPanel::new().spacing(16.0).children((
-            self.headset_card(&v, &summary),
-            Grid::new()
-                .columns(if self.wide_home {
-                    vec![GridLength::Star(1.0), GridLength::Star(1.0)]
-                } else {
-                    vec![GridLength::Star(1.0)]
-                })
-                .rows(vec![GridLength::Auto; if self.wide_home { 2 } else { 4 }])
-                .column_spacing(16.0)
-                .row_spacing(16.0)
-                .children((
-                    position(0, 0, noise),
-                    position(1, 0, connections),
-                    position(0, 1, spatial),
-                    position(1, 1, quick),
-                )),
-        ))
+        StackPanel::new()
+            .spacing(16.0)
+            .children((
+                self.headset_card(&v, &summary),
+                Grid::new()
+                    .columns(if self.wide_home {
+                        vec![GridLength::Star(1.0), GridLength::Star(1.0)]
+                    } else {
+                        vec![GridLength::Star(1.0)]
+                    })
+                    .rows(vec![GridLength::Auto; if self.wide_home { 2 } else { 4 }])
+                    .column_spacing(16.0)
+                    .row_spacing(16.0)
+                    .children((
+                        position(0, 0, noise),
+                        position(1, 0, connections),
+                        position(0, 1, spatial),
+                        position(1, 1, quick),
+                    )),
+            ))
+            .into()
     }
 
     fn headset_card(
@@ -3338,6 +3385,7 @@ impl Root {
                         )),
                     )),
             )
+            .into()
     }
 
     fn sound(&self, context: &mut ViewContext<Self>) -> View {
@@ -3397,24 +3445,25 @@ impl Root {
                 )),
             )
         });
-        StackPanel::new().spacing(12.0).children((
-            guided_card,
-            if self.guided_eq.active() {
-                View::empty()
-            } else {
-                card(
+        if self.guided_eq.active() {
+            return StackPanel::new()
+                .spacing(12.0)
+                .keyed_children(present([some(guided_card)]))
+                .into();
+        }
+        StackPanel::new()
+            .spacing(12.0)
+            .keyed_children(present([
+                some(guided_card),
+                some(card(
                     tr("Mode audio"),
                     RadioButtons::new()
                         .items_source(viewmodel::AUDIO_MODES.map(tr))
                         .max_columns(3)
                         .selected_index(index(sv.audio_mode))
                         .on_selection_changed(context.callback(Msg::AudioMode)),
-                )
-            },
-            if self.guided_eq.active() {
-                View::empty()
-            } else {
-                card(
+                )),
+                some(card(
                     &trf("Égaliseur graphique — {} bandes", &[&count]),
                     StackPanel::new().spacing(10.0).children((
                         StackPanel::new()
@@ -3444,14 +3493,10 @@ impl Root {
                                     .content(tr("Réinitialiser")),
                             )),
                     )),
-                )
-            },
-            if self.guided_eq.active() {
-                View::empty()
-            } else {
-                self.curves_card(v.writable, context)
-            },
-        ))
+                )),
+                some(self.curves_card(v.writable, context)),
+            ]))
+            .into()
     }
 
     fn guided_eq_card(&self, context: &mut ViewContext<Self>) -> View {
@@ -3470,51 +3515,51 @@ impl Root {
                 .text(text)
                 .text_wrapping(TextWrapping::Wrap)
         };
-        card(tr("Assistant EQ guidé"), StackPanel::new().spacing(8.0).automation_id("assistant-eq").children((
-            line(tr("Comparez votre musique à volume modéré. Chaque variante change un groupe de ±1 dB, dans les limites lues. Aucun son automatique ; ce parcours ne mesure pas l'audition.").into()),
-            line(tr("Une copie initiale est conservée dans le sous-dossier assistant-eq des données de l'application. Restaurez ou enregistrez avant de quitter ; une fermeture forcée conserve la dernière courbe appliquée.").into()),
-            if g.active { line(g.title.clone()).font_weight(FontWeight::SEMI_BOLD).automation_id("assistant-eq-etape").into() } else { View::empty() },
-            line(g.status.clone()).automation_id("assistant-eq-etat"),
+        card(tr("Assistant EQ guidé"), StackPanel::new().spacing(8.0).automation_id("assistant-eq").keyed_children(present([
+            some(line(tr("Comparez votre musique à volume modéré. Chaque variante change un groupe de ±1 dB, dans les limites lues. Aucun son automatique ; ce parcours ne mesure pas l'audition.").into())),
+            some(line(tr("Une copie initiale est conservée dans le sous-dossier assistant-eq des données de l'application. Restaurez ou enregistrez avant de quitter ; une fermeture forcée conserve la dernière courbe appliquée.").into())),
+            if g.active { some(line(g.title.clone()).font_weight(FontWeight::SEMI_BOLD).automation_id("assistant-eq-etape")) } else { None },
+            some(line(g.status.clone()).automation_id("assistant-eq-etat")),
             if !g.active {
-                button("Commencer les comparaisons", GuidedAction::Start, g.can_start, context)
-            } else { View::empty() },
+                some(button("Commencer les comparaisons", GuidedAction::Start, g.can_start, context))
+            } else { None },
             if g.active {
-                line(trf("Courbe initiale (dB) : {}", &[&g.initial])).into()
-            } else { View::empty() },
+                some(line(trf("Courbe initiale (dB) : {}", &[&g.initial])))
+            } else { None },
             if g.active {
-                line(trf("Courbe relue (dB) : {}", &[&g.current])).automation_id("assistant-eq-courbe-relue").into()
-            } else { View::empty() },
+                some(line(trf("Courbe relue (dB) : {}", &[&g.current])).automation_id("assistant-eq-courbe-relue"))
+            } else { None },
             if g.active && !g.review {
-                StackPanel::new().orientation(if self.wide_home { Orientation::Horizontal } else { Orientation::Vertical }).spacing(8.0).children((
+                some(StackPanel::new().orientation(if self.wide_home { Orientation::Horizontal } else { Orientation::Vertical }).spacing(8.0).children((
                     button("Moins (−1 dB)", GuidedAction::Less, g.can_listen, context),
                     button("Référence de l'étape", GuidedAction::Reference, g.can_listen, context),
                     button("Plus (+1 dB)", GuidedAction::More, g.can_listen, context),
-                ))
-            } else { View::empty() },
+                )))
+            } else { None },
             if g.can_next || (g.active && !g.review) {
-                button("Garder ce choix et continuer", GuidedAction::Next, g.can_next, context)
-            } else { View::empty() },
+                some(button("Garder ce choix et continuer", GuidedAction::Next, g.can_next, context))
+            } else { None },
             if g.active && g.review {
-                StackPanel::new().spacing(8.0).children((
+                some(StackPanel::new().spacing(8.0).children((
                     StackPanel::new().orientation(if self.wide_home { Orientation::Horizontal } else { Orientation::Vertical }).spacing(8.0).children((
                         button("Écouter la courbe initiale", GuidedAction::Initial, g.can_listen, context),
                         button("Écouter le résultat", GuidedAction::Result, g.can_listen, context),
                     )),
                     TextBox::new().text(self.guided_name.clone()).placeholder_text(tr("Nom du nouveau préréglage"))
-                        .automation_name(tr("Nom du nouveau préréglage")).on_text_changed(context.callback(Msg::GuidedName)),
+                        .automation_name(tr("Nom du nouveau préréglage")).on_text_changed(typed(context, Msg::GuidedName)),
                     Button::new().is_enabled(g.can_save && !self.guided_name.trim().is_empty())
                         .automation_id("assistant-eq-enregistrer").on_click(context.message(Msg::GuidedSave)).content(tr("Enregistrer le résultat et terminer")),
                     line(tr("Pour enregistrer, écoutez d'abord le résultat et attendez sa relecture. Un nom de préréglage existant n'est pas remplacé.").into()),
-                ))
-            } else { View::empty() },
+                )))
+            } else { None },
             if g.active {
-                button("Annuler et restaurer la courbe initiale", GuidedAction::Restore, g.can_restore, context)
-            } else { View::empty() },
+                some(button("Annuler et restaurer la courbe initiale", GuidedAction::Restore, g.can_restore, context))
+            } else { None },
             if g.can_dismiss {
-                button("Fermer sans restauration", GuidedAction::Dismiss, true, context)
-            } else { View::empty() },
-            line(self.eq_notice.clone().unwrap_or_default()),
-        )))
+                some(button("Fermer sans restauration", GuidedAction::Dismiss, true, context))
+            } else { None },
+            some(line(self.eq_notice.clone().unwrap_or_default())),
+        ])))
     }
 
     /// Préréglages personnels, saisie des gains, fichiers de courbe et
@@ -3545,47 +3590,49 @@ impl Root {
         };
         card(
             tr("Préréglages et courbes"),
-            StackPanel::new().spacing(10.0).children((
+            StackPanel::new().spacing(10.0).keyed_children(present([
                 if self.user_presets.iter().any(|p| p.topology.is_none()) {
-                    StackPanel::new().spacing(4.0).children((
+                    some(StackPanel::new().spacing(4.0).children((
                         small(tr("Les anciens préréglages sont conservés. Associez-les aux fréquences documentées du M5 avant de les appliquer.").into()),
                         Button::new().is_enabled(self.snapshot.eq_topology().is_some())
                             .on_click(context.message(Msg::BindLegacyPresets))
                             .content(tr("Associer les anciens préréglages à cet égaliseur")),
-                    ))
-                } else { View::empty() },
-                field_row(
+                    )))
+                } else { None },
+                some(field_row(
                     TextBox::new()
                         .text(self.new_preset_name.clone())
                         .placeholder_text(tr("Nom du préréglage"))
                         .is_enabled(writable)
-                        .on_text_changed(context.callback(Msg::NewPresetName))
+                        .on_text_changed(typed(context, Msg::NewPresetName))
                         .into(),
                     Button::new()
                         .is_enabled(writable && !self.new_preset_name.trim().is_empty())
                         .on_click(context.message(Msg::SavePreset))
-                        .content(tr("Enregistrer la courbe")),
-                ),
-                Button::new()
+                        .content(tr("Enregistrer la courbe"))
+                        .into(),
+                )),
+                some(Button::new()
                     .is_enabled(user.is_some())
                     .on_click(context.message(Msg::DeletePreset))
                     .content(user.map_or_else(
                         || tr("Supprimer le préréglage (choisir un préréglage personnel)").to_string(),
                         |p| trf("Supprimer « {} »", &[&p.name]),
-                    )),
-                field_row(
+                    ))),
+                some(field_row(
                     TextBox::new()
                         .text(self.gains_text.clone())
                         .placeholder_text(tr("Gains en dB : -3,5 ; -1 ; 0 ; …"))
                         .is_enabled(writable)
-                        .on_text_changed(context.callback(Msg::GainsText))
+                        .on_text_changed(typed(context, Msg::GainsText))
                         .into(),
                     Button::new()
                         .is_enabled(writable && !self.gains_text.trim().is_empty())
                         .on_click(context.message(Msg::ApplyGainsText))
-                        .content(tr("Appliquer")),
-                ),
-                StackPanel::new()
+                        .content(tr("Appliquer"))
+                        .into(),
+                )),
+                some(StackPanel::new()
                     .orientation(Orientation::Horizontal)
                     .spacing(8.0)
                     .children((
@@ -3599,8 +3646,8 @@ impl Root {
                             .is_enabled(writable)
                             .on_click(context.message(Msg::ImportCurve))
                             .content(tr("Importer une courbe…")),
-                    )),
-                StackPanel::new()
+                    ))),
+                some(StackPanel::new()
                     .orientation(Orientation::Horizontal)
                     .spacing(8.0)
                     .children((
@@ -3612,23 +3659,23 @@ impl Root {
                             .is_enabled(writable && self.ab.ready())
                             .on_click(context.message(Msg::ToggleAb))
                             .content(self.ab.label()),
-                    )),
-                Button::new()
+                    ))),
+                some(Button::new()
                     .is_enabled(profile_available)
                     .on_click(context.message(Msg::ExportProfile))
-                    .content(tr("Exporter le profil auditif")),
-                small(self.eq_notice.clone().unwrap_or_else(|| {
+                    .content(tr("Exporter le profil auditif"))),
+                some(small(self.eq_notice.clone().unwrap_or_else(|| {
                     tr("Préréglages enregistrés sur ce PC (prereglages.txt). Courbe exportée dans Documents ; une courbe d'un autre modèle ou d'un autre nombre de bandes est refusée. Le profil auditif (lecture seule, aucune restauration) est une donnée personnelle : ne pas le publier.")
                         .to_string()
-                })),
-            )),
+                }))),
+            ])),
         )
     }
 
     fn settings(&self, context: &mut ViewContext<Self>) -> View {
         let transfer = card(tr("Sauvegarder et retrouver mes réglages"), StackPanel::new().spacing(8.0).children((
             TextBlock::new().text(tr("Scènes, préréglages, raccourcis, panneau et apparence. Aucun profil auditif. Relancer l'interface après import pour recharger les réglages ; un brouillon non enregistré n'est pas inclus.")).text_wrapping(TextWrapping::Wrap),
-            CheckBox::new().is_checked(self.settings_battery).on_is_checked_changed(context.callback(Msg::SettingsBattery)).content(tr("Inclure aussi l'historique de batterie (export et import)")),
+            CheckBox::new().is_checked(self.settings_battery).on_is_checked_changed(checked(context, Msg::SettingsBattery)).content(tr("Inclure aussi l'historique de batterie (export et import)")),
             Button::new().on_click(context.message(Msg::ExportSettings)).content(tr("Exporter les réglages…")),
             Button::new().on_click(context.message(Msg::PreviewSettings)).content(tr("Choisir un fichier à importer…")),
             TextBlock::new().text(self.settings_notice.clone()).text_wrapping(TextWrapping::Wrap),
@@ -3637,74 +3684,74 @@ impl Root {
         )));
         let app = card(
             tr("Application"),
-            StackPanel::new().spacing(8.0).children((
-                TextBlock::new().text(if self.dark.is_none() {
+            StackPanel::new().spacing(8.0).keyed_children(present([
+                some(TextBlock::new().text(if self.dark.is_none() {
                     tr("Thème (pour l'instant celui de Windows) :")
                 } else {
                     tr("Thème :")
-                }),
-                RadioButtons::new()
+                })),
+                some(RadioButtons::new()
                     .items_source([tr("Clair"), tr("Sombre")])
                     .max_columns(2)
                     .selected_index(self.dark.map(usize::from))
-                    .on_selection_changed(context.callback(Msg::Theme)),
-                TextBlock::new().text(tr("Langue :")),
-                RadioButtons::new()
+                    .on_selection_changed(context.callback(Msg::Theme))),
+                some(TextBlock::new().text(tr("Langue :"))),
+                some(RadioButtons::new()
                     // Chaque langue dans sa propre langue.
                     .items_source([tr("Langue du système"), "Français", "English"])
                     .max_columns(3)
                     .selected_index(Some(self.language))
-                    .on_selection_changed(context.callback(Msg::Language)),
-                TextBlock::new()
+                    .on_selection_changed(context.callback(Msg::Language))),
+                some(TextBlock::new()
                     .text(self.language_notice.clone().unwrap_or_default())
-                    .text_wrapping(TextWrapping::Wrap),
-                switch_row(
+                    .text_wrapping(TextWrapping::Wrap)),
+                some(switch_row(
                     tr("Lancer à l'ouverture de session"),
                     tr("L'icône apparaît près de l'horloge, la fenêtre reste fermée"),
                     self.autostart,
                     true,
                     context.callback(Msg::Autostart),
-                ),
-                switch_row(
+                )),
+                some(switch_row(
                     tr("Avis de nouvelle version"),
                     tr("Au lancement, lit la dernière publication sur GitHub. Seules votre adresse IP et le nom de l'application parviennent à GitHub ; rien d'autre n'est envoyé."),
                     self.update_enabled,
                     !demo::requested(),
                     context.callback(Msg::UpdateNotice),
-                ),
+                )),
                 self.update_row(context),
-                TextBlock::new()
+                some(TextBlock::new()
                     .text(tr("Notifications"))
-                    .font_weight(FontWeight::SEMI_BOLD),
-                switch_row(
+                    .font_weight(FontWeight::SEMI_BOLD)),
+                some(switch_row(
                     tr("Batterie faible"),
                     tr("Une fois sous 15 %"),
                     self.notifications.low_battery,
                     true,
                     context.callback(|on| Msg::Notification(NotificationKind::LowBattery, on)),
-                ),
-                switch_row(
+                )),
+                some(switch_row(
                     tr("Connexion perdue et retrouvée"),
                     tr("Casque déconnecté, puis reconnecté"),
                     self.notifications.connection,
                     true,
                     context.callback(|on| Msg::Notification(NotificationKind::Connection, on)),
-                ),
-                switch_row(
+                )),
+                some(switch_row(
                     tr("Casque allumé sans son"),
                     tr("Aucune lecture signalée depuis 30 minutes (désactivé par défaut)"),
                     self.notifications.idle,
                     true,
                     context.callback(|on| Msg::Notification(NotificationKind::Idle, on)),
-                ),
-                switch_row(
+                )),
+                some(switch_row(
                     tr("Batterie à 100 % câble branché"),
                     tr("Le casque ne signale pas de fin de charge : l'avis dit seulement 100 %"),
                     self.notifications.full,
                     true,
                     context.callback(|on| Msg::Notification(NotificationKind::Full, on)),
-                ),
-            )),
+                )),
+            ])),
         );
         let hotkey_rows = self
             .hotkey_rows
@@ -3724,9 +3771,9 @@ impl Root {
                                 TextBox::new()
                                     .text(spec.clone())
                                     .placeholder_text(tr("aucun"))
-                                    .on_text_changed(
-                                        context.callback(move |t| Msg::HotkeyText(i, t)),
-                                    ),
+                                    .on_text_changed(typed(context, move |t| {
+                                        Msg::HotkeyText(i, t)
+                                    })),
                             ),
                         )),
                 )
@@ -3739,9 +3786,9 @@ impl Root {
                 format!("panneau-{name}"),
                 CheckBox::new()
                     .is_checked(shown.contains(name))
-                    .on_is_checked_changed(
-                        context.callback(move |on| Msg::PanelScene(n.clone(), on)),
-                    )
+                    .on_is_checked_changed(checked(context, move |on| {
+                        Msg::PanelScene(n.clone(), on)
+                    }))
                     .content(name.clone()),
             )
         });
@@ -3809,16 +3856,19 @@ impl Root {
         );
         let v = self.main_view();
         if !v.connected {
-            return StackPanel::new().spacing(12.0).children((
-                TextBlock::new()
-                    .text(v.waiting.clone())
-                    .text_wrapping(TextWrapping::Wrap)
-                    .opacity(0.8),
-                transfer,
-                app,
-                panel,
-                shortcuts,
-            ));
+            return StackPanel::new()
+                .spacing(12.0)
+                .children((
+                    TextBlock::new()
+                        .text(v.waiting.clone())
+                        .text_wrapping(TextWrapping::Wrap)
+                        .opacity(0.8),
+                    transfer,
+                    app,
+                    panel,
+                    shortcuts,
+                ))
+                .into();
         }
         let st = viewmodel::settings_view(
             self.snapshot.state.as_ref(),
@@ -3828,30 +3878,30 @@ impl Root {
         StackPanel::new().spacing(12.0).children((
             card(
                 tr("Appels"),
-                StackPanel::new().spacing(8.0).children((
-                    available_switch(
+                StackPanel::new().spacing(8.0).keyed_children(present([
+                    some(available_switch(
                         tr("Réponse automatique"),
                         tr("Décrocher en mettant le casque"),
                         st.auto_answer.on,
                         availability(v.connected, v.writable, self.snapshot.state.is_some_and(|s| s.auto_answer.is_some())),
                         context.callback(Msg::AutoAnswer),
-                    ),
-                    available_switch(
+                    )),
+                    some(available_switch(
                         tr("Appels confortables"),
                         tr("Votre voix dans le casque pendant un appel"),
                         st.comfort_call.on,
                         availability(v.connected, v.writable, self.snapshot.state.is_some_and(|s| s.comfort_call.is_some())),
                         context.callback(Msg::Comfort),
-                    ),
-                    TextBlock::new().text(tr("Retour de voix (sidetone)")),
+                    )),
+                    some(TextBlock::new().text(tr("Retour de voix (sidetone)"))),
                     availability_hint(availability(v.connected, v.writable, self.snapshot.state.is_some_and(|s| s.sidetone.is_some()))),
-                    ComboBox::new()
+                    some(ComboBox::new()
                         .items_source(viewmodel::SIDETONE_LABELS.map(tr))
                         .selected_index(index(st.sidetone))
                         .is_enabled(st.sidetone_enabled)
                         .automation_name(tr("Retour de voix (sidetone)"))
-                        .on_selection_changed(context.callback(Msg::Sidetone)),
-                )),
+                        .on_selection_changed(context.callback(Msg::Sidetone))),
+                ])),
             ),
             card(
                 tr("Transparence"),
@@ -3865,55 +3915,55 @@ impl Root {
             ),
             card(
                 tr("Alimentation"),
-                StackPanel::new().spacing(8.0).children((
-                    TextBlock::new().text(tr("Extinction automatique")),
+                StackPanel::new().spacing(8.0).keyed_children(present([
+                    some(TextBlock::new().text(tr("Extinction automatique"))),
                     availability_hint(availability(v.connected, v.writable, self.snapshot.state.is_some_and(|s| s.auto_off_seconds.is_some()))),
-                    ComboBox::new()
+                    some(ComboBox::new()
                         .items_source(viewmodel::AUTO_OFF_LABELS.map(tr))
                         .selected_index(index(st.auto_off))
                         .is_enabled(st.auto_off_enabled)
                         .automation_name(tr("Extinction automatique"))
-                        .on_selection_changed(context.callback(Msg::AutoOff)),
-                    available_switch(
+                        .on_selection_changed(context.callback(Msg::AutoOff))),
+                    some(available_switch(
                         tr("Protection de la batterie"),
                         tr("Limite la charge pour ménager la batterie"),
                         st.battery_protection.on,
                         availability(v.connected, v.writable, self.snapshot.state.is_some_and(|s| s.battery_protection.is_some())),
                         context.callback(Msg::BatteryProtection),
-                    ),
-                )),
+                    )),
+                ])),
             ),
             card(
                 tr("Invites"),
-                StackPanel::new().spacing(8.0).children((
+                StackPanel::new().spacing(8.0).keyed_children(present([
                     availability_hint(availability(v.connected, v.writable, self.snapshot.state.is_some_and(|s| s.prompt_mode.is_some()))),
-                    ComboBox::new()
+                    some(ComboBox::new()
                         .items_source(viewmodel::PROMPT_MODES.map(tr))
                         .selected_index(index(st.prompt_mode))
                         .is_enabled(st.prompts_enabled)
                         .automation_name(tr("Invites"))
-                        .on_selection_changed(context.callback(Msg::PromptMode)),
-                    TextBlock::new().text(if st.prompt_volume < 0 {
+                        .on_selection_changed(context.callback(Msg::PromptMode))),
+                    some(TextBlock::new().text(if st.prompt_volume < 0 {
                         tr("Volume des invites : non lu").to_string()
                     } else {
                         trf("Volume des invites : {} %", &[&st.prompt_volume])
-                    }),
+                    })),
                     availability_hint(availability(v.connected, v.writable, self.snapshot.info.as_ref().is_some_and(|i| i.prompt_volume.is_some()))),
-                    Slider::new()
+                    some(Slider::new()
                         .minimum(0.0)
                         .maximum(100.0)
                         .step_frequency(1.0)
                         .value(self.slider_edits.value(SliderKey::PromptVolume).map_or(f64::from(st.prompt_volume.max(0)), |v| f64::from(momentum_core::device::prompt_volume_percent(v as i8))))
                         .is_enabled(st.prompt_volume_enabled)
                         .automation_name(tr("Volume des invites"))
-                        .on_value_changed(context.callback({ let epoch = self.slider_edits.epoch(); move |v| Msg::PromptVolume(v, epoch) })),
-                )),
+                        .on_value_changed(context.callback({ let epoch = self.slider_edits.epoch(); move |v| Msg::PromptVolume(v, epoch) }))),
+                ])),
             ),
             card(
                 tr("Nom du casque"),
-                StackPanel::new().spacing(8.0).children((
+                StackPanel::new().spacing(8.0).keyed_children(present([
                     availability_hint(availability(v.connected, v.writable, self.snapshot.info.as_ref().is_some_and(|i| i.name.is_some()))),
-                    Grid::new()
+                    some(Grid::new()
                         .columns([GridLength::Star(1.0), GridLength::Auto])
                         .column_spacing(8.0)
                         .children((
@@ -3925,7 +3975,7 @@ impl Root {
                                     st.name.clone()
                                 })
                                 .is_enabled(st.rename_enabled)
-                                .on_text_changed(context.callback(Msg::NewName)),
+                                .on_text_changed(typed(context, Msg::NewName)),
                             Border::new().grid_column(1).content(
                                 Button::new()
                                     .is_enabled(
@@ -3934,22 +3984,22 @@ impl Root {
                                     .on_click(context.message(Msg::Rename))
                                     .content(tr("Renommer")),
                             ),
-                        )),
-                    TextBlock::new()
+                        ))),
+                    some(TextBlock::new()
                         .text(self.name_problem.clone().unwrap_or_else(|| {
                             tr("Lettres sans accent, chiffres et espaces, 16 caractères au plus. Le système et le téléphone peuvent garder l'ancien nom jusqu'à la prochaine connexion.")
                                 .to_string()
                         }))
                         .font_size(12.0)
                         .opacity(0.7)
-                        .text_wrapping(TextWrapping::Wrap),
-                )),
+                        .text_wrapping(TextWrapping::Wrap)),
+                ])),
             ),
             transfer,
             app,
             panel,
             shortcuts,
-        ))
+        )).into()
     }
 
     fn scenes_page(&self, context: &mut ViewContext<Self>) -> View {
@@ -4032,10 +4082,10 @@ impl Root {
                     TextBox::new()
                         .text(self.capture_scene_name.clone())
                         .placeholder_text(tr("Nom de la scène"))
-                        .on_text_changed(context.callback(Msg::CaptureSceneName)),
+                        .on_text_changed(typed(context, Msg::CaptureSceneName)),
                     CheckBox::new()
                         .is_checked(self.capture_scene_replace)
-                        .on_is_checked_changed(context.callback(Msg::CaptureSceneReplace))
+                        .on_is_checked_changed(checked(context, Msg::CaptureSceneReplace))
                         .content(tr("Remplacer la scène et son préréglage existants")),
                     Button::new()
                         .is_enabled(self.snapshot.state.is_some() && !self.busy && !self.capture_scene_name.trim().is_empty())
@@ -4044,7 +4094,7 @@ impl Root {
                 )),
             ),
             self.scene_editor_card(context),
-        ))
+        )).into()
     }
 
     /// Carte « Modifier les scènes » : liste, formulaire, enregistrement.
@@ -4077,75 +4127,80 @@ impl Root {
                 .opacity(0.7)
                 .into()
         } else {
-            StackPanel::new().spacing(6.0).children((
-                TextBox::new()
-                    .text(f.name.clone())
-                    .placeholder_text(tr("Nom de la scène"))
-                    .on_text_changed(context.callback(Msg::SceneName)),
-                choice(
-                    tr("Mode audio"),
-                    strings(&viewmodel::SCENE_SOUND_CHOICES.map(tr)),
-                    f.sound,
-                    SceneField::Sound,
-                ),
-                choice(
-                    tr("Audio spatial"),
-                    switches(),
-                    f.spatial,
-                    SceneField::Spatial,
-                ),
-                choice(
-                    tr("Contrôle du bruit"),
-                    strings(&viewmodel::SCENE_NOISE_CHOICES.map(tr)),
-                    f.noise,
-                    SceneField::Noise,
-                ),
-                TextBox::new()
-                    .text(f.level.clone())
-                    .placeholder_text(tr("Niveau ANC ↔ transparence, 0 à 100 (vide = inchangé)"))
-                    .on_text_changed(context.callback(Msg::SceneLevel)),
-                choice(
-                    tr("Anti-vent"),
-                    switches(),
-                    f.anti_wind,
-                    SceneField::AntiWind,
-                ),
-                choice(
-                    tr("Commandes tactiles"),
-                    switches(),
-                    f.touch,
-                    SceneField::Touch,
-                ),
-                choice(
-                    tr("Préréglage d'égaliseur"),
-                    e.eq_choices().to_vec(),
-                    f.equalizer,
-                    SceneField::Equalizer,
-                ),
-                choice(
-                    tr("Amplification des basses"),
-                    switches(),
-                    f.bass_boost,
-                    SceneField::Bass,
-                ),
-                choice(
-                    tr("Automatique"),
-                    strings(&viewmodel::SCENE_AUTO_CHOICES.map(tr)),
-                    f.auto,
-                    SceneField::Auto,
-                ),
-                TextBox::new()
-                    .text(f.auto_time.clone())
-                    .placeholder_text(viewmodel::scene_auto_hint(f.auto))
-                    .automation_name(tr("Heure, programme ou réseau"))
-                    .is_enabled(f.auto >= 2)
-                    .on_text_changed(context.callback(Msg::SceneAutoTime)),
-                TextBlock::new()
-                    .text(e.preview())
-                    .font_size(12.0)
-                    .opacity(0.8)
-                    .text_wrapping(TextWrapping::Wrap),
-            ))
+            StackPanel::new()
+                .spacing(6.0)
+                .children((
+                    TextBox::new()
+                        .text(f.name.clone())
+                        .placeholder_text(tr("Nom de la scène"))
+                        .on_text_changed(typed(context, Msg::SceneName)),
+                    choice(
+                        tr("Mode audio"),
+                        strings(&viewmodel::SCENE_SOUND_CHOICES.map(tr)),
+                        f.sound,
+                        SceneField::Sound,
+                    ),
+                    choice(
+                        tr("Audio spatial"),
+                        switches(),
+                        f.spatial,
+                        SceneField::Spatial,
+                    ),
+                    choice(
+                        tr("Contrôle du bruit"),
+                        strings(&viewmodel::SCENE_NOISE_CHOICES.map(tr)),
+                        f.noise,
+                        SceneField::Noise,
+                    ),
+                    TextBox::new()
+                        .text(f.level.clone())
+                        .placeholder_text(tr(
+                            "Niveau ANC ↔ transparence, 0 à 100 (vide = inchangé)",
+                        ))
+                        .on_text_changed(typed(context, Msg::SceneLevel)),
+                    choice(
+                        tr("Anti-vent"),
+                        switches(),
+                        f.anti_wind,
+                        SceneField::AntiWind,
+                    ),
+                    choice(
+                        tr("Commandes tactiles"),
+                        switches(),
+                        f.touch,
+                        SceneField::Touch,
+                    ),
+                    choice(
+                        tr("Préréglage d'égaliseur"),
+                        e.eq_choices().to_vec(),
+                        f.equalizer,
+                        SceneField::Equalizer,
+                    ),
+                    choice(
+                        tr("Amplification des basses"),
+                        switches(),
+                        f.bass_boost,
+                        SceneField::Bass,
+                    ),
+                    choice(
+                        tr("Automatique"),
+                        strings(&viewmodel::SCENE_AUTO_CHOICES.map(tr)),
+                        f.auto,
+                        SceneField::Auto,
+                    ),
+                    TextBox::new()
+                        .text(f.auto_time.clone())
+                        .placeholder_text(viewmodel::scene_auto_hint(f.auto))
+                        .automation_name(tr("Heure, programme ou réseau"))
+                        .is_enabled(f.auto >= 2)
+                        .on_text_changed(typed(context, Msg::SceneAutoTime)),
+                    TextBlock::new()
+                        .text(e.preview())
+                        .font_size(12.0)
+                        .opacity(0.8)
+                        .text_wrapping(TextWrapping::Wrap),
+                ))
+                .into()
         };
         let notice = e
             .problem()
@@ -4216,11 +4271,10 @@ impl Root {
             return TextBlock::new().text(tr("Lecture de l'historique…")).into();
         };
         let (width, height) = CHART;
-        let segments = page.lines.iter().enumerate().flat_map(|(n, line)| {
-            line.windows(2).enumerate().map(move |(k, pair)| {
+        let segments = page.lines.iter().flat_map(|line| {
+            line.windows(2).map(move |pair| {
                 let [(x1, y1), (x2, y2)] = [pair[0], pair[1]];
-                KeyedView::new(
-                    format!("{n}-{k}"),
+                View::from(
                     Line::new()
                         .x1(x1 * width)
                         .y1(y1 * height)
@@ -4233,8 +4287,7 @@ impl Root {
         });
         // Repères discrets à 100, 50 et 0 %, sous la courbe.
         let guides = [0.0, 0.5, 1.0].into_iter().map(|y| {
-            KeyedView::new(
-                format!("repere-{y}"),
+            View::from(
                 Line::new()
                     .x1(0.0)
                     .y1(y * height)
@@ -4244,7 +4297,7 @@ impl Root {
                     .stroke_thickness(1.0),
             )
         });
-        let segments = guides.chain(segments);
+        let segments: Vec<View> = guides.chain(segments).collect();
         let empty = page.lines.iter().all(|l| l.len() < 2);
         let details = page.view.details.iter().enumerate().map(|(i, row)| {
             KeyedView::new(
@@ -4279,7 +4332,7 @@ impl Root {
                             Canvas::new()
                                 .width(width)
                                 .height(height)
-                                .keyed_children(segments),
+                                .children(segments),
                         ),
                     TextBlock::new()
                         .text(if empty {
@@ -4384,7 +4437,7 @@ impl Root {
                         .text_wrapping(TextWrapping::Wrap),
                 )),
             ),
-        ))
+        )).into()
     }
 
     fn audio_page(&self, context: &mut ViewContext<Self>) -> View {
@@ -4434,23 +4487,26 @@ impl Root {
                         .text_wrapping(TextWrapping::Wrap),
                 )
             });
-        StackPanel::new().spacing(12.0).children((
-            card(
-                tr("Constats"),
-                StackPanel::new().spacing(6.0).keyed_children(findings),
-            ),
-            card(tr("Pilotage du casque"), rows("pilotage", v.control)),
-            card(
-                tr("Sortie audio de Windows"),
-                StackPanel::new().spacing(8.0).children((
-                    rows("windows", v.windows),
-                    Button::new()
-                        .on_click(context.message(Msg::ReadWindowsAudio))
-                        .content(tr("Relire les sorties de Windows")),
-                )),
-            ),
-            card(tr("Flux Bluetooth"), rows("flux", v.stream)),
-        ))
+        StackPanel::new()
+            .spacing(12.0)
+            .children((
+                card(
+                    tr("Constats"),
+                    StackPanel::new().spacing(6.0).keyed_children(findings),
+                ),
+                card(tr("Pilotage du casque"), rows("pilotage", v.control)),
+                card(
+                    tr("Sortie audio de Windows"),
+                    StackPanel::new().spacing(8.0).children((
+                        rows("windows", v.windows),
+                        Button::new()
+                            .on_click(context.message(Msg::ReadWindowsAudio))
+                            .content(tr("Relire les sorties de Windows")),
+                    )),
+                ),
+                card(tr("Flux Bluetooth"), rows("flux", v.stream)),
+            ))
+            .into()
     }
 
     fn about(&self, context: &mut ViewContext<Self>) -> View {
@@ -4520,7 +4576,7 @@ impl Root {
                 )),
             ),
             self.report_card(context),
-        ))
+        )).into()
     }
 
     /// Assistant de premier lancement : une étape à la fois, à la place de
@@ -4533,7 +4589,8 @@ impl Root {
         let action: View = match step.action {
             Some(StepAction::BluetoothSettings) => Button::new()
                 .on_click(context.message(Msg::AssistantBluetooth))
-                .content(tr("Ouvrir les paramètres Bluetooth")),
+                .content(tr("Ouvrir les paramètres Bluetooth"))
+                .into(),
             None => StackPanel::new().into(),
         };
         let connection = if step.shows_connection {

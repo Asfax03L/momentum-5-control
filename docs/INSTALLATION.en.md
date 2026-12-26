@@ -29,7 +29,7 @@ to confirm.
 | Fedora | `.rpm` package | Install with your package manager |
 | Other Linux | `openheadset-control-vX.Y.Z-linux-x86_64.tar.gz` | Extract, then run `./installer-linux.sh` |
 
-The Windows app needs Windows App Runtime 2 x64, version 2.4.0.0 or newer:
+The Windows app needs Windows App Runtime 2 x64, version 2.6.4.0 or newer:
 with a 2.0.x version the interface shows an error and does not start the
 service. The interface, daemon and
 CLI also require the [Microsoft Visual C++ v14 x64 Redistributable](https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist).

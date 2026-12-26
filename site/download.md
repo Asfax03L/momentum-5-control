@@ -23,7 +23,7 @@ Choisissez votre système ci-dessous. Les paquets distribués ciblent les PC x86
 
 **Installateur par utilisateur**
 
-Windows App Runtime 2 x64 (2.4.0.0 minimum), redistribuable Visual C++ v14 x64 et Bluetooth. Windows 10 et ARM64 restent à qualifier. Lancez l’installateur, puis ouvrez Momentum 5 Control depuis le menu Démarrer.
+Windows App Runtime 2 x64 (2.6.4.0 minimum), redistribuable Visual C++ v14 x64 et Bluetooth. Windows 10 et ARM64 restent à qualifier. Lancez l’installateur, puis ouvrez Momentum 5 Control depuis le menu Démarrer.
 
 <p data-paquet="exe" hidden></p>
 
