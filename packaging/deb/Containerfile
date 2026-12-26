@@ -8,7 +8,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 ENV CARGO_HOME=/opt/cargo RUSTUP_HOME=/opt/rustup PATH=/opt/cargo/bin:$PATH
 RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs -o /tmp/rustup.sh \
-    && sh /tmp/rustup.sh -y --profile minimal --default-toolchain 1.99.0 \
+    && sh /tmp/rustup.sh -y --profile minimal --default-toolchain 1.100.1 \
     && rustup component add rustfmt clippy \
     && cargo install cargo-deb --version 3.8.0 --locked
 ENV QMAKE=/usr/bin/qmake6

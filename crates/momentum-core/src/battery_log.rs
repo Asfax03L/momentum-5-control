@@ -294,7 +294,7 @@ impl Autonomy {
     /// Durée d'une charge complète (100 points) à ce rythme.
     pub fn full_charge_hours(&self) -> Option<f32> {
         let rate = self.rate();
-        (rate > 0.0).then(|| 100.0 / rate)
+        (rate > 0.0).then_some(100.0 / rate)
     }
 }
 

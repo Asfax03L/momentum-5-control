@@ -24,9 +24,9 @@ jobs:
           if ($env:GITHUB_REF_NAME -cne "windows-v$version") { throw 'Le tag et Cargo.toml diffèrent.' }
           if (-not (Test-Path "docs/versions/windows-$version.md")) { throw 'Notes Windows manquantes.' }
           "VERSION=$version" >> $env:GITHUB_ENV
-      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
         with:
-          toolchain: "1.99.0"
+          toolchain: "1.100.1"
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
       - run: cargo fmt --check
