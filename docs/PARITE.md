@@ -2,7 +2,7 @@
 
 [English](PARITE.en.md)
 
-État mis à jour le 15/11/2026 (chantier 1.9). ✅ disponible · 🟡 partiel ou différent ·
+État mis à jour le 24/12/2026 (version 1.9.0). ✅ disponible · 🟡 partiel ou différent ·
 — absent (avec la raison). Toutes les interfaces passent par le service :
 aucune ne parle au casque elle-même.
 
@@ -73,7 +73,7 @@ reprennent les pages du client KDE dans cet ordre.
 | Appareils appairés (connecter, déconnecter), reconnexion | ✅ |
 | Égaliseur 8 bandes, basses, remise à plat, préréglages, A/B, courbes, assistant EQ | ✅ |
 | Mode audio : Speech Clarity, profil personnalisé, export du profil | ✅ |
-| Paramètres : Smart Pause, réponse automatique, appels confortables, sidetone, extinction, protection de la batterie, invites, volume, nom | ✅ |
+| Paramètres : Smart Pause, pause en transparence, réponse automatique, appels confortables, sidetone, extinction, protection de la batterie, invites, volume, nom | ✅ |
 | Scènes : application, éditeur, enregistrement de l'état, déclenchement par programme ou réseau | ✅ |
 | Batterie : courbe, valeurs, autonomie, utilisation, export ; connexion et audio (PipeWire), codec | ✅ |
 | Lecteurs du PC dans le panneau rapide, import AutoEq | ✅ |
@@ -81,13 +81,13 @@ reprennent les pages du client KDE dans cet ordre.
 | À propos, diagnostic, rapport de bogue, lancement à l'ouverture de session (en arrière-plan, `--cache`) | ✅ |
 | Panneau rapide (batterie, mode de bruit, curseur ANC) : menu principal, action « Panneau rapide » de l'entrée de menu, `--panneau`, raccourci | ✅ (1.7) |
 | Raccourcis globaux (mode suivant, profil, fenêtre, panneau, scènes) par le portail XDG `GlobalShortcuts` | ✅ (1.7 ; accepté puis utilisé sur KDE Plasma le 07/11/2026, entrée de menu renommée en 1.8 ; pas encore sous GNOME) |
-| Saisie des gains en texte, export pour Equalizer APO | ✅ (1.9) |
-| Sauvegarde et restauration des réglages, langue, notifications au choix | ✅ (1.9) |
-| Journal des événements (lecture, export, effacement), effacement de l'historique de batterie | ✅ (1.9 ; effacements essayés en démonstration seulement) |
-| Contenu du panneau rapide (bruit, curseur, profil personnalisé, quatre scènes au plus), même fichier `panneau.txt` | ✅ (1.9) |
-| Raccourcis : liste avec les touches retenues par le bureau, ouverture des réglages du bureau | 🟡 (1.9 ; les touches se changent dans le bureau, pas dans la fenêtre ; à essayer sur un vrai bureau) |
-| Raison affichée sous un réglage grisé (suivi de tête, audio spatial, valeur non lue) | ✅ (1.9, aussi dans le client KDE) |
-| Assistant de premier lancement (mêmes étapes, rouvert depuis À propos) | ✅ (1.9) |
+| Saisie des gains en texte, export pour Equalizer APO | ✅ (1.8) |
+| Sauvegarde et restauration des réglages, langue, notifications au choix | ✅ (1.8) |
+| Journal des événements (lecture, export, effacement), effacement de l'historique de batterie | ✅ (1.8 ; effacements essayés en démonstration seulement) |
+| Contenu du panneau rapide (bruit, curseur, profil personnalisé, quatre scènes au plus), même fichier `panneau.txt` | ✅ (1.8) |
+| Raccourcis : liste avec les touches retenues par le bureau, ouverture des réglages du bureau | 🟡 (1.8 ; les touches se changent dans le bureau, pas dans la fenêtre ; à essayer sur un vrai bureau) |
+| Raison affichée sous un réglage grisé (suivi de tête, audio spatial, valeur non lue) | ✅ (1.8, aussi dans le client KDE) |
+| Assistant de premier lancement (mêmes étapes, rouvert depuis À propos) | ✅ (1.8) |
 | Avis de nouvelle version | — (à décider : il demande un client HTTP que ce client n'a pas) |
 | Icône de la zone de notification | — (GNOME n'a pas de zone de notification standard : le panneau rapide en tient lieu) |
 

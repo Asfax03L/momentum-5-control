@@ -89,7 +89,7 @@ applications. Télécharger `openheadset-control-vX.Y.Z-x86_64.flatpak` sur
 la page Releases (la CI le construit à chaque publication), puis :
 
 ```bash
-flatpak install --user openheadset-control-v0.13.0-x86_64.flatpak
+flatpak install --user openheadset-control-vX.Y.Z-x86_64.flatpak
 ```
 
 Il contient le client KDE, le service (lancé à la demande par activation
@@ -104,12 +104,33 @@ flatpak run io.github.asfax03l.openheadset-control
 flatpak run --command=ctl io.github.asfax03l.openheadset-control etat
 ```
 
+### Mettre à jour le Flatpak
+
+Quitter l'application (menu de l'icône > Quitter) ne suffit pas : le service
+continue avec l'ancienne version. L'arrêter aussi, installer le nouveau
+fichier, puis rouvrir l'application :
+
+```bash
+flatpak kill io.github.asfax03l.openheadset-control
+```
+```bash
+flatpak install --user --reinstall openheadset-control-vX.Y.Z-x86_64.flatpak
+```
+```bash
+flatpak run io.github.asfax03l.openheadset-control
+```
+
+### Autorisations du Flatpak
+
 Le bac à sable n'ouvre que ce qui sert : Wayland, sockets Bluetooth et
 BlueZ (bus système), le nom D-Bus du service `org.openheadset.Control` (et
 `org.openheadset.ControlWindow` pour la fenêtre unique), l'inscription de
 l'icône de la zone de notification (sous le nom unique de la connexion :
 aucun nom `org.kde.*` à posséder depuis la v0.13.0), raccourcis KDE,
-notifications, le socket natif PipeWire `xdg-run/pipewire-0:ro` (lecture du
+notifications, les lecteurs multimédias du PC (`org.mpris.MediaPlayer2.*`,
+boutons de lecture et minuterie, depuis la 1.9.0), NetworkManager (bus
+système, nom du réseau pour les scènes automatiques, depuis la 1.9.0), le
+socket natif PipeWire `xdg-run/pipewire-0:ro` (lecture du
 graphe) et le dossier Documents (exports, import des réglages). Pas de
 réseau, ni à l'exécution ni à la construction. Le suffixe `:ro` limite le montage
 du chemin, **pas les opérations du protocole du socket** ; notre client
@@ -191,10 +212,11 @@ Préparation de la soumission à Flathub : [`historique/FLATHUB.md`](historique/
 ## Installer les paquets Debian et Fedora
 
 Les publications proposent aussi un paquet **x86_64** `openheadset-control`
-contenant le client KDE, le service, `ctl`, son manuel et ses complétions,
+contenant le client KDE, le client GNOME (depuis la 1.7.0), le service,
+`ctl`, son manuel et ses complétions,
 le widget Plasma, les icônes et la fiche AppStream. Le `.deb` est construit
 sur Debian 13 et testé sur Debian 13 et Ubuntu 26.04 ; le `.rpm` est construit
-sur Fedora 43 et testé sur Fedora 43 et 44. Les dépendances Qt 6, Kirigami,
+sur Debian 13 aussi (sans version exacte de Qt exigée) et testé sur Fedora 44 et 45. Les dépendances Qt 6, Kirigami,
 le style KDE, D-Bus et BlueZ sont installées par le gestionnaire de paquets.
 
 **Sur Bazzite, utiliser le Flatpak ci-dessus, pas le `.rpm`.** Ces paquets
@@ -205,23 +227,23 @@ existe, utiliser sa méthode de désinstallation avant de passer au paquet ;
 les données personnelles ne sont pas supprimées.
 
 Télécharger le paquet et son fichier `.sha256` depuis la même publication,
-puis vérifier l'empreinte (remplacer le nom par celui téléchargé) :
+puis vérifier l'empreinte (remplacer `X.Y.Z` par la version téléchargée) :
 
 ```sh
-paquet=openheadset-control_0.13.0-1_amd64.deb
+paquet=openheadset-control_X.Y.Z-1_amd64.deb
 sha256sum -c "$paquet.sha256"
 ```
 
 Debian 13 / Ubuntu 26.04 :
 
 ```sh
-sudo apt install ./openheadset-control_0.13.0-1_amd64.deb
+sudo apt install ./openheadset-control_X.Y.Z-1_amd64.deb
 ```
 
-Fedora 43 et suivantes (vérifiées en CI : 43 et 44) :
+Fedora 44 et suivantes (vérifiées en CI : 44 et 45) :
 
 ```sh
-sudo dnf install ./openheadset-control-0.13.0-1.x86_64.rpm
+sudo dnf install ./openheadset-control-X.Y.Z-1.x86_64.rpm
 ```
 
 Les fichiers vont dans `/usr`. Aucun script du paquet ne démarre le
@@ -237,6 +259,23 @@ momentum-kirigami
 D-Bus lance le service à la première demande ; son exécutable est
 `/usr/bin/momentum-daemon`. Le widget s'ajoute depuis Plasma. Les données
 restent dans `~/.local/share/momentum-ctl-win`.
+
+### Mettre à jour un paquet
+
+Installer le nouveau fichier avec la même commande, puis relancer le service
+dans votre session, sans `sudo` :
+
+```sh
+systemctl --user daemon-reload
+systemctl --user try-restart momentum-daemon.service
+```
+
+Quitter ensuite l'interface (KDE : menu de l'icône > Quitter ; GNOME : Ctrl+Q)
+et la rouvrir. Fermer la fenêtre ne suffit pas : l'ancienne version resterait
+en mémoire. Si le widget Plasma est affiché, rouvrir la session pour charger
+sa nouvelle version.
+
+### Désinstaller un paquet
 
 Désinstallation : `sudo apt purge openheadset-control` ou
 `sudo dnf remove openheadset-control`. Les réglages, scènes et historiques
@@ -332,7 +371,7 @@ n'est pas disponible.
 
 Tant que le service n'a pas ouvert le canal de réglage, l'en-tête peut afficher
 la batterie lue par BlueZ, notée « (système) ». Cette lecture n'envoie rien au
-casque ; sous Windows, elle reste à évaluer.
+casque. Elle existe aussi sous Windows depuis la 1.7.0.
 
 ## Codec Bluetooth
 
@@ -433,7 +472,7 @@ et fonctionnement : [`decky/LISEZMOI.md`](../decky/LISEZMOI.md).
 `plasma/org.openheadset.control.plasmoid` (Plasma 6, QML seul, module
 `org.kde.plasma.workspace.dbus`) : client de l'API D-Bus du service, comme
 le client Kirigami. Il lit `Snapshot` (toutes les 3 s quand il est ouvert,
-30 s sinon, et après chaque événement) et envoie des `Command` JSON de
+2 minutes sinon, et juste après les événements) et envoie des `Command` JSON de
 l'API ; `DBusServiceWatcher` suit l'arrivée du service, qu'il ne démarre
 qu'à la demande. Essayé sur Bazzite 44 (Plasma 6.7) avec le M5 : lecture
 de l'état, et anti-vent inversé puis remis par le même appel `Command`.
@@ -524,7 +563,6 @@ la lecture fonctionne et que l'essai suivant ait été convenu.
 
 ## Limites connues
 
-- Pas d'icône ni de fenêtre (étapes 2 et 3).
 - Choix de l'enregistrement GAIA par BlueZ : non vérifié. Sous Windows,
   c'est le canal 12 qui a toujours fonctionné.
 - Profils BlueZ : si un autre programme a déjà enregistré un profil pour

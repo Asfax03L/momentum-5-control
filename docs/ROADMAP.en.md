@@ -2,7 +2,9 @@
 
 [Français](ROADMAP.md)
 
-State as of 15 November 2026. Published version **1.7.0**, 4 November 2026. See the [changelog](../CHANGELOG.md) for release details. The 1.8 and 1.9 sections are milestones, with software and hardware evidence recorded separately.
+Latest stable: [v1.9.0](https://github.com/Asfax03L/momentum-5-control/releases/tag/v1.9.0), 26 December 2026. It brings pause in transparency, PC-side features and reliability fixes. The former 1.8 and 1.9 milestones described below shipped together in [v1.8.0](https://github.com/Asfax03L/momentum-5-control/releases/tag/v1.8.0). See the [changelog](../CHANGELOG.md).
+
+**Checks still open on 26 December 2026.** Reconnect from Windows Bluetooth Settings, physical reconnect on Bazzite, a GNOME desktop session, Narrator and Orca listening tests, and Decky in game mode ([1.8.0 candidate report](ESSAI-SAMSUNG-1.8.0.en.md)). For 1.9.0, also the headset on KDE and GNOME, MPRIS players, and a scene triggered by a network change.
 
 ## Qualification rules
 
@@ -17,25 +19,25 @@ State as of 15 November 2026. Published version **1.7.0**, 4 November 2026. See 
 |---|---|
 | MOMENTUM 5 firmware 6.21.5 | Features that pass through the headset are read. Safe writes are listed in [compatibility](COMPATIBILITE.en.md). |
 | Windows 11 and KDE Plasma | WinUI and Kirigami were tested with the headset. KDE also offers the widget and KRunner integration. |
-| GNOME | Same pages and features as KDE except the update notice. Tried with the headset on KDE Plasma. GNOME desktop testing remains. |
+| GNOME | Same pages and features as KDE except the update notice and the sleep timer. Tried with the headset on KDE Plasma. GNOME desktop testing remains. |
 | CLI, Waybar and Decky | `ctl` is available. Decky was tested outside game mode. |
 | Distribution | Windows installer, Flatpak, DEB, RPM, AUR preparation and archives, with build provenance and SBOM. |
 
-## 1.8 headset checks and session robustness
+## Former 1.8 milestone: headset checks and session robustness
 
 | Work | Evidence and outstanding checks |
 |---|---|
 | EQ after headset power-off | Verified on 7 November 2026 that the PC-written curve survived power-off. See the [M5 notes](MOMENTUM5.en.md). |
 | Headset name limit | On 7 November 2026, 16 characters read back and 17 rejected. Limit reduced from 32 to 16. |
 | GTK client on a real desktop | On Plasma on 7 November 2026, changed settings read back on the headset and a global shortcut worked. The portal required a matching launcher name, `org.openheadset.ControlGnome.desktop`. |
-| Windows reconnection | Still pending. Power the headset off and back on while the window is open. |
+| Windows reconnection | Power cycling and suspend/resume passed on the Samsung. Reconnect from Windows Settings failed and power cycling restored readings ([W03](ESSAI-SAMSUNG-1.8.0.en.md)). |
 | Wearing status in KDE and GNOME | Shared `home_presentation` now renders the charge and wearing line using the same reading as WinUI. |
 | Robustness | `MockTransport` tests cover no response, notification before response, unknown error, stray bytes and truncated frame. An unknown error code is retained and the session stays usable. Missing subscription acknowledgement and slow noise-mode changes are still pending. |
 | Public vectors | On 7 November 2026, all 37 frame and stream vectors from [jarek102/ohr](https://github.com/jarek102/ohr) were matched using `examples/comparer_vecteurs.rs`; the vectors were not copied. |
 
-## 1.9 GNOME parity and usability
+## Former 1.9 milestone: GNOME parity and usability
 
-See the [work log](CHANTIER.md) and [feature parity](PARITE.en.md).
+The software changes shipped in 1.8.0. See the [work log](CHANTIER.md) and [feature parity](PARITE.en.md).
 
 | Work | Evidence and outstanding checks |
 |---|---|
@@ -67,6 +69,8 @@ See the [work log](CHANTIER.md) and [feature parity](PARITE.en.md).
 
 | Version | Date | Highlights |
 |---|---|---|
+| 1.9.0 | 26 December 2026 | Pause in transparency; PC media players, sleep timer, AutoEq import, program and network scenes, usage; noise settings confirmed three times faster; Windows, KDE and GNOME reliability. |
+| 1.8.0 | 29 November 2026 | Windows prerequisites, Flatpak activation, GNOME parity and service robustness. |
 | 1.7.0 | 4 November 2026 | GNOME quick panel, global shortcuts and packages, Windows system battery, 100% notice. |
 | 1.6.0 | 4 November 2026 | GNOME client, Linux codec selection, system battery. |
 | 1.5.0 | 1 November 2026 | Sidetone, Waybar module and pre-transmission refusal of unsafe commands. |

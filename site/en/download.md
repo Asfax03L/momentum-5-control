@@ -1,5 +1,7 @@
 # Download Momentum 5 Control
 
+Published files use the `openheadset-control` prefix. On Windows, look for **OpenHeadset Control** in the Start menu.
+
 Choose your system below. Published packages target x86-64 PCs. Headset writes have been validated for the **MOMENTUM 5 Wireless, firmware 6.21.5**. See the [compatibility table](https://github.com/Asfax03L/momentum-5-control/blob/main/docs/COMPATIBILITE.en.md) for other configurations.
 
 [**Latest stable release**](https://github.com/Asfax03L/momentum-5-control/releases/latest)
@@ -21,13 +23,13 @@ Choose your system below. Published packages target x86-64 PCs. Headset writes h
 
 **Per-user installer**
 
-Windows App Runtime 2 x64 and Bluetooth. Run the installer, then launch OpenHeadset Control from the Start menu.
+Windows App Runtime 2 x64 (2.4.0.0 or later), the Visual C++ v14 x64 Redistributable and Bluetooth. Windows 10 and ARM64 still need qualification. Run the installer, then launch OpenHeadset Control from the Start menu.
 
 <p data-paquet="exe" hidden></p>
 
 **Windows archive**
 
-Alternative. Extract the archive and follow the guide to run the bundled script. Requires Windows App Runtime 2 x64 as well.
+Alternative. Extract the archive and follow the guide to run the bundled script. The same Windows prerequisites apply to the archive.
 
 <p data-paquet="zip" hidden></p>
 
@@ -57,7 +59,7 @@ On Debian or Ubuntu, install with `sudo apt install ./FILE.deb`.
 
 ### Arch {#arch}
 
-Follow the [documented Arch method](https://github.com/Asfax03L/momentum-5-control/blob/main/docs/SOUMISSIONS.md#aur) to build a package. The repository contains a PKGBUILD. You can also use the Linux archive.
+Follow the [documented Arch method](https://github.com/Asfax03L/momentum-5-control/blob/main/docs/SOUMISSIONS.en.md#aur) to build a package. The repository contains a PKGBUILD. You can also use the Linux archive.
 
 ### Other Linux distribution {#linux}
 
@@ -68,7 +70,7 @@ Extract the archive and follow the user installer instructions. The guide lists 
 <p data-paquet="archive" hidden></p>
 
 - [Detailed installation guide](https://github.com/Asfax03L/momentum-5-control/blob/main/docs/INSTALLATION.en.md)
-- [Verify SHA-256 checksums, the SBOM and build provenance](https://github.com/Asfax03L/momentum-5-control/blob/main/docs/VERIFIER.md)
+- [Verify SHA-256 checksums, the SBOM and build provenance](https://github.com/Asfax03L/momentum-5-control/blob/main/docs/VERIFIER.en.md)
 
 ## Experimental versions
 

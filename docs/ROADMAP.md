@@ -2,8 +2,9 @@
 
 [English](ROADMAP.en.md)
 
-Mise à jour du 15/11/2026. Version publiée : **1.7.0** (04/11/2026). Ce qui
-change à chaque version : [CHANGELOG.md](../CHANGELOG.md).
+Dernière stable : [v1.9.0](https://github.com/Asfax03L/momentum-5-control/releases/tag/v1.9.0), 26 décembre 2026. Elle apporte la pause en transparence, des fonctions côté PC et des corrections de fiabilité. Les anciens jalons 1.8 et 1.9 décrits plus bas ont été livrés ensemble dans la [v1.8.0](https://github.com/Asfax03L/momentum-5-control/releases/tag/v1.8.0). Les changements figurent dans le [journal des versions](../CHANGELOG.md).
+
+**Essais encore ouverts au 26 décembre 2026.** Reconnexion depuis les paramètres Bluetooth de Windows, reconnexion physique sous Bazzite, session GNOME, écoute avec Narrateur et Orca et mode jeu Decky ([rapport du candidat 1.8.0](ESSAI-SAMSUNG-1.8.0.md)). S'y ajoutent pour la 1.9.0 le casque sous KDE et GNOME, les lecteurs MPRIS et une scène déclenchée par un changement de réseau.
 
 ## Règles qui ne changent pas
 
@@ -25,11 +26,11 @@ change à chaque version : [CHANGELOG.md](../CHANGELOG.md).
 | Protocole du MOMENTUM 5 (micrologiciel 6.21.5) | Toutes les fonctions de Smart Control Plus qui passent par le casque sont lues ; celles qui sont sûres sont validées en écriture ([compatibilité](COMPATIBILITE.md)) |
 | Windows 11 (WinUI 3) | Complet, essayé sur le casque |
 | KDE Plasma (Kirigami, widget, KRunner) | Complet, essayé sur le casque |
-| GNOME (libadwaita) | Mêmes pages et mêmes fonctions que KDE, sauf l'avis de nouvelle version ; essayé avec le casque sur un bureau KDE Plasma, pas encore sous GNOME lui-même |
+| GNOME (libadwaita) | Mêmes pages et mêmes fonctions que KDE, sauf l'avis de nouvelle version et la minuterie de sommeil ; essayé avec le casque sur un bureau KDE Plasma, pas encore sous GNOME lui-même |
 | Ligne de commande, Waybar, Decky | `ctl` complet ; Decky essayé hors du mode jeu |
 | Distribution | Installateur Windows, Flatpak, `.deb`, `.rpm`, AUR (non soumis), archive ; publications attestées avec SBOM |
 
-## 1.8 — Vérifications sur le casque et robustesse
+## Ancien jalon 1.8 — Vérifications sur le casque et robustesse
 
 Objectif : prouver sur le matériel ce qui ne l'est pas encore, sans nouvelle
 commande.
@@ -39,14 +40,14 @@ commande.
 | ✅ **Égaliseur après extinction** | Un autre projet observe sur le M5 qu'une courbe réglée par l'application revient après extinction, mais qu'une courbe envoyée par un second appareil peut ne durer que la session | Fait le 07/11/2026 : la courbe écrite depuis le PC survit à l'extinction ([fiche](MOMENTUM5.md#égaliseur-après-extinction-07112026)) |
 | ✅ **Longueur du nom du casque** | Une source indique 16 octets sur le M5 ; nous acceptions 32 caractères ASCII | Fait le 07/11/2026 : 16 caractères relus, 17 refusés ; limite ramenée à 16 |
 | ✅ **Client GNOME sur un vrai bureau** | Raccourcis globaux (portail `GlobalShortcuts`) et changements de réglage jamais essayés hors démonstration | Fait le 07/11/2026 sur KDE Plasma : réglages changés et relus sur le casque, raccourci accepté puis utilisé. Défaut trouvé et corrigé : le portail exige une entrée de menu nommée d'après l'application (`org.openheadset.ControlGnome.desktop`) |
-| **Reconnexion sous Windows** | Comportement documenté, jamais essayé sur le matériel | Casque éteint puis rallumé, interface ouverte |
+| **Reconnexion sous Windows** | Extinction/rallumage et veille/reprise réussis sur le Samsung | Reconnexion depuis les paramètres Windows en échec, récupération après extinction/rallumage ([essai W03](ESSAI-SAMSUNG-1.8.0.md)) |
 | ✅ **État porté / non porté dans KDE et GNOME** | Lu et validé, affiché seulement par WinUI | Fait : ligne « charge · port » de l'accueil, même présentation commune (`home_presentation`) |
 | ✅ **Robustesse de la session** | Cas relevés par d'autres projets : connexion sans réponse, notification avant la réponse, code d'erreur inconnu, octets parasites, trame coupée | Fait : tests simulés sur `MockTransport` ; un code d'erreur inconnu est gardé brut et la session reste utilisable. Reste : accusé d'abonnement absent, changement de mode lent |
 | ✅ **Comparaison avec des vecteurs publics** | Vérifier nos décodages de trames contre une source indépendante | Fait le 07/11/2026 : les 37 vecteurs de trames et de flux de [jarek102/ohr](https://github.com/jarek102/ohr) sont reproduits sans écart (`examples/comparer_vecteurs.rs`, vecteurs non copiés) |
 
-## 1.9 — Parité GNOME et confort
+## Ancien jalon 1.9 — Parité GNOME et confort
 
-Journal du chantier : [CHANTIER.md](CHANTIER.md).
+Lot logiciel livré dans la 1.8.0. Journal du chantier : [CHANTIER.md](CHANTIER.md).
 
 | Travail | Détail | État |
 |---|---|---|
@@ -59,7 +60,7 @@ Journal du chantier : [CHANTIER.md](CHANTIER.md).
 ## Professionnalisation et étude Web
 
 - [Audit du dépôt et plan d'installation](AUDIT-PROFESSIONNALISATION.md).
-- [Inventaire FR/EN](TRADUCTIONS.md) et [qualification de la prochaine stable](QUALIFICATION-STABLE.md).
+- [Inventaire FR/EN](TRADUCTIONS.md) et [qualification du candidat 1.8.0](QUALIFICATION-STABLE.md).
 - [Étude Web Serial et WASM](ETUDE-WEB.md). Toute phase de mise en œuvre demande l'accord du mainteneur.
 
 ## Recherche (chaque commande nouvelle demande un feu vert)
@@ -103,6 +104,8 @@ Les étapes de la série 0.x et des versions 1.0 à 1.7, avec leurs décisions :
 
 | Version | Date | Apport principal |
 |---|---|---|
+| 1.9.0 | 26/12/2026 | Pause en transparence ; lecteurs du PC, minuterie, import AutoEq, scènes par programme ou réseau, utilisation ; réglages de bruit confirmés trois fois plus vite ; fiabilité Windows, KDE et GNOME |
+| 1.8.0 | 29/11/2026 | Prérequis Windows, activation du Flatpak, parité GNOME et robustesse du service |
 | 1.7.0 | 04/11/2026 | GNOME : panneau rapide, raccourcis globaux, paquets ; batterie système sous Windows ; avis 100 % |
 | 1.6.0 | 04/11/2026 | Client GNOME complet ; choix du codec sous Linux ; batterie annoncée par le système |
 | 1.5.0 | 01/11/2026 | Retour de voix (sidetone) ; module Waybar ; commandes dangereuses refusées avant envoi |

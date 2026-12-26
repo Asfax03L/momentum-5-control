@@ -2,6 +2,8 @@
 
 [Français, original observations](ESSAI-SAMSUNG-1.8.0.md)
 
+Written on 29 November 2026, before [v1.8.0](https://github.com/Asfax03L/momentum-5-control/releases/tag/v1.8.0) was published.
+
 29 November 2026. Samsung Galaxy Book6 Pro, Windows 11 x64 build 26300. The interface and IPC reported MOMENTUM 5 firmware 6.21.5. Times below are the local times of individual observations.
 
 ## Installation and data retention

@@ -17,18 +17,18 @@ As of 1 November 2026 no submission had been sent. AUR and KDE Store require a m
 Prepare from a GitHub release. The script downloads the installer and hashes it.
 
 ```powershell
-.\packaging\winget\preparer.ps1 -Version 0.14.0 -Sortie ..\winget-soumission
+.\packaging\winget\preparer.ps1 -Version X.Y.Z -Sortie ..\winget-soumission
 ```
 ```powershell
-winget validate --manifest ..\winget-soumission\a\Asfax03L\OpenHeadsetControl\0.14.0
+winget validate --manifest ..\winget-soumission\a\Asfax03L\OpenHeadsetControl\X.Y.Z
 ```
 
-With approval, a submission would be a PR in `microsoft/winget-pkgs` adding `manifests/a/Asfax03L/OpenHeadsetControl/0.14.0`, for example with `wingetcreate submit`. Reviewers install the package in a clean environment, so the installer has to pass without interaction (`/VERYSILENT` with installer type `inno`).
+With approval, a submission would be a PR in `microsoft/winget-pkgs` adding `manifests/a/Asfax03L/OpenHeadsetControl/X.Y.Z`, for example with `wingetcreate submit`. Reviewers install the package in a clean environment, so the installer has to pass without interaction (`/VERYSILENT` with installer type `inno`).
 
 ## AUR
 
 ```bash
-sh packaging/aur/preparer.sh 0.14.0 ../aur-openheadset-control
+sh packaging/aur/preparer.sh X.Y.Z ../aur-openheadset-control
 ```
 
 The output contains `PKGBUILD` with the version and archive digest, and `.SRCINFO` when `makepkg` is installed. With approval, publication would require an AUR account and SSH key, then `git clone ssh://aur@aur.archlinux.org/openheadset-control.git`, copying both files and committing and pushing them.
@@ -38,7 +38,7 @@ The output contains `PKGBUILD` with the version and archive digest, and `.SRCINF
 The standalone widget ships with each release as a `.plasmoid` file, a ZIP with `metadata.json` at its root. Install or upgrade manually:
 
 ```bash
-kpackagetool6 --type Plasma/Applet --upgrade openheadset-control-v0.14.0.plasmoid || kpackagetool6 --type Plasma/Applet --install openheadset-control-v0.14.0.plasmoid
+kpackagetool6 --type Plasma/Applet --upgrade openheadset-control-vX.Y.Z.plasmoid || kpackagetool6 --type Plasma/Applet --install openheadset-control-vX.Y.Z.plasmoid
 ```
 
 With approval, submit the `.plasmoid` from a store.kde.org account in “Plasma 6 Applets”. It would then appear in “Get New Widgets”.

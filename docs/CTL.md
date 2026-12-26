@@ -32,9 +32,27 @@ Sous-commandes : `etat [--json]`, `scenes`, `scene <nom>`,
 du son déjà enregistré), `tactile on|off`, `protection-batterie on|off`,
 `smart-pause on|off`, `reponse-auto on|off`, `appels-confort on|off`,
 `pause-transparence on|off` (pause de la lecture quand la transparence s'active),
-`extinction jamais|15|30|60`, `invites tonalites|voix`. Chaque réglage reproduit à l'octet près les trames de Smart
+`sidetone 0|1|2` (retour de voix), `extinction jamais|15|30|60`,
+`invites tonalites|voix`. Chaque réglage reproduit à l'octet près les trames de Smart
 Control Plus, puis l'état est relu : `ctl` échoue si le casque ne l'a pas
 appliqué.
+
+Autres commandes :
+
+- `reconnecter` demande la reconnexion Bluetooth du casque mémorisé (service
+  requis) ; `scene-enregistrer <nom>` garde l'état actuel comme scène ;
+- `media lecture|suivant|precedent|pause` commande les lecteurs multimédias du
+  PC, et `minuterie <1-720>` les met en pause après ce nombre de minutes
+  (1.9.0). Ni casque ni service requis. La minuterie occupe le terminal
+  jusqu'à la fin ; Ctrl+C l'annule ;
+- `reglages exporter|importer <fichier.json>` sauvegarde ou restaure les
+  réglages locaux ; `barre` donne l'état pour Waybar ; `codec [choix]` lit ou
+  change le codec Bluetooth sous Linux ; `essais`, `completions` et `man` sont
+  décrits plus bas.
+
+`ctl scene` rend `0` quand la relecture montre les réglages demandés, `2` quand
+elle montre autre chose ou que la scène n'est appliquée qu'en partie, et `3`
+quand la relecture n'a pas pu se faire.
 
 `exporter-profil <fichier.json>` sauvegarde en lecture seule le profil de
 personnalisation du son : octets bruts des blocs `2003`/`2005`/`2007`,
@@ -75,8 +93,11 @@ Les clés exactes sont documentées dans
 [`momentum_core::json`](../crates/momentum-core/src/json.rs).
 Une relecture partielle reste partielle, par le service comme en connexion
 directe : `mode`, `niveau` et `anti-vent` relisent le bruit, `nom` le nom et
-`volume-invites` ce volume, pas la batterie ni l'égaliseur. Pour tout l'état,
-utiliser `ctl --json etat`. Le JSON n'ajoute aucune commande au casque et ne
+`volume-invites` ce volume, pas la batterie ni l'égaliseur. `ctl --json etat`
+rend la batterie, le bruit, l'audio spatial, le suivi de tête, le mode audio, le
+profil, les commandes tactiles et le codec ; `ctl --json eq` rend l'égaliseur.
+Les autres réglages (Smart Pause, extinction, pause en transparence…)
+s'affichent en texte avec `ctl etat`. Le JSON n'ajoute aucune commande au casque et ne
 réessaie pas une écriture.
 
 Une lecture absente vaut `null`, une liste effectivement lue et vide vaut

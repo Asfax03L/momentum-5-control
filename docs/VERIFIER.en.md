@@ -10,19 +10,19 @@ Executables are distributed without a developer code-signing certificate. Checks
 
 ## Checksum
 
-On Linux, in the download directory:
+In these commands, replace `vX.Y.Z` with the version you downloaded. On Linux, in the download directory:
 
 ```bash
-sha256sum -c openheadset-control-v0.11.0-linux-x86_64.tar.gz.sha256
+sha256sum -c openheadset-control-vX.Y.Z-linux-x86_64.tar.gz.sha256
 ```
 
 On Windows, compare the two values in PowerShell:
 
 ```powershell
-Get-FileHash openheadset-control-v0.11.0-windows-x86_64.zip -Algorithm SHA256
+Get-FileHash openheadset-control-vX.Y.Z-windows-x86_64.zip -Algorithm SHA256
 ```
 ```powershell
-Get-Content openheadset-control-v0.11.0-windows-x86_64.zip.sha256
+Get-Content openheadset-control-vX.Y.Z-windows-x86_64.zip.sha256
 ```
 
 ## Provenance
@@ -30,7 +30,7 @@ Get-Content openheadset-control-v0.11.0-windows-x86_64.zip.sha256
 Use the GitHub CLI `gh` with a connection to GitHub:
 
 ```bash
-gh attestation verify openheadset-control-v1.7.0-linux-x86_64.tar.gz --repo Asfax03L/momentum-5-control
+gh attestation verify openheadset-control-vX.Y.Z-linux-x86_64.tar.gz --repo Asfax03L/momentum-5-control
 ```
 
 The response identifies the repository, workflow and revision that produced the file. Verification rejects a modified file or an artifact built elsewhere. Attestations are available from v0.11.0 onward.
@@ -38,7 +38,7 @@ The response identifies the repository, workflow and revision that produced the 
 ## Dependency inventory
 
 ```bash
-tar -xzf openheadset-control-v0.11.0-sbom-cyclonedx.tar.gz
+tar -xzf openheadset-control-vX.Y.Z-sbom-cyclonedx.tar.gz
 ```
 
 Read the `*.cdx.json` documents with a CycloneDX tool, for example to look up a library affected by a security advisory. CI checks known vulnerabilities through `cargo deny` and the RustSec database.

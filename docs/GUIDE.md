@@ -10,7 +10,7 @@ jour du micrologiciel, ni réinitialisation d'usine.
 
 ## 1. Installer
 
-### Windows 10/11
+### Windows 11
 
 1. Télécharger l'installateur
    `openheadset-control-vX.Y.Z-windows-x86_64-installateur.exe` sur la page
@@ -19,9 +19,11 @@ jour du micrologiciel, ni réinitialisation d'usine.
    administrateur. Les exécutables ne sont pas signés : SmartScreen peut
    demander une confirmation (« Informations complémentaires » > « Exécuter
    quand même »).
-3. L'interface demande **Windows App Runtime 2**. S'il manque,
-   l'installateur s'arrête sans rien changer et donne l'adresse du runtime
-   (ou `winget install Microsoft.WindowsAppRuntime.2`).
+3. L'interface demande **Windows App Runtime 2 x64** (2.4.0.0 ou plus
+   récent) et le **redistribuable Visual C++ v14 x64**. S'il en manque un,
+   l'installateur s'arrête sans rien changer et l'indique
+   ([où les trouver](INSTALLATION.md)). Windows 10 et ARM64 restent à
+   qualifier.
 
 Désinstallation : Paramètres > Applications. Vérifier l'authenticité d'un
 téléchargement : [VERIFIER.md](VERIFIER.md).
@@ -32,7 +34,7 @@ téléchargement : [VERIFIER.md](VERIFIER.md).
   `flatpak install --user openheadset-control-vX.Y.Z-x86_64.flatpak`.
 - **Debian, Ubuntu** : `sudo apt install ./openheadset-control_X.Y.Z-1_amd64.deb`.
 - **Fedora** : `sudo dnf install ./openheadset-control-X.Y.Z-1.x86_64.rpm`.
-- **Arch** : `PKGBUILD` joint aux publications.
+- **Arch** : `PKGBUILD` dans le dépôt (`packaging/aur/`), ou l'archive.
 - **Script** : `./installer-linux.sh` depuis l'archive `.tar.gz`, sans `sudo`.
 
 Ne pas installer le Flatpak et un paquet à la fois : un seul service peut
@@ -97,7 +99,7 @@ Pendant un déplacement de curseur, la valeur demandée et la dernière
 lecture sont distinguées. Une reconnexion annule les anciens gestes ;
 recommencer le réglage après le retour de la connexion.
 
-### Assistant EQ guidé (1.4, Windows et KDE)
+### Assistant EQ guidé (1.4 ; GNOME depuis la 1.6)
 
 Dans Égaliseur, sélectionner le mode graphique puis **Commencer les
 comparaisons**. Choisir Moins, Référence ou Plus pour les graves, médiums
@@ -120,7 +122,9 @@ courbe appliquée. [Parcours, récupération et limites](historique/LOT3-ASSISTA
 - **Clic droit** : menu complet (modes, scènes, égaliseur, lecteurs du PC
   et **minuterie de sommeil**, Quitter). La minuterie (15 min à 2 h) met en
   pause tous les lecteurs du PC à la fin du délai. Vous pouvez l’annuler jusqu’à la prise en charge de la pause. Une pause déjà lancée ne peut plus être annulée. La minuterie ne touche pas au casque. Sous Windows, ce sont les lecteurs que montre le panneau du
-  volume ; sous Linux, ceux qui publient MPRIS. En ligne de commande :
+  volume ; sous Linux, ceux qui publient MPRIS. Quand plusieurs sont ouverts,
+  les boutons commandent celui que Windows met en avant, ou celui qui joue sous
+  Linux. En ligne de commande :
   `ctl media lecture|suivant|precedent|pause` et `ctl minuterie 30`.
 - **Raccourcis globaux** : Ctrl+Alt+N mode de bruit suivant, Ctrl+Alt+P
   profil personnalisé ou égaliseur, Ctrl+Alt+M ouvrir la fenêtre ; une
@@ -215,7 +219,7 @@ du service.
   sur ce PC (`journal.csv`), sans nom d'appareil ni adresse. Exportable,
   effaçable, jamais envoyé.
 - **Notifications au choix** (Paramètres) : batterie faible, connexion
-  perdue et retrouvée, et nouveau **casque allumé sans son** (aucune
+  perdue et retrouvée, et **casque allumé sans son** (aucune
   lecture signalée depuis 30 minutes, désactivé par défaut).
 - **Scènes automatiques** (éditeur de la page Scènes, liste
   « Automatique ») : à la connexion du casque, chaque jour à une heure

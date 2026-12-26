@@ -56,22 +56,22 @@ des trois interfaces : [docs/INTERFACES.md](docs/INTERFACES.md).</sub>
 | | |
 |---|---|
 | 🎧 **Bruit** | Modes Adaptatif, Personnalisé et Arrêt, curseur ANC ↔ transparence, anti-vent, audio spatial et suivi de tête |
-| 🎚️ **Son** | Égaliseur 8 bandes, amplification des basses, préréglages, courbes importées et exportées, comparaison A/B, assistant EQ guidé, Speech Clarity, profil personnalisé |
-| 🎬 **Scènes** | Un ensemble de réglages appliqué en un clic, au raccourci clavier, à la connexion du casque ou à heure fixe |
-| 🔋 **Batterie** | Niveau, courbe sur 30 jours, autonomie mesurée, avis « batterie faible » et « 100 % câble branché » |
+| 🎚️ **Son** | Égaliseur 8 bandes, amplification des basses, préréglages, courbes importées (dont AutoEq) et exportées, comparaison A/B, assistant EQ guidé, Speech Clarity, profil personnalisé |
+| 🎬 **Scènes** | Un ensemble de réglages appliqué en un clic, au raccourci clavier, à la connexion du casque, à heure fixe, au lancement d'un programme ou sur un réseau |
+| 🔋 **Batterie** | Niveau, courbe sur 30 jours, autonomie mesurée, temps d'utilisation, avis « batterie faible » et « 100 % câble branché » |
 | 📞 **Appels et confort** | Smart Pause, pause en transparence, réponse automatique, appels confortables, retour de voix (sidetone), invites, extinction automatique, protection de la batterie, nom du casque |
 | 🔗 **Connexions** | Appareils appairés au casque, Multipoint, reconnexion, choix du codec Bluetooth sous Linux |
-| 🖥️ **Bureau** | Icône de la zone de notification et panneau rapide, raccourcis globaux, widget Plasma, recherche KRunner, module Waybar, extension Decky pour le mode jeu, ligne de commande `ctl` |
+| 🖥️ **Bureau** | Icône de la zone de notification et panneau rapide, lecteurs du PC et minuterie de sommeil, raccourcis globaux, widget Plasma, recherche KRunner, module Waybar, extension Decky pour le mode jeu, ligne de commande `ctl` |
 | 🌍 **Langues** | Français et anglais, dans chaque interface |
 
 ## Installer
+
+Les fichiers publiés portent le préfixe `openheadset-control`. Sous Windows, cherchez **OpenHeadset Control** dans le menu Démarrer.
 
 Téléchargez la dernière version sur la page
 [Releases](https://github.com/Asfax03L/momentum-5-control/releases/latest).
 Chaque fichier est publié avec son empreinte SHA-256
 ([vérifier un fichier](docs/VERIFIER.md)).
-
-Les fichiers de la version 1.8.0 portent le préfixe `openheadset-control`. Sous Windows, cherchez **OpenHeadset Control** dans le menu Démarrer.
 
 | Système | Fichier |
 |---|---|
@@ -103,7 +103,7 @@ aide beaucoup.
 
 ## Ligne de commande
 
-Tout ce que font les interfaces se fait aussi depuis un terminal :
+L'essentiel des réglages se fait aussi depuis un terminal :
 
 ```bash
 ctl etat                 # état : batterie, mode de bruit, codec…
@@ -113,9 +113,11 @@ ctl scene Travail        # appliquer une scène
 ctl --json etat          # un seul objet JSON, pour les scripts
 ```
 
-Liste complète : [docs/CTL.md](docs/CTL.md), ou `ctl --help`.
+Toutes les commandes : [docs/CTL.md](docs/CTL.md), ou `ctl --help`.
 
 ## Documentation
+
+[Sommaire de la documentation](docs/README.md)
 
 | Sujet | Français | English |
 |---|---|---|
@@ -123,14 +125,14 @@ Liste complète : [docs/CTL.md](docs/CTL.md), ou `ctl --help`.
 | Installation | [INSTALLATION.md](docs/INSTALLATION.md) | [INSTALLATION.en.md](docs/INSTALLATION.en.md) |
 | Compatibilité | [COMPATIBILITE.md](docs/COMPATIBILITE.md) | [COMPATIBILITE.en.md](docs/COMPATIBILITE.en.md) |
 | Contribuer | [CONTRIBUTING.fr.md](CONTRIBUTING.fr.md) | [CONTRIBUTING.md](CONTRIBUTING.md) |
-| Sécurité | [SECURITY.fr.md](SECURITY.fr.md) · [SECURITE.md](docs/SECURITE.md) | [SECURITY.md](SECURITY.md) |
-| Les interfaces, page par page | [INTERFACES.md](docs/INTERFACES.md) | — |
-| Linux : Flatpak, paquets, service, Waybar | [LINUX.md](docs/LINUX.md) | — |
-| Ligne de commande | [CTL.md](docs/CTL.md) | — |
-| Fiche du protocole du MOMENTUM 5 | [MOMENTUM5.md](docs/MOMENTUM5.md) | — |
-| Le code | [Architecture](docs/ARCHITECTURE.md) · [Guide développeur](docs/DEVELOPPEMENT.md) · [Parité](docs/PARITE.md) | [Architecture](docs/ARCHITECTURE.en.md) · [Developer guide](docs/DEVELOPPEMENT.en.md) |
-| Vérifier les publications | [Vérification](docs/VERIFIER.md) | [Verification](docs/VERIFIER.en.md) · [Versioning](docs/VERSIONS.en.md) |
-| Versions et suite du projet | [CHANGELOG.md](CHANGELOG.md) · [compatibilité en 1.x](docs/VERSIONS.md) · [ROADMAP.md](docs/ROADMAP.md) | — |
+| Sécurité | [SECURITY.fr.md](SECURITY.fr.md) · [SECURITE.md](docs/SECURITE.md) | [SECURITY.md](SECURITY.md) · [Security design](docs/SECURITE.en.md) |
+| Les interfaces, page par page | [INTERFACES.md](docs/INTERFACES.md) | [Interface guide](docs/INTERFACES.en.md) |
+| Linux : Flatpak, paquets, service, Waybar | [LINUX.md](docs/LINUX.md) | [Linux guide](docs/LINUX.en.md) |
+| Ligne de commande | [CTL.md](docs/CTL.md) | [CLI reference](docs/CTL.en.md) |
+| Fiche du protocole du MOMENTUM 5 | [MOMENTUM5.md](docs/MOMENTUM5.md) | [Protocol notes](docs/MOMENTUM5.en.md) |
+| Le code | [Architecture](docs/ARCHITECTURE.md) · [Guide développeur](docs/DEVELOPPEMENT.md) · [Parité](docs/PARITE.md) | [Architecture](docs/ARCHITECTURE.en.md) · [Developer guide](docs/DEVELOPPEMENT.en.md) · [Feature parity](docs/PARITE.en.md) |
+| Vérifier les publications | [Vérification](docs/VERIFIER.md) | [Verification](docs/VERIFIER.en.md) |
+| Versions et suite du projet | [CHANGELOG.md](CHANGELOG.md) · [compatibilité en 1.x](docs/VERSIONS.md) · [ROADMAP.md](docs/ROADMAP.md) | [Versioning](docs/VERSIONS.en.md) · [Roadmap](docs/ROADMAP.en.md) |
 
 ## Compiler depuis les sources
 

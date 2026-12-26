@@ -133,7 +133,8 @@ fn validate(name: &str, text: &str) -> Result<(), TransferError> {
                     }
                 } else {
                     match key {
-                        "bruit" | "niveau" | "profil" if matches!(value, "oui" | "non") => {}
+                        "bruit" | "niveau" | "profil" | "lecteurs"
+                            if matches!(value, "oui" | "non") => {}
                         "scenes" => {
                             let names: Vec<_> = value.split(',').map(str::trim).collect();
                             if !value.is_empty()

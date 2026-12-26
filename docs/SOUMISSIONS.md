@@ -27,14 +27,14 @@ accord. Flathub a sa propre page : [`historique/FLATHUB.md`](historique/FLATHUB.
 Depuis une version publiée (l'installateur est téléchargé et empreint) :
 
 ```powershell
-.\packaging\winget\preparer.ps1 -Version 0.14.0 -Sortie ..\winget-soumission
+.\packaging\winget\preparer.ps1 -Version X.Y.Z -Sortie ..\winget-soumission
 ```
 ```powershell
-winget validate --manifest ..\winget-soumission\a\Asfax03L\OpenHeadsetControl\0.14.0
+winget validate --manifest ..\winget-soumission\a\Asfax03L\OpenHeadsetControl\X.Y.Z
 ```
 
 Soumission (avec l'accord seulement) : PR sur `microsoft/winget-pkgs` qui
-ajoute le dossier `manifests/a/Asfax03L/OpenHeadsetControl/0.14.0`, par
+ajoute le dossier `manifests/a/Asfax03L/OpenHeadsetControl/X.Y.Z`, par
 exemple avec `wingetcreate submit`. Les relecteurs de winget installent
 le paquet dans une machine propre : l'installateur doit y passer sans
 interaction (`/VERYSILENT`, géré par le type `inno`).
@@ -42,7 +42,7 @@ interaction (`/VERYSILENT`, géré par le type `inno`).
 ## AUR
 
 ```bash
-sh packaging/aur/preparer.sh 0.14.0 ../aur-openheadset-control
+sh packaging/aur/preparer.sh X.Y.Z ../aur-openheadset-control
 ```
 
 Le dossier contient le `PKGBUILD` (version et empreinte de l'archive de
@@ -57,7 +57,7 @@ Le widget seul est publié à chaque version (`.plasmoid`, une archive zip
 avec `metadata.json` à la racine). Installation et mise à jour à la main :
 
 ```bash
-kpackagetool6 --type Plasma/Applet --upgrade openheadset-control-v0.14.0.plasmoid || kpackagetool6 --type Plasma/Applet --install openheadset-control-v0.14.0.plasmoid
+kpackagetool6 --type Plasma/Applet --upgrade openheadset-control-vX.Y.Z.plasmoid || kpackagetool6 --type Plasma/Applet --install openheadset-control-vX.Y.Z.plasmoid
 ```
 
 Publication (avec l'accord seulement) : compte sur store.kde.org,

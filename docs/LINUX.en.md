@@ -23,10 +23,10 @@ An old service without a fingerprint needs a normal upgrade. The frontend will n
 
 ## Flatpak on Bazzite
 
-Install the released x86-64 bundle for your user. In these historical commands, substitute the actual downloaded filename. This works without sudo or a distrobox on Bazzite.
+Install the released x86-64 bundle for your user. Replace `vX.Y.Z` with the version you downloaded. This works without sudo or a distrobox on Bazzite.
 
 ```bash
-flatpak install --user openheadset-control-v0.13.0-x86_64.flatpak
+flatpak install --user openheadset-control-vX.Y.Z-x86_64.flatpak
 ```
 
 The package includes KDE, the on-demand D-Bus service and `ctl`. The app ID since v0.13.0 is `io.github.asfax03l.openheadset-control`, previously `org.openheadset.Control`.
@@ -38,7 +38,23 @@ flatpak run io.github.asfax03l.openheadset-control
 flatpak run --command=ctl io.github.asfax03l.openheadset-control etat
 ```
 
-Sandbox permissions cover Wayland, Bluetooth, BlueZ through the system bus, D-Bus names `org.openheadset.Control` and `org.openheadset.ControlWindow`, tray registration with the unique connection name (no `org.kde.*` ownership since v0.13.0), KDE shortcuts, notifications, PipeWire `xdg-run/pipewire-0:ro` and Documents. Builds and runtime have no network access. `:ro` applies to the mount path. Operations on the socket can still be bidirectional. The client uses `pw-dump` only, retains the needed fields and exposes no graph names or identifiers. Flatpak has no `--socket=pipewire` permission. CI verifies runtime `pw-dump --help` and the declared permission. Local graph visibility depends on the host. See [Flatpak permissions](https://docs.flatpak.org/en/latest/sandbox-permissions.html) and [PipeWire access](https://docs.pipewire.org/page_access.html).
+### Update the Flatpak
+
+Quitting the app (tray icon menu > Quit) is not enough: the service keeps running the old version. Stop it too, install the new file, then reopen the app:
+
+```bash
+flatpak kill io.github.asfax03l.openheadset-control
+```
+```bash
+flatpak install --user --reinstall openheadset-control-vX.Y.Z-x86_64.flatpak
+```
+```bash
+flatpak run io.github.asfax03l.openheadset-control
+```
+
+### Flatpak permissions
+
+Sandbox permissions cover Wayland, Bluetooth, BlueZ through the system bus, D-Bus names `org.openheadset.Control` and `org.openheadset.ControlWindow`, tray registration with the unique connection name (no `org.kde.*` ownership since v0.13.0), KDE shortcuts, notifications, PC media players (`org.mpris.MediaPlayer2.*`, playback buttons and timer, since 1.9.0), NetworkManager (system bus, network name for automatic scenes, since 1.9.0), PipeWire `xdg-run/pipewire-0:ro` and Documents. Builds and runtime have no network access. `:ro` applies to the mount path. Operations on the socket can still be bidirectional. The client uses `pw-dump` only, retains the needed fields and exposes no graph names or identifiers. Flatpak has no `--socket=pipewire` permission. CI verifies runtime `pw-dump --help` and the declared permission. Local graph visibility depends on the host. See [Flatpak permissions](https://docs.flatpak.org/en/latest/sandbox-permissions.html) and [PipeWire access](https://docs.pipewire.org/page_access.html).
 
 Flatpak stores settings under `~/.var/app/io.github.asfax03l.openheadset-control/`, uses the desktop portal for autostart and edits shortcuts through System Settings. Use only one installation channel because only one service can own `org.openheadset.Control`. Flatpak exports activation under its app ID, and the daemon also owns `org.openheadset.Control`. Host clients such as the widget and a standalone `ctl` find the running daemon. To start it, open the app once or use `flatpak run --command=momentum-daemon io.github.asfax03l.openheadset-control`.
 
@@ -73,25 +89,25 @@ See the [Flathub preparation](historique/FLATHUB.md).
 
 ## Debian and Fedora packages
 
-The x86-64 packages include KDE, the service, CLI and completions, widget, icons and AppStream. See [feature parity](PARITE.en.md) for when GNOME was added. DEB builds on Debian 13 and is tested on Debian 13 and Ubuntu 26.04. RPM builds on Fedora 43 and is tested on Fedora 43/44. The package manager installs Qt 6, Kirigami, KDE style, D-Bus and BlueZ dependencies.
+The x86-64 packages include the KDE app, the GNOME app (since 1.7.0), the service, CLI and completions, widget, icons and AppStream. DEB builds on Debian 13 and is tested on Debian 13 and Ubuntu 26.04. RPM also builds on Debian 13, so that it requires no exact Qt version, and is tested on Fedora 44/45. The package manager installs Qt 6, Kirigami, KDE style, D-Bus and BlueZ dependencies.
 
-Choose Flatpak on Bazzite. Before switching channels, use the existing channel's uninstall method. Shared D-Bus naming prevents running native, Flatpak and script-installed services together. Package removal retains personal data. Download the package and its `.sha256` from the same release and substitute the correct filename in these examples.
+Choose Flatpak on Bazzite. Before switching channels, use the existing channel's uninstall method. Shared D-Bus naming prevents running native, Flatpak and script-installed services together. Package removal retains personal data. Download the package and its `.sha256` from the same release and replace `X.Y.Z` with the version you downloaded.
 
 ```sh
-paquet=openheadset-control_0.13.0-1_amd64.deb
+paquet=openheadset-control_X.Y.Z-1_amd64.deb
 sha256sum -c "$paquet.sha256"
 ```
 
 Debian 13 or Ubuntu 26.04:
 
 ```sh
-sudo apt install ./openheadset-control_0.13.0-1_amd64.deb
+sudo apt install ./openheadset-control_X.Y.Z-1_amd64.deb
 ```
 
-Fedora (CI covers 43 and 44):
+Fedora (CI covers 44 and 45):
 
 ```sh
-sudo dnf install ./openheadset-control-0.13.0-1.x86_64.rpm
+sudo dnf install ./openheadset-control-X.Y.Z-1.x86_64.rpm
 ```
 
 Files install under `/usr`. Package hooks start no service, set no autostart and do not modify home directories. Refresh user units and launch from the menu or run:
@@ -101,7 +117,22 @@ systemctl --user daemon-reload
 momentum-kirigami
 ```
 
-D-Bus starts `/usr/bin/momentum-daemon` on demand. Add the Plasma widget from the desktop. Data remains in `~/.local/share/momentum-ctl-win`. Removal uses `sudo apt purge openheadset-control` or `sudo dnf remove openheadset-control`. The RPM removal hook uses `rmdir` for empty package directories under `/usr`, leaving local files and services alone.
+D-Bus starts `/usr/bin/momentum-daemon` on demand. Add the Plasma widget from the desktop. Data remains in `~/.local/share/momentum-ctl-win`.
+
+### Update a package
+
+Install the new file with the same command, then restart the service in your session, without `sudo`:
+
+```sh
+systemctl --user daemon-reload
+systemctl --user try-restart momentum-daemon.service
+```
+
+Then quit the app (KDE: tray icon menu > Quit; GNOME: Ctrl+Q) and open it again. Closing the window is not enough: the old version would stay in memory. If the Plasma widget is shown, log in again to load its new version.
+
+### Remove a package
+
+Removal uses `sudo apt purge openheadset-control` or `sudo dnf remove openheadset-control`. The RPM removal hook uses `rmdir` for empty package directories under `/usr`, leaving local files and services alone.
 
 ### Build without host installation
 
@@ -202,7 +233,7 @@ On Bazzite or Steam Deck game mode, the Decky ZIP shows battery, noise mode, win
 
 ## Plasma widget
 
-The Plasma 6 QML widget `plasma/org.openheadset.control.plasmoid` uses `org.kde.plasma.workspace.dbus`. It polls `Snapshot` every 3 s while open, every 30 s otherwise, and after events. It sends JSON `Command` requests. `DBusServiceWatcher` watches the service, which can be started on request. State and wind reduction toggle and restoration were tested on Bazzite 44, Plasma 6.7 and M5.
+The Plasma 6 QML widget `plasma/org.openheadset.control.plasmoid` uses `org.kde.plasma.workspace.dbus`. It polls `Snapshot` every 3 s while open, every 2 minutes otherwise, and shortly after events. It sends JSON `Command` requests. `DBusServiceWatcher` watches the service, which can be started on request. State and wind reduction toggle and restoration were tested on Bazzite 44, Plasma 6.7 and M5.
 
 ## Build on Bazzite
 

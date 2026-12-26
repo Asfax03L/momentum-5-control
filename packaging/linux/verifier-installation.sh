@@ -59,6 +59,8 @@ case "$family" in
             test "$(rpm -qp --qf "%{$hook}" "$package")" = "(none)"
         done
         test "$(rpm -qp --qf '%{POSTUN}' "$package")" = "$(cat packaging/rpm/apres-retrait.sh)"
+        # Une version exacte de Qt empêcherait l'installation dès la suivante.
+        if rpm -qp --requires "$package" | grep PRIVATE_API; then exit 1; fi
         if [ -n "$previous" ]; then
             dnf install -y "$previous"
             echo "version précédente : $(/usr/bin/ctl --version)"
@@ -70,6 +72,7 @@ case "$family" in
         else
             dnf install -y "$package" binutils
         fi
+        echo "Qt : $(rpm -q qt6-qtdeclarative)"
         rpm -qp --dump "$package" > "$test_root/empreintes-rpm"
         for exe in ctl momentum-daemon momentum-kirigami momentum-gtk; do
             expected=$(awk -v path="/usr/bin/$exe" '$1 == path { print $4 }' "$test_root/empreintes-rpm")

@@ -3,5 +3,5 @@
 # Version minimale annoncée : `rust-version` dans Cargo.toml, vérifiée par
 # la tâche « msrv » de la CI.
 [toolchain]
-channel = "1.99.0"
+channel = "1.100.1"
 components = ["rustfmt", "clippy"]

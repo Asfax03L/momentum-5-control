@@ -7,6 +7,7 @@
 #   - dossier des données : lisible et inscriptible ;
 #   - Documents (s'il existe) : inscriptible ; /etc : non inscriptible ;
 #   - bus de session et bus système (BlueZ) joignables ;
+#   - programme ouvert par l'utilisateur visible (scènes automatiques) ;
 #   - binaire du service visible (s'il est installé dans ~/.local/bin).
 #   sh scripts/essai-confinement.sh [unité] [fichier témoin] [complément]
 # Avec un complément (drop-in), ses options remplacent celles de l'unité qui
@@ -28,6 +29,11 @@ fi
 donnees="$HOME/.local/share/momentum-ctl-win"
 mkdir -p "$donnees"
 test -r "$temoin" || { echo "Fichier témoin illisible hors du bac à sable : $temoin" >&2; exit 2; }
+# Programme de l'utilisateur, hors du bac à sable : le service doit le voir
+# pour lancer la scène qui lui est liée.
+sleep 300 &
+programme=$!
+trap 'kill "$programme" 2>/dev/null || :' EXIT
 
 # Options de [Service] après le commentaire « Durcissement », spécificateurs
 # remplacés (%h : dossier personnel, %t : dossier d'exécution).
@@ -73,6 +79,7 @@ if [ -d '$HOME/Documents' ]; then verifier "Documents inscriptible" "test -w '$H
 verifier "/etc non inscriptible" "! test -w /etc"
 verifier "bus de session joignable" "busctl --user status org.freedesktop.DBus >/dev/null 2>&1"
 verifier "bus système joignable" "busctl --system status org.freedesktop.DBus >/dev/null 2>&1"
+verifier "programme de l'utilisateur visible" "grep -qx sleep /proc/$programme/comm"
 if [ -e '$HOME/.local/bin/momentum-daemon' ]; then verifier "binaire du service visible" "test -x '$HOME/.local/bin/momentum-daemon'"; fi
 exit \$ok
 EOF
