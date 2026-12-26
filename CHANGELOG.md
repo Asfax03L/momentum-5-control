@@ -12,6 +12,50 @@ refuse de publier sans elles) :
 - « À faire après la mise à jour » : les actions concrètes par système,
   ou « Rien de particulier » avec la raison.
 
+## v1.9.1 — 26/12/2026
+
+### En bref
+
+- **Windows, panneau rapide redessiné** (clic sur l'icône près de l'horloge), dans l'esprit des paramètres rapides de Windows 11 : plus de barre de titre, coins arrondis, hauteur ajustée au contenu. Les modes de bruit forment un sélecteur, l'anti-vent et le profil personnalisé deux tuiles qui se colorent quand ils sont actifs, les scènes des boutons de même largeur. Les boutons de lecture utilisent les icônes de Windows.
+- **Échap** ferme le panneau. L'icône en haut à droite ouvre l'application.
+- **Interface en anglais** : « Anti-vent » y est maintenant traduit dans le panneau.
+- **Linux et Decky** : aucun changement par rapport à la 1.9.0.
+
+### À faire après la mise à jour
+
+- **Windows** : ouvrir l'installateur 1.9.1, ou décompresser l'archive et lancer `installer.ps1`, selon la méthode déjà utilisée. Rien à régler : le contenu choisi pour le panneau est conservé. Il se change toujours dans Paramètres, « Panneau rapide ». Si vous aviez coupé le lancement au démarrage de Windows depuis l'application, décocher la case dans l'installateur, sinon il est réactivé.
+- **Linux et Decky** : mise à jour facultative. Pour la faire quand même, suivre la marche ci-dessous : avec le Flatpak, arrêter le service avant d'installer.
+- **Depuis la 1.8.0 ou avant** : lire aussi les consignes de la [v1.9.0](https://github.com/Asfax03L/momentum-5-control/releases/tag/v1.9.0).
+
+### Détails et qualification
+
+- **Essayé sur le casque** (MOMENTUM 5 M5AEBT, micrologiciel 6.21.5, Windows 11, 26/12/2026) : ouverture par le message que Windows envoie lors d'un clic sur l'icône, fermeture par un second clic et par Échap, anti-vent basculé dans les deux sens et relu sur le casque.
+- **Essayé en démonstration** : modes de bruit, thèmes sombre et clair, français et anglais, quatre scènes, contenu minimal, chaque commande atteignable au clavier avec un nom pour les lecteurs d'écran.
+- **Pas essayé** : l'écoute avec Narrateur, et une taille de texte agrandie dans Windows.
+- Aucune commande du casque ajoutée ni modifiée. Mêmes bibliothèques que la 1.9.0, dont les essais restent valables.
+
+### English highlights
+
+- **Windows, redesigned quick panel** (click the icon near the clock), in the spirit of the Windows 11 quick settings: no title bar, rounded corners, height fitted to the content. Noise modes are a selector, anti-wind and the custom profile are two tiles that light up when active, and scenes are buttons of equal width. Playback buttons use the Windows icons.
+- **Escape** closes the panel. The icon at the top right opens the app.
+- **English interface:** “Anti-wind” is now translated in the panel.
+- **Linux and Decky:** no change from 1.9.0.
+
+### After updating
+
+- **Windows:** open the 1.9.1 installer, or extract the archive and run `installer.ps1`, whichever you already use. Nothing to set up: the content you chose for the panel is kept. You can still change it in Settings, “Quick panel”. If you had turned off starting with Windows from the app, untick the box in the installer, otherwise it is turned back on.
+- **Linux and Decky:** this update is optional. With the Flatpak, stop the service with `flatpak kill io.github.asfax03l.openheadset-control` before installing.
+- **From 1.8.0 or earlier:** also read the instructions of [v1.9.0](https://github.com/Asfax03L/momentum-5-control/releases/tag/v1.9.0).
+
+### Details and qualification
+
+- **Tested on the headphones** (MOMENTUM 5 M5AEBT, firmware 6.21.5, Windows 11, 26 December 2026): opened by the message Windows sends when the icon is clicked, closed by a second click and by Escape, anti-wind switched both ways and read back from the headphones.
+- **Tested in demo mode:** noise modes, dark and light themes, French and English, four scenes, minimal content, every control reachable by keyboard with a name for screen readers.
+- **Not tested:** listening with Narrator, and enlarged text size in Windows.
+- No headphone command added or changed. Same libraries as 1.9.0, whose tests remain valid.
+
+For packages, installation steps and verification in English, see the [download center](https://asfax03l.github.io/momentum-5-control/en/download.html), the [installation guide](https://github.com/Asfax03L/momentum-5-control/blob/v1.9.1/docs/INSTALLATION.en.md) and the [verification guide](https://github.com/Asfax03L/momentum-5-control/blob/v1.9.1/docs/VERIFIER.en.md).
+
 ## v1.9.0 — 26/12/2026
 
 ### En bref

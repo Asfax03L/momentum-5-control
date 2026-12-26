@@ -7,7 +7,7 @@
 | Contribuer / Contribute | [Première contribution](../CONTRIBUTING.fr.md) · [Développement](DEVELOPPEMENT.md) · [Feuille de route](ROADMAP.md) | [First contribution](../CONTRIBUTING.md) · [Development](DEVELOPPEMENT.en.md) · [Roadmap](ROADMAP.en.md) |
 | Retrouver les preuves d’une version / Find release evidence | [Vérifier un téléchargement](VERIFIER.md) · [Journal des versions](../CHANGELOG.md) | [Verify a download](VERIFIER.en.md) · [Releases](https://github.com/Asfax03L/momentum-5-control/releases) |
 
-## 1.9.0 · 2026-12-26
+## 1.9.1 · 2026-12-26 — 1.9.0 · 2026-12-26
 
 [Changements, essais et limites / Changes, tests and limits](../CHANGELOG.md) · [Compatibilité des fichiers et de `ctl`](VERSIONS.md#depuis-la-190) · [File and `ctl` compatibility](VERSIONS.en.md#since-190)
 

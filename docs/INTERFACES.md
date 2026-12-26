@@ -122,7 +122,8 @@ kpackagetool6 --type Plasma/Applet --install plasma/org.openheadset.control.plas
 
 - **Clic gauche** : sous Windows, panneau rapide près de l'horloge
   (batterie, modes de bruit, curseur, profil, scènes et, depuis la 1.9.0,
-  boutons des lecteurs du PC ; contenu choisi dans les Paramètres) ; sous KDE, le même panneau (contenu choisi dans la page
+  boutons des lecteurs du PC ; contenu choisi dans les Paramètres ; Échap le
+  ferme) ; sous KDE, le même panneau (contenu choisi dans la page
   Scènes), placé par KWin.
 - **Clic droit** : mode de bruit, curseur ANC ↔ transparence en 5 crans,
   anti-vent, audio spatial, Speech Clarity, profil personnalisé,

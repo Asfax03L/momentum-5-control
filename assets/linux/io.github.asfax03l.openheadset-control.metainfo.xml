@@ -75,6 +75,12 @@
     <control>keyboard</control>
   </supports>
   <releases>
+    <release version="1.9.1" date="2026-12-26">
+      <description>
+        <p>Redesigned quick panel on Windows. No change on Linux since 1.9.0.</p>
+        <p xml:lang="fr">Panneau rapide redessiné sous Windows. Aucun changement sous Linux depuis la 1.9.0.</p>
+      </description>
+    </release>
     <release version="1.9.0" date="2026-12-26">
       <description>
         <p>New headphone setting: pause in transparency. The quick panel controls the media players of the PC, and a sleep timer pauses them. AutoEq and Equalizer APO profiles can be imported. Scenes can run on a network or, outside the Flatpak, when a program starts. Noise settings are confirmed about three times faster, and a stopped service shows immediately.</p>
