@@ -69,7 +69,7 @@ pub fn settings_file(save: bool) -> windows::core::Result<Option<std::path::Path
             dialog.SetFileName(w!("openheadset-reglages.json"))?;
         }
         if let Err(error) = dialog.Show(window()) {
-            if error.code() == windows::core::HRESULT::from_win32(1223) {
+            if error.code() == windows::core::WIN32_ERROR(1223).to_hresult() {
                 return Ok(None);
             }
             return Err(error);
@@ -306,7 +306,7 @@ pub fn fetch_latest_release() -> Result<String, String> {
             &HSTRING::from("application/vnd.github+json"),
         )?;
         let uri = Uri::CreateUri(&HSTRING::from(LATEST_URL))?;
-        Ok(client.GetStringAsync(&uri)?.join()?.to_string())
+        Ok(client.GetStringAsync(&uri)?.join()?.to_string_lossy())
     };
     fetch().map_err(|e| e.message().to_string())
 }

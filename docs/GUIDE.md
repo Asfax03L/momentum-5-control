@@ -19,7 +19,7 @@ jour du micrologiciel, ni réinitialisation d'usine.
    administrateur. Les exécutables ne sont pas signés : SmartScreen peut
    demander une confirmation (« Informations complémentaires » > « Exécuter
    quand même »).
-3. L'interface demande **Windows App Runtime 2 x64** (2.4.0.0 ou plus
+3. L'interface demande **Windows App Runtime 2 x64** (2.6.4.0 ou plus
    récent) et le **redistribuable Visual C++ v14 x64**. S'il en manque un,
    l'installateur s'arrête sans rien changer et l'indique
    ([où les trouver](INSTALLATION.md)). Windows 10 et ARM64 restent à

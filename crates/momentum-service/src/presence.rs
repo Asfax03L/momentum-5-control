@@ -133,7 +133,7 @@ pub fn network_names() -> Observation {
                 .as_ref()
                 .and_then(|n| n.GetName().ok())
                 .ok_or(ObservationError::Partial)?;
-            names.push(name.to_string());
+            names.push(name.display().to_string());
         }
     }
     Ok(names)

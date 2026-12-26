@@ -150,7 +150,7 @@ def main():
     if exe or zip_:
         w("Windows 11 x64 a été qualifié avec le casque. Windows 10 et ARM64 restent à qualifier.")
         if version >= (1, 8, 0):
-            w("Prérequis de WinUI : Windows App Runtime 2 x64 (2.4.0.0 minimum) "
+            w("Prérequis de WinUI : Windows App Runtime 2 x64 (2.6.4.0 minimum) "
               "et redistribuable Microsoft Visual C++ v14 x64.")
         w("")
     w("Chaque fichier est accompagné de son empreinte `.sha256` "

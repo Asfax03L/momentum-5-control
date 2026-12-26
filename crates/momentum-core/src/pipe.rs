@@ -38,7 +38,7 @@ use windows::Win32::System::Pipes::{
     PIPE_REJECT_REMOTE_CLIENTS, PIPE_TYPE_BYTE, PIPE_WAIT, WaitNamedPipeW,
 };
 use windows::Win32::System::Threading::{CreateEventW, GetCurrentProcess, OpenProcessToken};
-use windows::core::{HSTRING, PWSTR};
+use windows::core::{HSTRING, PWSTR, WIN32_ERROR};
 
 /// Taille maximale d'une requête, en octets.
 const MAX_REQUEST_LEN: usize = 1024;
@@ -296,7 +296,7 @@ fn exchange(name: &str, line: &str, timeout: Duration) -> Result<ClientOutcome, 
     // Délai écoulé : code WAIT_TIMEOUT de GetOverlappedResultEx (l'attente
     // est arrondie à la milliseconde : l'horloge seule ne suffit pas).
     let timed_out = |e: &windows::core::Error| {
-        e.code() == windows::core::HRESULT::from_win32(WAIT_TIMEOUT.0) || left().is_zero()
+        e.code() == WIN32_ERROR(WAIT_TIMEOUT.0).to_hresult() || left().is_zero()
     };
     let name = HSTRING::from(name);
     let mut attempts = 0;

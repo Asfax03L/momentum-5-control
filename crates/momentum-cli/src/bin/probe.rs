@@ -284,7 +284,8 @@ mod win {
             .and_then(|v| v.DeviceFamilyVersion())
             .map(|v| {
                 // Version empaquetée en u64 : 4 champs de 16 bits.
-                v.to_string().parse::<u64>().map_or(v.to_string(), |n| {
+                let v = v.to_string_lossy();
+                v.parse::<u64>().map_or(v, |n| {
                     format!(
                         "{}.{}.{}.{}",
                         n >> 48,
@@ -317,7 +318,7 @@ mod win {
             for i in 0..infos.Size()? {
                 let info = infos.GetAt(i)?;
                 out.push(PairedDevice {
-                    name: info.Name()?.to_string(),
+                    name: info.Name()?.to_string_lossy(),
                     id: info.Id()?,
                     address: None,
                 });
@@ -413,7 +414,7 @@ mod win {
                 .unwrap_or("non standard");
             report.line(format!("- UUID {uuid_text} ({label})"));
             if let Ok(name) = service.ConnectionServiceName() {
-                let name = name.to_string();
+                let name = name.to_string_lossy();
                 let name = if show_address { name } else { mask_macs(&name) };
                 report.line(format!("    ConnectionServiceName : {name}"));
             }

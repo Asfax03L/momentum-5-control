@@ -209,7 +209,7 @@ pub fn os_version() -> Option<String> {
     let packed = windows::System::Profile::AnalyticsInfo::VersionInfo()
         .and_then(|v| v.DeviceFamilyVersion())
         .ok()?
-        .to_string()
+        .to_string_lossy()
         .parse::<u64>()
         .ok()?;
     Some(format!(

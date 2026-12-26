@@ -129,6 +129,19 @@ try {
                 throw "page $tag non affichée après la navigation"
             }
             "page $tag : affichée"
+            # Fenêtre large : le menu est déplié (libellés visibles), même si
+            # WinUI l'a signalé replié avant de connaître la largeur.
+            if ($tag -eq 'accueil') {
+                $limite = (Get-Date).AddSeconds(5)
+                do {
+                    $menu = $item.Current.BoundingRectangle
+                    $deplie = $menu.Width -gt 3 * $menu.Height
+                    if (-not $deplie) { Start-Sleep -Milliseconds 200 }
+                } while (-not $deplie -and (Get-Date) -lt $limite)
+                $large = $fenetre.Current.BoundingRectangle.Width
+                if (-not $deplie -and $large -gt 28 * $menu.Height) { throw "menu replié dans une fenêtre large ($large px)" }
+                "menu déplié : $deplie"
+            }
             if ($DossierCaptures) {
                 Start-Sleep -Milliseconds 700
                 Save-Capture $p.MainWindowHandle (Join-Path $DossierCaptures "winui-$tag-$Langue.png")

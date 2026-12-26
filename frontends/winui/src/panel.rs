@@ -319,7 +319,7 @@ impl Component for Panel {
             "\u{E720}",
             c.anti_wind,
             v.writable,
-            context.callback(PanelMsg::AntiWind),
+            context.callback(|on: Option<bool>| PanelMsg::AntiWind(on.unwrap_or(false))),
         )];
         if p.profile {
             tiles.push(tile(
@@ -327,7 +327,7 @@ impl Component for Panel {
                 "\u{E77B}",
                 profile_on,
                 profile_enabled,
-                context.callback(PanelMsg::Profile),
+                context.callback(|on: Option<bool>| PanelMsg::Profile(on.unwrap_or(false))),
             ));
         }
         blocks.push((TILE, columns(tiles, 2, GAP)));
@@ -352,15 +352,17 @@ impl Component for Panel {
             let rows = scenes.len().div_ceil(per_row) as f64;
             blocks.push((
                 LABEL + rows * ROW + (rows - 1.0) * GAP,
-                StackPanel::new().children((
-                    TextBlock::new()
-                        .text(tr("Scènes"))
-                        .font_size(12.0)
-                        .opacity(0.8)
-                        .height(LABEL)
-                        .automation_heading_level(AutomationHeadingLevel::Level2),
-                    columns(scenes, per_row, GAP),
-                )),
+                StackPanel::new()
+                    .children((
+                        TextBlock::new()
+                            .text(tr("Scènes"))
+                            .font_size(12.0)
+                            .opacity(0.8)
+                            .height(LABEL)
+                            .automation_heading_level(AutomationHeadingLevel::Level2),
+                        columns(scenes, per_row, GAP),
+                    ))
+                    .into(),
             ));
         }
         if p.media {
@@ -371,7 +373,7 @@ impl Component for Panel {
             + GAP_BLOCKS * (blocks.len() - 1) as f64;
         context.window_visuals(
             WindowVisuals::new()
-                .backdrop(WindowBackdrop::Acrylic)
+                .backdrop(SystemBackdrop::Acrylic)
                 .theme(crate::app::window_theme(momentum_core::appearance::load()))
                 .client_size(WIDTH, height),
         );
@@ -384,6 +386,7 @@ impl Component for Panel {
                     Border::new().height(height).content(view),
                 )
             }))
+            .into()
     }
 }
 
@@ -427,6 +430,7 @@ fn card(rows: Vec<View>) -> View {
                     .map(|(i, v)| KeyedView::new(i as u64, v)),
             ),
         )
+        .into()
 }
 
 /// Vues de même largeur, `per_row` par ligne.
@@ -447,10 +451,17 @@ fn columns(views: Vec<View>, per_row: usize, gap: f64) -> View {
                     .content(view),
             )
         }))
+        .into()
 }
 
 /// Tuile à bascule, comme dans les paramètres rapides de Windows.
-fn tile(label: &str, glyph: &str, on: bool, enabled: bool, toggled: Callback<bool>) -> View {
+fn tile(
+    label: &str,
+    glyph: &str,
+    on: bool,
+    enabled: bool,
+    toggled: Callback<Option<bool>>,
+) -> View {
     ToggleButton::new()
         .is_checked(on)
         .is_enabled(enabled)
@@ -464,6 +475,7 @@ fn tile(label: &str, glyph: &str, on: bool, enabled: bool, toggled: Callback<boo
                 .spacing(GAP)
                 .children((icon(glyph), one_line(label))),
         )
+        .into()
 }
 
 fn noise_modes(selected: i32, enabled: bool, context: &mut ViewContext<Panel>) -> View {
@@ -486,33 +498,36 @@ fn noise_modes(selected: i32, enabled: bool, context: &mut ViewContext<Panel>) -
             })
             .on_click(context.message(PanelMsg::NoiseMode(Some(i))))
             .content(one_line(tr(label)).font_size(12.0))
+            .into()
     });
     columns(modes.collect(), 3, 2.0)
 }
 
 fn level(value: i32, enabled: bool, context: &mut ViewContext<Panel>) -> View {
-    StackPanel::new().children((
-        Grid::new()
-            .columns([GridLength::Star(1.0), GridLength::Auto])
-            .height(20.0)
-            .children((
-                one_line(tr("ANC / transparence")),
-                TextBlock::new()
-                    .text(trf("{} %", &[&value]))
-                    .font_size(13.0)
-                    .font_weight(FontWeight::SEMI_BOLD)
-                    .grid_column(1),
-            )),
-        Slider::new()
-            .minimum(0.0)
-            .maximum(100.0)
-            // Pas de 1 : une valeur lue ne peut pas être arrondie.
-            .step_frequency(1.0)
-            .value(f64::from(value))
-            .is_enabled(enabled)
-            .automation_name(tr("ANC ↔ transparence"))
-            .on_value_changed(context.callback(PanelMsg::Level)),
-    ))
+    StackPanel::new()
+        .children((
+            Grid::new()
+                .columns([GridLength::Star(1.0), GridLength::Auto])
+                .height(20.0)
+                .children((
+                    one_line(tr("ANC / transparence")),
+                    TextBlock::new()
+                        .text(trf("{} %", &[&value]))
+                        .font_size(13.0)
+                        .font_weight(FontWeight::SEMI_BOLD)
+                        .grid_column(1),
+                )),
+            Slider::new()
+                .minimum(0.0)
+                .maximum(100.0)
+                // Pas de 1 : une valeur lue ne peut pas être arrondie.
+                .step_frequency(1.0)
+                .value(f64::from(value))
+                .is_enabled(enabled)
+                .automation_name(tr("ANC ↔ transparence"))
+                .on_value_changed(context.callback(PanelMsg::Level)),
+        ))
+        .into()
 }
 
 impl Panel {
@@ -552,6 +567,7 @@ impl Panel {
                             .tooltip(tr("Ouvrir Momentum 5 Control")),
                     ),
             ))
+            .into()
     }
 
     /// Lecteurs du PC : trois boutons au centre, ou la raison d'un échec.
@@ -585,6 +601,7 @@ impl Panel {
                     .vertical_alignment(VerticalAlignment::Center),
                 Border::new().grid_column(1).content(buttons),
             ))
+            .into()
     }
 }
 

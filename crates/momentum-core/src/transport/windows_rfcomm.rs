@@ -74,7 +74,7 @@ pub fn list_gaia_services() -> Result<Vec<GaiaService>, TransportError> {
     let mut found = Vec::new();
     for i in 0..infos.Size().map_err(os("taille de la liste"))? {
         let Ok(info) = infos.GetAt(i) else { continue };
-        let name = info.Name().map(|n| n.to_string()).unwrap_or_default();
+        let name = info.Name().map(|n| n.to_string_lossy()).unwrap_or_default();
         let Ok(id) = info.Id() else { continue };
         let device = match wait("ouverture de l'appareil", DISCOVERY_TIMEOUT, |tx| {
             BluetoothDevice::FromIdAsync(&id)?.when(move |r| {
@@ -112,7 +112,7 @@ pub fn list_gaia_services() -> Result<Vec<GaiaService>, TransportError> {
             if sdp_service_name(&service).is_some_and(|n| n.to_lowercase().contains("gaia")) {
                 found.push(GaiaService {
                     device_name: name.clone(),
-                    device_id: id.to_string(),
+                    device_id: id.to_string_lossy(),
                     address: device.BluetoothAddress().unwrap_or(0),
                     service,
                 });
@@ -144,7 +144,7 @@ pub fn connected_headset_battery() -> Option<u8> {
         let Ok(id) = infos.GetAt(i).and_then(|info| info.Id()) else {
             continue;
         };
-        if super::choice::fingerprint(&id.to_string()) != remembered {
+        if super::choice::fingerprint(&id.to_string_lossy()) != remembered {
             continue;
         }
         let device = wait("ouverture de l'appareil", DISCOVERY_TIMEOUT, |tx| {
