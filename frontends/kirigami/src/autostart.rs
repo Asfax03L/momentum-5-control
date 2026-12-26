@@ -60,7 +60,7 @@ fn request_background(autostart: bool) -> zbus::Result<()> {
         Value::from(vec!["momentum-kirigami", HIDDEN_FLAG]),
     );
     zbus::block_on(async {
-        let connection = zbus::Connection::session().await?;
+        let connection = momentum_client::bus::session().await?;
         connection
             .call_method(
                 Some("org.freedesktop.portal.Desktop"),

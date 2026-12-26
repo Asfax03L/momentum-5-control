@@ -69,7 +69,7 @@ impl Tray {
             revision: 1,
         }));
         let connection = block_on(async {
-            let connection = Connection::session().await?;
+            let connection = momentum_client::bus::session().await?;
             let server = connection.object_server();
             server
                 .at(

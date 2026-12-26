@@ -15,6 +15,8 @@ pub use momentum_core::request::Outcome;
 use momentum_core::scenes::SceneReport;
 use serde::{Deserialize, Serialize};
 
+#[cfg(any(target_os = "linux", test))]
+pub mod bus;
 #[cfg(target_os = "linux")]
 pub mod dbus;
 pub mod demo;
