@@ -73,7 +73,7 @@ avant toute écriture :
 | Pause de la musique en transparence (`1800`/`1801`) | Capture Smart Control Plus 1.6.4 sur M5, 04/12/2026 | ✅ Écriture `1800 [00/01]` validée depuis le PC le 04/12/2026 (relue par `1801`) ; dans `ctl`, les trois interfaces et `ctl essais` |
 | Mode faible latence (`0817`/`0818`) | Carte de commandes de l'application | `0818` lu ; absent de Smart Control Plus 1.6.4 pour le M5 (04/12/2026), donc aucune écriture capturable |
 | Niveau de transparence séparé (`1802`/`1803`) | Modèles intra-auriculaires ; couplage avec `1A03` observé sur M5 par un autre projet | À lire seulement |
-| État USB de la clé BTD 700 | Trois projets tiers concordants, par USB HID | Lecture sous Windows (cinq questions, aucune écriture) ; à confirmer sur une vraie clé. Linux demanderait une règle udev. Le micrologiciel de la clé reste exclu |
+| État USB de la clé BTD 700 | Trois projets tiers concordants, par USB HID | Lecture sous Windows (cinq questions, aucune écriture), confirmée sur une clé en 3.11.0 le 26/12/2026. Linux demanderait une règle udev. Le micrologiciel de la clé reste exclu |
 
 ## Bloqué, avec la raison
 

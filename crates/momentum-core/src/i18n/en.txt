@@ -3382,3 +3382,6 @@ BTD 700 key
 
 Lecture seule : le mode, le codec et le micrologiciel de la clé se changent dans l'application de Sennheiser.
 Read only: change the key's mode, codec and firmware in Sennheiser's app.
+
+aucun son en cours
+no sound playing

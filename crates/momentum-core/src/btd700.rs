@@ -96,8 +96,9 @@ impl Status {
     /// Range la réponse `data` à la question `query`.
     pub fn store(&mut self, query: Query, data: &[u8]) {
         match (query, data) {
-            (Query::Firmware, [major, minor, low, high, ..]) => {
-                let patch = u16::from_le_bytes([*low, *high]);
+            // Trois octets sur une clé en 3.11.0 ; un quatrième est décrit.
+            (Query::Firmware, [major, minor, low, rest @ ..]) => {
+                let patch = u16::from_le_bytes([*low, rest.first().copied().unwrap_or(0)]);
                 self.firmware = Some(format!("{major}.{minor}.{patch}"));
             }
             (Query::State, [state, ..]) => self.state = Some(*state),
@@ -149,7 +150,9 @@ impl Status {
             ];
             lines.push((tr("Liaison"), named(&names, transport)));
         }
-        if let Some(codecs) = self.codecs.filter(|c| *c != 0) {
+        if self.codecs == Some(0) {
+            lines.push((tr("Codec"), tr("aucun son en cours").to_string()));
+        } else if let Some(codecs) = self.codecs {
             const NAMES: [&str; 6] = [
                 "SBC",
                 "aptX",
@@ -224,6 +227,33 @@ mod tests {
                 "qualité",
                 "Bluetooth classique",
                 "aptX Adaptive",
+                "24 bits, 48 kHz",
+                "3.11.0"
+            ]
+        );
+    }
+
+    /// Réponses d'une vraie clé (3.11.0), casque connecté sans lecture.
+    #[test]
+    fn a_real_key_at_rest() {
+        let mut status = Status::default();
+        for (query, report) in [
+            (Query::Firmware, [0x34, 0xff, 0x12, 3, 3, 0x0b, 0]),
+            (Query::State, [0x34, 0xff, 0x06, 1, 2, 0, 0]),
+            (Query::Mode, [0x34, 0xff, 0x01, 3, 0, 3, 1]),
+            (Query::Codec, [0x34, 0xff, 0x05, 1, 0, 0, 0]),
+            (Query::Quality, [0x34, 0xff, 0x08, 2, 2, 2, 0]),
+        ] {
+            status.store(query, query.answer(&report).expect("réponse"));
+        }
+        let values: Vec<_> = status.lines().into_iter().map(|(_, v)| v).collect();
+        assert_eq!(
+            values,
+            [
+                "casque connecté",
+                "qualité",
+                "deux appareils",
+                "aucun son en cours",
                 "24 bits, 48 kHz",
                 "3.11.0"
             ]

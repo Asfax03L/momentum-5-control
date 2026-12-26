@@ -54,7 +54,7 @@ The software changes shipped in 1.8.0. See the [work log](CHANTIER.md) and [feat
 | Pause music in transparency (`1800`/`1801`) | Captured from Smart Control Plus 1.6.4 on M5 (4 December 2026): write `1800 [00/01]`, read `1801`. ✅ PC write validated on 4 December 2026 (read back through `1801`); available in `ctl`, the three interfaces and `ctl essais`. |
 | Low-latency mode (`0817`/`0818`) | `0818` read. Not offered for the M5 in Smart Control Plus 1.6.4 (4 December 2026), so no write can be captured. |
 | Separate transparency level (`1802`/`1803`) | Seen on in-ear models. A third party observed coupling to `1A03` on M5. Read-only research. |
-| BTD 700 USB status | Read on Windows (five queries, no writes), from three concordant third-party HID descriptions; to be confirmed on a real key. Linux would need a udev rule. Key firmware is out of scope. |
+| BTD 700 USB status | Read on Windows (five queries, no writes), from three concordant third-party HID descriptions; confirmed on a 3.11.0 key on 26 December 2026. Linux would need a udev rule. Key firmware is out of scope. |
 
 ## Blocked or dropped
 
