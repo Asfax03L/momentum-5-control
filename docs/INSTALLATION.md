@@ -26,6 +26,7 @@ SmartScreen peut demander une confirmation.
 | Système | Fichier | Comment |
 |---|---|---|
 | Windows 11 x86-64 | `openheadset-control-vX.Y.Z-windows-x86_64-installateur.exe` | Le lancer. Installation par utilisateur, sans droits administrateur. Désinstallation par Paramètres > Applications |
+| Windows, version portable | `openheadset-control-vX.Y.Z-windows-x86_64-portable.zip` | Décompresser, puis lancer `momentum-winui.exe`. Rien à installer ; réglages dans son dossier `Donnees` |
 | Windows, sans l'installateur | `openheadset-control-vX.Y.Z-windows-x86_64.zip` | Décompresser, puis lancer `installer.ps1` |
 | Bazzite et autres systèmes en lecture seule | `openheadset-control-vX.Y.Z-x86_64.flatpak` | `flatpak install --user openheadset-control-vX.Y.Z-x86_64.flatpak` |
 | Debian, Ubuntu | paquet `.deb` | L'installer avec le gestionnaire de paquets |

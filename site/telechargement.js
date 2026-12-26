@@ -62,6 +62,7 @@
       const fichiers = {
         exe: `openheadset-control-${tag}-windows-x86_64-installateur.exe`,
         zip: `openheadset-control-${tag}-windows-x86_64.zip`,
+        portable: `openheadset-control-${tag}-windows-x86_64-portable.zip`,
         flatpak: `openheadset-control-${tag}-x86_64.flatpak`,
         rpm: `openheadset-control-${version}-1.x86_64.rpm`,
         deb: `openheadset-control_${version}-1_amd64.deb`,
@@ -70,6 +71,8 @@
       const prefixe = `https://github.com/${depot}/releases/download/${tag}/`;
       const actifs = new Map(publication.assets.map(actif => [actif.name, actif]));
       const taille = new Intl.NumberFormat(langue, { maximumFractionDigits: 1 });
+      // Absente des versions antérieures à la 1.10.
+      if (!actifs.has(fichiers.portable)) delete fichiers.portable;
       let affiches = 0;
       for (const bloc of document.querySelectorAll("[data-paquet]")) {
         const nom = fichiers[bloc.dataset.paquet];

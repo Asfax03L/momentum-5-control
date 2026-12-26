@@ -10,10 +10,29 @@ use crate::presets::{self, Preset};
 use crate::quick_panel::PanelPrefs;
 use crate::scenes::{self, Scene};
 
-/// Dossier des données de l'application.
+/// Fichier qui marque la version portable, à côté des programmes.
+#[cfg(not(target_os = "linux"))]
+const PORTABLE_MARKER: &str = "portable.txt";
+
+/// Dossier des données de l'application : à côté des programmes pour la
+/// version portable, sinon dans le profil de l'utilisateur.
 #[cfg(not(target_os = "linux"))]
 pub fn data_dir() -> Option<PathBuf> {
+    static PORTABLE: std::sync::OnceLock<Option<PathBuf>> = std::sync::OnceLock::new();
+    let portable =
+        PORTABLE.get_or_init(|| portable_data_dir(std::env::current_exe().ok()?.parent()?));
+    if let Some(dir) = portable {
+        return Some(dir.clone());
+    }
     Some(PathBuf::from(std::env::var_os("LOCALAPPDATA")?).join("momentum-ctl-win"))
+}
+
+#[cfg(not(target_os = "linux"))]
+fn portable_data_dir(programs: &std::path::Path) -> Option<PathBuf> {
+    programs
+        .join(PORTABLE_MARKER)
+        .is_file()
+        .then(|| programs.join("Donnees"))
 }
 
 /// Dossier des données de l'application : `$XDG_DATA_HOME`, sinon
@@ -706,6 +725,17 @@ mod tests {
         assert_eq!(count("Essai"), 0, "{text}");
         // La ligne gardée en commentaire ne bloque pas la sauvegarde.
         crate::settings_transfer::export(&dir, &dir.join("sauvegarde.json"), false).unwrap();
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[cfg(not(target_os = "linux"))]
+    #[test]
+    fn the_portable_version_keeps_its_data_next_to_the_programs() {
+        let dir = std::env::temp_dir().join(format!("portable-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        assert_eq!(portable_data_dir(&dir), None);
+        fs::write(dir.join(PORTABLE_MARKER), "").unwrap();
+        assert_eq!(portable_data_dir(&dir), Some(dir.join("Donnees")));
         let _ = fs::remove_dir_all(&dir);
     }
 }

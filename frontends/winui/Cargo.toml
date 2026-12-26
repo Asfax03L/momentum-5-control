@@ -25,3 +25,9 @@ windows-reactor = "0.101.0"
 
 [build-dependencies]
 embed-resource.workspace = true
+windows-reactor-setup = { version = "0.101.0", optional = true }
+
+[features]
+# Version portable : Windows App Runtime placé à côté du programme
+# (scripts/empaqueter-portable.ps1).
+portable = ["dep:windows-reactor-setup"]

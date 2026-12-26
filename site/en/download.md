@@ -27,6 +27,12 @@ Windows App Runtime 2 x64 (2.6.4.0 or later), the Visual C++ v14 x64 Redistribut
 
 <p data-paquet="exe" hidden></p>
 
+**Portable version**
+
+Nothing to install, not even the Microsoft components. Extract, then run `momentum-winui.exe`. Settings stay in the `Donnees` folder.
+
+<p data-paquet="portable" hidden></p>
+
 **Windows archive**
 
 Alternative. Extract the archive and follow the guide to run the bundled script. The same Windows prerequisites apply to the archive.

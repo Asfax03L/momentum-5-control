@@ -82,7 +82,8 @@ def main():
     exe = find(files, r"-windows-x86_64-installateur\.exe$")
     plasmoid = find(files, r"\.plasmoid$")
     decky = find(files, r"-decky\.zip$")
-    known = {zip_, tar, flatpak, deb, rpm, sbom, exe, plasmoid, decky}
+    portable = find(files, r"-windows-x86_64-portable\.zip$")
+    known = {zip_, portable, tar, flatpak, deb, rpm, sbom, exe, plasmoid, decky}
     others = [f for f in files if f not in known]
     tar_dir = tar[: -len(".tar.gz")] if tar else None
     zip_dir = zip_[: -len(".zip")] if zip_ else None
@@ -129,6 +130,8 @@ def main():
         w(f"| Windows 11 x64, **recommandé** | `{exe}` | installateur : interface WinUI 3, service, `ctl` ; désinstallation par Paramètres > Applications |")
     if zip_:
         w(f"| Windows 11 x64, sans installateur | `{zip_}` | interface WinUI 3, service, `ctl`, `probe`, script `installer.ps1` |")
+    if portable:
+        w(f"| Windows 11 x64, version portable (rien à installer) | `{portable}` | interface WinUI 3, service, `ctl` et composants de Microsoft inclus ; réglages dans son dossier |")
     if flatpak:
         w(f"| Bazzite, SteamOS, Linux en lecture seule, ou toute distribution avec Flatpak | `{flatpak}` | client KDE, service, `ctl` |")
     if deb:
@@ -182,6 +185,17 @@ def main():
         w("Réglages : `%LOCALAPPDATA%\\momentum-ctl-win` (conservés). "
           "Désinstaller : Paramètres > Applications > Applications installées > "
           "Momentum 5 Control.")
+        w("")
+    if portable:
+        w("### Windows : version portable")
+        w("")
+        w("Prérequis : Bluetooth, casque appairé et connecté au PC. Rien d'autre à installer.")
+        w("")
+        w(f"1. Télécharger `{portable}`, puis clic droit > « Extraire tout », dans "
+          "un dossier où vous pouvez écrire.")
+        w("2. Quitter une version installée si elle tourne, puis lancer `momentum-winui.exe`.")
+        w("3. Mise à jour : quitter l'application, remplacer les fichiers, garder "
+          "`portable.txt` et le dossier `Donnees` (réglages, scènes, historique).")
         w("")
     if zip_:
         w("### Windows : archive et script" if exe else "### Windows")
