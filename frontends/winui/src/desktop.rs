@@ -413,7 +413,7 @@ unsafe extern "system" fn close_when_inactive(
     _id: usize,
     _data: usize,
 ) -> LRESULT {
-    use windows::Win32::UI::WindowsAndMessaging::{WA_INACTIVE, WM_ACTIVATE};
+    use windows::Win32::UI::WindowsAndMessaging::{WA_INACTIVE, WM_ACTIVATE, WM_HOTKEY};
     if message == WM_ACTIVATE && (wparam.0 & 0xFFFF) as u32 == WA_INACTIVE {
         // Pas après `close_panel`, qui a déjà oublié la fenêtre.
         if PANEL.load(Ordering::Acquire) == hwnd.0 as isize
@@ -426,9 +426,17 @@ unsafe extern "system" fn close_when_inactive(
             let _ = PostMessageW(Some(hwnd), WM_CLOSE, WPARAM(0), LPARAM(0));
         }
     }
+    if message == WM_HOTKEY && wparam.0 == ESCAPE as usize {
+        close_panel();
+        return LRESULT(0);
+    }
     // SAFETY: suite normale du traitement du message.
     unsafe { DefSubclassProc(hwnd, message, wparam, lparam) }
 }
+
+/// Échap ferme le panneau, qui n'a pas de barre de titre. Touche réservée
+/// tant qu'il est ouvert : il a alors le focus, et se ferme en le perdant.
+const ESCAPE: i32 = 1;
 
 /// Titre de la fenêtre du panneau rapide (sert à la retrouver).
 pub const PANEL_TITLE: &str = "OpenHeadset Control — panneau rapide";
@@ -438,13 +446,17 @@ pub const PANEL_TITLE: &str = "OpenHeadset Control — panneau rapide";
 /// et le ferme quand il perd le focus. `false` : pas encore là.
 pub fn place_panel() -> bool {
     use windows::Win32::Foundation::{POINT, RECT};
+    use windows::Win32::Graphics::Dwm::{
+        DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_ROUND, DwmSetWindowAttribute,
+    };
     use windows::Win32::Graphics::Gdi::{
         GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromPoint,
     };
+    use windows::Win32::UI::Input::KeyboardAndMouse::{MOD_NOREPEAT, RegisterHotKey, VK_ESCAPE};
     use windows::Win32::UI::WindowsAndMessaging::{
-        GWL_EXSTYLE, GetCursorPos, GetWindowLongPtrW, GetWindowRect, HWND_TOPMOST,
-        SWP_FRAMECHANGED, SWP_NOSIZE, SetWindowLongPtrW, SetWindowPos, WS_EX_APPWINDOW,
-        WS_EX_TOOLWINDOW,
+        GWL_EXSTYLE, GWL_STYLE, GetClientRect, GetCursorPos, GetWindowLongPtrW, HWND_TOPMOST,
+        SWP_FRAMECHANGED, SetWindowLongPtrW, SetWindowPos, WS_CAPTION, WS_EX_APPWINDOW,
+        WS_EX_TOOLWINDOW, WS_POPUP, WS_SYSMENU, WS_THICKFRAME,
     };
 
     let mut found: isize = 0;
@@ -471,11 +483,24 @@ pub fn place_panel() -> bool {
         };
         let _ = GetMonitorInfoW(monitor, &mut info);
         let work: RECT = info.rcWork;
+        // Sans barre de titre ni bordure : la fenêtre prend la taille de son
+        // contenu, lue avant de changer le style.
         let mut rect = RECT::default();
-        let _ = GetWindowRect(hwnd, &mut rect);
+        let _ = GetClientRect(hwnd, &mut rect);
+        let size = (rect.right - rect.left, rect.bottom - rect.top);
+        let frame = (WS_CAPTION | WS_THICKFRAME | WS_SYSMENU).0 as isize;
+        let style = GetWindowLongPtrW(hwnd, GWL_STYLE);
+        SetWindowLongPtrW(hwnd, GWL_STYLE, (style & !frame) | WS_POPUP.0 as isize);
+        let round = DWMWCP_ROUND;
+        let _ = DwmSetWindowAttribute(
+            hwnd,
+            DWMWA_WINDOW_CORNER_PREFERENCE,
+            std::ptr::from_ref(&round).cast(),
+            std::mem::size_of_val(&round) as u32,
+        );
         let (x, y) = momentum_core::ui::panel_position(
             (cursor.x, cursor.y),
-            (rect.right - rect.left, rect.bottom - rect.top),
+            size,
             (work.left, work.top, work.right, work.bottom),
         );
         // Fenêtre d'outil : pas de bouton dans la barre des tâches.
@@ -487,11 +512,12 @@ pub fn place_panel() -> bool {
             Some(HWND_TOPMOST),
             x,
             y,
-            0,
-            0,
-            SWP_NOSIZE | SWP_FRAMECHANGED,
+            size.0,
+            size.1,
+            SWP_FRAMECHANGED,
         );
         let _ = SetWindowSubclass(hwnd, Some(close_when_inactive), 2, 0);
+        let _ = RegisterHotKey(Some(hwnd), ESCAPE, MOD_NOREPEAT, u32::from(VK_ESCAPE.0));
         let _ = SetForegroundWindow(hwnd);
     }
     PANEL.store(found, Ordering::Release);
