@@ -189,7 +189,7 @@ pub fn tray_menu(state: Option<&HeadsetState>, ctx: &MenuContext) -> Vec<MenuEnt
 
     let mut menu = vec![
         item(
-            tr("Ouvrir OpenHeadset Control"),
+            tr("Ouvrir Momentum 5 Control"),
             MenuAction::OpenWindow,
             true,
         ),

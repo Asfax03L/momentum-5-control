@@ -63,7 +63,7 @@ impl Tray {
         let shared = Arc::new(Mutex::new(Shared {
             view: TrayView {
                 kind: IconKind::Disconnected,
-                tooltip: tr("OpenHeadset Control\nRecherche du casque…").into(),
+                tooltip: tr("Momentum 5 Control\nRecherche du casque…").into(),
                 entries: Vec::new(),
             },
             revision: 1,
@@ -214,7 +214,7 @@ impl Item {
 
     #[zbus(property)]
     fn title(&self) -> &str {
-        tr("OpenHeadset Control")
+        tr("Momentum 5 Control")
     }
 
     #[zbus(property)]

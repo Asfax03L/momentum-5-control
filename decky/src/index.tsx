@@ -59,7 +59,7 @@ const ANGLAIS: Record<string, string> = {
   "Scènes": "Scenes",
   "Scène « {} »": "Scene “{}”",
   // Messages du backend (main.py).
-  "OpenHeadset Control n'est pas installé (ctl introuvable)": "OpenHeadset Control is not installed (ctl not found)",
+  "Momentum 5 Control n'est pas installé (ctl introuvable)": "Momentum 5 Control is not installed (ctl not found)",
   "pas de réponse du service": "no answer from the service",
   "résultat inconnu, relire l'état": "unknown outcome, check the current state",
   "lancement de ctl impossible": "could not start ctl",
@@ -186,8 +186,8 @@ function Icone() {
 }
 
 export default definePlugin(() => ({
-  name: "OpenHeadset Control",
-  titleView: <div className={staticClasses.Title}>OpenHeadset Control</div>,
+  name: "Momentum 5 Control",
+  titleView: <div className={staticClasses.Title}>Momentum 5 Control</div>,
   content: <Contenu />,
   icon: <Icone />,
 }));

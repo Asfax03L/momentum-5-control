@@ -75,7 +75,7 @@ What the script does:
 - It takes the executables next to it (release archive) or, without them,
   builds the release version.
 - It registers the app at Windows startup (it starts hidden: tray icon only),
-  adds “OpenHeadset Control” to the Start menu and starts the app.
+  adds “Momentum 5 Control” to the Start menu and starts the app.
 - It checks and prepares everything before it stops the installed version. The
   replaced version is kept (`momentum-ctl-win.ancien`) and restored if the new
   app does not start.
@@ -110,7 +110,7 @@ sh scripts/installer-linux.sh
 ```
 
 The script installs for the current user, without `sudo`: binaries in
-`~/.local/bin`, the logo in the icon theme, “OpenHeadset Control” entries in
+`~/.local/bin`, the logo in the icon theme, “Momentum 5 Control” entries in
 the application menu, and the service with its systemd user unit and its D-Bus
 activation. A missing file stops the script before any change. Replaced
 binaries are kept (`*.ancien`) and restored if a copy fails.

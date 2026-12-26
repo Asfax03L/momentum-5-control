@@ -1,5 +1,5 @@
 #!/bin/sh
-# Installe OpenHeadset Control pour l'utilisateur courant, sans sudo :
+# Installe Momentum 5 Control pour l'utilisateur courant, sans sudo :
 #   - binaires compilés (target/release) dans ~/.local/bin ;
 #   - logo dans le thème d'icônes (~/.local/share/icons/hicolor) ;
 #   - entrée de menu dans ~/.local/share/applications (KDE y trouve aussi
@@ -78,7 +78,7 @@ if [ "${1:-}" = "--desinstaller" ]; then
     fi
     systemctl --user daemon-reload 2>/dev/null || true
     refresh_caches
-    echo "OpenHeadset Control désinstallé (réglages, scènes et historique gardés dans $data/momentum-ctl-win)."
+    echo "Momentum 5 Control désinstallé (réglages, scènes et historique gardés dans $data/momentum-ctl-win)."
     exit 0
 fi
 

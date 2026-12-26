@@ -1,4 +1,4 @@
-//! OpenHeadset Control, client Qt 6 / Kirigami pour KDE Plasma.
+//! Momentum 5 Control, client Qt 6 / Kirigami pour KDE Plasma.
 //!
 //! Client du service `momentum-daemon` (API D-Bus) : le service tient la
 //! connexion au casque, ce client ne fait qu'afficher et demander. Mêmes

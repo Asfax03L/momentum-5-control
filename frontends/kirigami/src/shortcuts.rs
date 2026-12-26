@@ -3,7 +3,7 @@
 //! Les actions sont déclarées avec leur raccourci par défaut (les mêmes que
 //! sous Windows), plus une action sans raccourci par scène ; l'utilisateur
 //! les change ou les retire dans Configuration du système > Raccourcis,
-//! rubrique « OpenHeadset Control » (bouton de la page Paramètres). KDE
+//! rubrique « Momentum 5 Control » (bouton de la page Paramètres). KDE
 //! garde ce choix d'une session à l'autre.
 //!
 //! Interface relevée par introspection sur Plasma 6 (`org.kde.KGlobalAccel`
@@ -23,7 +23,7 @@ const SERVICE: &str = "org.kde.kglobalaccel";
 /// raccourcis comme des lancements d'application (action `_launch`) et
 /// n'enverrait pas le signal `globalShortcutPressed`.
 const COMPONENT: &str = "openheadset-control";
-const COMPONENT_NAME: &str = "OpenHeadset Control";
+const COMPONENT_NAME: &str = "Momentum 5 Control";
 
 /// Drapeaux de `setShortcutKeys` (KGlobalAccel) : raccourci par défaut ;
 /// raccourci actif, remplacé par celui que l'utilisateur a enregistré.

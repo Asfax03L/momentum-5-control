@@ -1,9 +1,9 @@
-# Catalogue anglais d'OpenHeadset Control : un paragraphe par texte,
+# Catalogue anglais de Momentum 5 Control : un paragraphe par texte,
 # ligne 1 : texte français du code (exact), ligne 2 : traduction.
 # Les « {} » sont les valeurs, dans le même ordre.
 
-service OpenHeadset Control absent (momentum-daemon lancé ?)
-OpenHeadset Control service not running (is momentum-daemon started?)
+service Momentum 5 Control absent (momentum-daemon lancé ?)
+Momentum 5 Control service not running (is momentum-daemon started?)
 
 service : {}
 service: {}
@@ -350,8 +350,8 @@ Never
 Casque déconnecté — recherche…
 Headphones disconnected — searching…
 
-Ouvrir OpenHeadset Control
-Open OpenHeadset Control
+Ouvrir Momentum 5 Control
+Open Momentum 5 Control
 
 Reconnecter le casque
 Reconnect the headphones
@@ -1040,8 +1040,8 @@ Noise cancelling
 Fonctionnalités
 Features
 
-OpenHeadset Control
-OpenHeadset Control
+Momentum 5 Control
+Momentum 5 Control
 
 événements du service interrompus
 service events interrupted
@@ -1055,8 +1055,8 @@ simulated anti-wind not shown after reading back
 Lecture seule : {}
 Read-only: {}
 
-Service OpenHeadset Control injoignable : {}
-OpenHeadset Control service unreachable: {}
+Service Momentum 5 Control injoignable : {}
+Momentum 5 Control service unreachable: {}
 
 Demande en cours…
 Request in progress…
@@ -1235,8 +1235,8 @@ Choose the settings to review
 Ouverture de session :
 Session start:
 
-Lancer OpenHeadset Control (icône seule)
-Start OpenHeadset Control (icon only)
+Lancer Momentum 5 Control (icône seule)
+Start Momentum 5 Control (icon only)
 
 Thème :
 Theme:
@@ -1256,8 +1256,8 @@ Keyboard shortcuts:
 Modifier dans KDE…
 Edit in KDE…
 
-Rubrique « OpenHeadset Control » : mode de bruit suivant (Ctrl+Alt+N), profil personnalisé (Ctrl+Alt+P), fenêtre (Ctrl+Alt+M), et une action par scène, sans raccourci au départ.
-“OpenHeadset Control” section: next noise mode (Ctrl+Alt+N), custom profile (Ctrl+Alt+P), window (Ctrl+Alt+M), and one action per scene, with no shortcut at first.
+Rubrique « Momentum 5 Control » : mode de bruit suivant (Ctrl+Alt+N), profil personnalisé (Ctrl+Alt+P), fenêtre (Ctrl+Alt+M), et une action par scène, sans raccourci au départ.
+“Momentum 5 Control” section: next noise mode (Ctrl+Alt+N), custom profile (Ctrl+Alt+P), window (Ctrl+Alt+M), and one action per scene, with no shortcut at first.
 
 Réglages indisponibles
 Settings unavailable
@@ -1430,8 +1430,8 @@ Diagnostic copied to the clipboard.
 Application :
 Application:
 
-OpenHeadset Control (client Kirigami)
-OpenHeadset Control (Kirigami client)
+Momentum 5 Control (client Kirigami)
+Momentum 5 Control (Kirigami client)
 
 Casque :
 Headphones:
@@ -1571,8 +1571,8 @@ Curve imported from {}.
 Courbe non importée : {}.
 Curve not imported: {}.
 
-OpenHeadset Control\nRecherche du casque…
-OpenHeadset Control\nSearching for the headphones…
+Momentum 5 Control\nRecherche du casque…
+Momentum 5 Control\nSearching for the headphones…
 
 propriété inconnue : {}
 unknown property: {}
@@ -1826,8 +1826,8 @@ Spatial audio on
 Audio spatial désactivé
 Spatial audio off
 
-Casque MOMENTUM 5 (OpenHeadset Control)
-MOMENTUM 5 headphones (OpenHeadset Control)
+Casque MOMENTUM 5 (Momentum 5 Control)
+MOMENTUM 5 headphones (Momentum 5 Control)
 
 MOMENTUM 5 (démo)
 MOMENTUM 5 (demo)
@@ -2015,8 +2015,8 @@ several devices are named “{}”: the interface must be updated
 Démonstration : données simulées (aucun casque, aucun service)
 Demo: simulated data (no headphones, no service)
 
-Lancer OpenHeadset Control à l'ouverture de session (icône seule)
-Start OpenHeadset Control at session start (icon only)
+Lancer Momentum 5 Control à l'ouverture de session (icône seule)
+Start Momentum 5 Control at session start (icon only)
 
 Profil exporté dans {} (données auditives personnelles : ne pas le publier).
 Profile exported to {} (personal hearing data: do not publish it).
@@ -2078,8 +2078,8 @@ Open the form on GitHub
 Bienvenue
 Welcome
 
-OpenHeadset Control règle le Sennheiser MOMENTUM 5 depuis ce PC : réduction de bruit, égaliseur, scènes, batterie. Projet non officiel, sans lien avec Sennheiser ni Sonova. Seuls les réglages documentés sont modifiés ; le reste est en lecture seule.
-OpenHeadset Control adjusts the Sennheiser MOMENTUM 5 from this PC: noise cancelling, equalizer, scenes, battery. Unofficial project, not affiliated with Sennheiser or Sonova. Only documented settings are changed; everything else is read-only.
+Momentum 5 Control règle le Sennheiser MOMENTUM 5 depuis ce PC : réduction de bruit, égaliseur, scènes, batterie. Projet non officiel, sans lien avec Sennheiser ni Sonova. Seuls les réglages documentés sont modifiés ; le reste est en lecture seule.
+Momentum 5 Control adjusts the Sennheiser MOMENTUM 5 from this PC: noise cancelling, equalizer, scenes, battery. Unofficial project, not affiliated with Sennheiser or Sonova. Only documented settings are changed; everything else is read-only.
 
 Bluetooth
 Bluetooth
@@ -2093,8 +2093,8 @@ Bluetooth must be on: System Settings > Bluetooth.
 Appairage
 Pairing
 
-Appairez le casque avec ce PC dans les paramètres Bluetooth du système (mode appairage : voir la notice du casque). OpenHeadset Control n'appaire rien lui-même : il trouve ensuite le casque tout seul.
-Pair the headphones with this PC in the system Bluetooth settings (pairing mode: see the headphones' manual). OpenHeadset Control does not pair anything itself: it then finds the headphones on its own.
+Appairez le casque avec ce PC dans les paramètres Bluetooth du système (mode appairage : voir la notice du casque). Momentum 5 Control n'appaire rien lui-même : il trouve ensuite le casque tout seul.
+Pair the headphones with this PC in the system Bluetooth settings (pairing mode: see the headphones' manual). Momentum 5 Control does not pair anything itself: it then finds the headphones on its own.
 
 Windows App Runtime
 Windows App Runtime
@@ -2102,8 +2102,8 @@ Windows App Runtime
 Cette interface utilise Windows App Runtime 2 : il est installé, puisque cette fenêtre s'affiche. L'installateur le vérifie ; après une réinstallation de Windows : winget install Microsoft.WindowsAppRuntime.2.
 This interface uses Windows App Runtime 2: it is installed, since this window is showing. The installer checks it; after reinstalling Windows: winget install Microsoft.WindowsAppRuntime.2.
 
-Avec le Multipoint, le casque reste connecté à deux appareils à la fois, par exemple deux PC ou un PC et un téléphone. OpenHeadset Control peut tourner sur chaque PC. Couper le Multipoint déconnecte l'autre appareil.
-With Multipoint, the headphones stay connected to two devices at once, for example two PCs or a PC and a phone. OpenHeadset Control can run on each PC. Turning Multipoint off disconnects the other device.
+Avec le Multipoint, le casque reste connecté à deux appareils à la fois, par exemple deux PC ou un PC et un téléphone. Momentum 5 Control peut tourner sur chaque PC. Couper le Multipoint déconnecte l'autre appareil.
+With Multipoint, the headphones stay connected to two devices at once, for example two PCs or a PC and a phone. Momentum 5 Control can run on each PC. Turning Multipoint off disconnects the other device.
 
 C'est prêt
 All set
@@ -2594,8 +2594,8 @@ Result
 commande {} interdite : refusée sans rien envoyer au casque
 command {} is forbidden: refused without sending anything to the headset
 
-Service OpenHeadset Control arrêté
-OpenHeadset Control service stopped
+Service Momentum 5 Control arrêté
+Momentum 5 Control service stopped
 
 Réduction de bruit : arrêt
 Noise cancelling: off

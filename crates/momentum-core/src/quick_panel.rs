@@ -82,7 +82,7 @@ impl PanelPrefs {
     pub fn to_text(&self) -> String {
         let yn = |b: bool| if b { "oui" } else { "non" };
         let mut out = format!(
-            "# Panneau rapide d'OpenHeadset Control (fenêtre, page Scènes).\n\
+            "# Panneau rapide de Momentum 5 Control (fenêtre, page Scènes).\n\
              bruit = {}\nniveau = {}\nprofil = {}\nlecteurs = {}\n",
             yn(self.noise),
             yn(self.level),

@@ -1,5 +1,5 @@
 name: Bug · Bogue
-description: Unexpected behaviour of OpenHeadset Control · Un comportement inattendu
+description: Unexpected behaviour of Momentum 5 Control · Un comportement inattendu
 labels: ["bogue"]
 body:
   - type: markdown

@@ -1,4 +1,4 @@
-//! OpenHeadset Control, client GTK 4 / libadwaita pour GNOME.
+//! Momentum 5 Control, client GTK 4 / libadwaita pour GNOME.
 //!
 //! Client du service `momentum-daemon` (API D-Bus), comme le client KDE :
 //! le service tient la connexion au casque, ce client ne fait qu'afficher

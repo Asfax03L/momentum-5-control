@@ -18,7 +18,7 @@ pub const LATEST_URL: &str =
 pub const RELEASES_PREFIX: &str = "https://github.com/Asfax03L/momentum-5-control/releases/";
 const LEGACY_RELEASES_PREFIX: &str = "https://github.com/Asfax03L/openheadset-control/releases/";
 /// En-tête exigé par l'API GitHub ; rien d'autre n'est envoyé.
-pub const USER_AGENT: &str = "OpenHeadset-Control";
+pub const USER_AGENT: &str = "Momentum-5-Control";
 
 /// Publication lue sur GitHub.
 #[derive(Clone, Debug, PartialEq, Eq)]

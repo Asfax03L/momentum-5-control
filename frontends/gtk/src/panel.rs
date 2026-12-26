@@ -122,7 +122,7 @@ impl Panel {
         waiting.set_wrap(true);
         waiting.add_css_class("dim-label");
 
-        let open = gtk::Button::with_label(tr("Ouvrir OpenHeadset Control"));
+        let open = gtk::Button::with_label(tr("Ouvrir Momentum 5 Control"));
         open.add_css_class("pill");
         open.set_halign(gtk::Align::Center);
 

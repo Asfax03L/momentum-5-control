@@ -1,6 +1,6 @@
 [package]
 name = "momentum-winui"
-description = "Client WinUI 3 (windows-reactor) du service OpenHeadset Control, pour Windows"
+description = "Client WinUI 3 (windows-reactor) du service Momentum 5 Control, pour Windows"
 version.workspace = true
 edition.workspace = true
 # windows-reactor demande Rust 1.95.

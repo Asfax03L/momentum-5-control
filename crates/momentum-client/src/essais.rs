@@ -407,7 +407,7 @@ pub fn report(ctx: &Contexte, s: &Snapshot, results: &[Resultat]) -> String {
     let failed = results.iter().any(|r| matches!(r.statut, Statut::Echec(_)));
     let mut out = format!(
         "# Essais sur le casque — {}\n\n\
-         - OpenHeadset Control {}, {}\n\
+         - Momentum 5 Control {}, {}\n\
          - Modèle : {model} ; micrologiciel : {firmware}\n\
          - {}\n\n\
          | Essai | Origine | Essai | Résultat |\n|---|---|---|---|\n",

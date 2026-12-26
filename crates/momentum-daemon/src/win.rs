@@ -107,7 +107,7 @@ pub fn run() -> anyhow::Result<()> {
             })
             .context("lancement du thread du canal")?;
     }
-    tracing::info!("service OpenHeadset Control prêt (canal nommé)");
+    tracing::info!("service Momentum 5 Control prêt (canal nommé)");
 
     let events = service::spawn_worker(commands_rx, &shared)?;
     service::spawn_scheduler(Arc::clone(&shared))?;

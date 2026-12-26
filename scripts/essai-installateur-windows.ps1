@@ -20,7 +20,8 @@ param(
 $ErrorActionPreference = 'Stop'
 $dest = Join-Path $env:LOCALAPPDATA 'Programs\momentum-ctl-win'
 $ctl = Join-Path $dest 'ctl.exe'
-$raccourci = Join-Path ([Environment]::GetFolderPath('Programs')) 'OpenHeadset Control.lnk'
+$raccourci = Join-Path ([Environment]::GetFolderPath('Programs')) 'Momentum 5 Control.lnk'
+$ancienRaccourci = Join-Path ([Environment]::GetFolderPath('Programs')) 'OpenHeadset Control.lnk'
 $run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 $desinstallation = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{67997F7F-2010-488F-9966-CE13D6A42173}_is1'
 $reglages = Join-Path $env:LOCALAPPDATA 'momentum-ctl-win'
@@ -45,6 +46,7 @@ function Installer {
     }
     Verifier ((Get-FileHash -LiteralPath $temoin).Hash -eq $empreinte) 'données témoins intactes'
     Verifier (Test-Path $raccourci) 'raccourci du menu Démarrer'
+    Verifier (-not (Test-Path $ancienRaccourci)) 'ancien raccourci retiré'
     Verifier ((Get-ItemProperty $run -ErrorAction SilentlyContinue).'OpenHeadset Control' -like '*momentum-winui.exe" --cache') 'démarrage avec Windows'
     Verifier ((Get-ItemProperty $desinstallation).DisplayVersion -eq $Version) 'inscrit dans Applications installées'
 }

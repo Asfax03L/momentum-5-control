@@ -85,7 +85,7 @@ WinUI and KDE share the `momentum_client::Command` API. Most controls are availa
 
 The features have demo coverage. On 4 November 2026 (1.6.0 with a virtual display), the headset supplied real values on Home, Settings, Battery and Connection and audio. On 7 November 2026, the maintainer used the real Bazzite Plasma desktop and verified wind reduction and noise-mode readback and the global quick-panel shortcut. Theme follows GNOME. Headless CI runs `momentum-gtk --demo --essai-interface` using Broadway in job `gnome`.
 
-The archive and user script install it with the “OpenHeadset Control (GTK)” launcher. Since 1.7.0 the DEB and RPM include it. The KDE Flatpak environment lacks libadwaita.
+The archive and user script install it with the “Momentum 5 Control (GTK)” launcher. Since 1.7.0 the DEB and RPM include it. The KDE Flatpak environment lacks libadwaita.
 
 ## Packages
 

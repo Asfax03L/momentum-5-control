@@ -4,7 +4,7 @@
 
 The CLI, KDE app and service were tried on the MOMENTUM 5 on Bazzite 44, KDE Plasma and Wayland. `ctl` reads through BlueZ. The KDE frontend combines Qt 6, Kirigami, Breeze, tray and shortcuts. The `momentum-daemon` service owns the connection and exposes `org.openheadset.Control1`. The service starts on the first D-Bus request using the user unit `momentum-daemon.service`. The installer removes the old Slint tray (`momentum-tray`, v0.7.0 and older).
 
-KDE uses a native Wayland window, verified by process sockets. Plasma obtains its icon from the matching `.desktop` file. The StatusNotifierItem tray icon reflects noise mode and shows the name, battery and mode. Closing the window hides it, starting again shows the existing window, and enabling autostart uses `momentum-kirigami --cache`. Global shortcuts Ctrl+Alt+N (next noise mode), Ctrl+Alt+P (personalized profile/EQ) and Ctrl+Alt+M (open window) are editable via System Settings > Shortcuts > OpenHeadset Control. Home, EQ, Scenes, Battery, Connection and audio, Settings and About are detailed in [Desktop interfaces](INTERFACES.en.md). `momentum-kirigami --demo` uses a simulated headset without the service.
+KDE uses a native Wayland window, verified by process sockets. Plasma obtains its icon from the matching `.desktop` file. The StatusNotifierItem tray icon reflects noise mode and shows the name, battery and mode. Closing the window hides it, starting again shows the existing window, and enabling autostart uses `momentum-kirigami --cache`. Global shortcuts Ctrl+Alt+N (next noise mode), Ctrl+Alt+P (personalized profile/EQ) and Ctrl+Alt+M (open window) are editable via System Settings > Shortcuts > Momentum 5 Control. Home, EQ, Scenes, Battery, Connection and audio, Settings and About are detailed in [Desktop interfaces](INTERFACES.en.md). `momentum-kirigami --demo` uses a simulated headset without the service.
 
 ```bash
 systemctl --user status momentum-daemon
@@ -166,7 +166,7 @@ Historical tests on MOMENTUM 5 firmware 6.21.5, Bazzite 44, KDE Plasma Wayland:
 
 ## GNOME frontend
 
-`momentum-gtk` uses GTK 4.14+ and libadwaita 1.5+. It offers Home, My sound, Scenes, Settings, Battery, Connection and audio and About. On 4 November 2026 with 1.6.0 and a virtual screen, it displayed actual headset values, including audio and PipeWire codec. On 7 November on a real Plasma desktop on Bazzite, wind reduction and noise mode were read back after changes, and the global quick-panel shortcut worked. See [parity](PARITE.en.md) for limits. The archive script installs the “OpenHeadset Control (GTK)” entry.
+`momentum-gtk` uses GTK 4.14+ and libadwaita 1.5+. It offers Home, My sound, Scenes, Settings, Battery, Connection and audio and About. On 4 November 2026 with 1.6.0 and a virtual screen, it displayed actual headset values, including audio and PipeWire codec. On 7 November on a real Plasma desktop on Bazzite, wind reduction and noise mode were read back after changes, and the global quick-panel shortcut worked. See [parity](PARITE.en.md) for limits. The archive script installs the “Momentum 5 Control (GTK)” entry.
 
 ```bash
 cargo build --release -p momentum-gtk

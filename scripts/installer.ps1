@@ -1,4 +1,4 @@
-﻿# Installe OpenHeadset Control pour l'utilisateur courant (sans droits
+﻿# Installe Momentum 5 Control pour l'utilisateur courant (sans droits
 # administrateur), dans %LOCALAPPDATA%\Programs\momentum-ctl-win :
 #   - interface WinUI 3 : momentum-winui.exe, le service momentum-daemon.exe
 #     (lancé par l'interface) et ctl.exe ; demande le Windows App Runtime 2 ;
@@ -6,7 +6,7 @@
 #     sinon compile la version release depuis le dépôt (Rust nécessaire) ;
 #   - inscrit l'interface au démarrage de Windows (HKCU\...\Run) ;
 #   - retire l'ancienne icône Slint (momentum-tray.exe) si elle est installée ;
-#   - ajoute « OpenHeadset Control » au menu Démarrer et lance l'interface.
+#   - ajoute « Momentum 5 Control » au menu Démarrer et lance l'interface.
 #
 # Tout est préparé et vérifié avant d'arrêter quoi que ce soit (F08 de la
 # revue) : runtime, fichiers, copie dans un dossier « .nouveau ». La version
@@ -33,7 +33,9 @@ $runKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 # Slint utilisait « momentum-ctl-win ».
 $runWinui = 'OpenHeadset Control'
 $runSlint = 'momentum-ctl-win'
-$shortcut = Join-Path ([Environment]::GetFolderPath('Programs')) 'OpenHeadset Control.lnk'
+$shortcut = Join-Path ([Environment]::GetFolderPath('Programs')) 'Momentum 5 Control.lnk'
+# Raccourci des versions 1.9.1 et antérieures, sous l'ancien nom.
+$oldShortcut = Join-Path ([Environment]::GetFolderPath('Programs')) 'OpenHeadset Control.lnk'
 $files = 'momentum-winui.exe', 'momentum-daemon.exe', 'ctl.exe'
 $main = 'momentum-winui.exe'
 
@@ -50,12 +52,14 @@ if ($Desinstaller) {
     if (-not $SansIntegration) {
         Remove-ItemProperty -Path $runKey -Name $runSlint -ErrorAction SilentlyContinue
         Remove-ItemProperty -Path $runKey -Name $runWinui -ErrorAction SilentlyContinue
-        if (Test-Path $shortcut) { Remove-Item -Force $shortcut }
+        foreach ($lien in $shortcut, $oldShortcut) {
+            if (Test-Path $lien) { Remove-Item -Force $lien }
+        }
     }
     foreach ($dir in $dest, $staging, $backup) {
         if (Test-Path $dir) { Remove-Item -Recurse -Force $dir }
     }
-    Write-Output "OpenHeadset Control désinstallé (journaux et réglages restent dans $env:LOCALAPPDATA\momentum-ctl-win)."
+    Write-Output "Momentum 5 Control désinstallé (journaux et réglages restent dans $env:LOCALAPPDATA\momentum-ctl-win)."
     return
 }
 
@@ -136,8 +140,9 @@ Set-ItemProperty -Path $runKey -Name $runWinui -Value "`"$exe`" --cache"
 $link = (New-Object -ComObject WScript.Shell).CreateShortcut($shortcut)
 $link.TargetPath = $exe
 $link.WorkingDirectory = $dest
-$link.Description = 'OpenHeadset Control : réglages du MOMENTUM 5 (non officiel)'
+$link.Description = 'Momentum 5 Control : réglages du MOMENTUM 5 (non officiel)'
 $link.Save()
+if (Test-Path $oldShortcut) { Remove-Item -Force $oldShortcut }
 Start-Process -FilePath $exe
 $started = $false
 foreach ($i in 1..20) {

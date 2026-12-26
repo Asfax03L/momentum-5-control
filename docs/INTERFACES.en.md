@@ -35,7 +35,7 @@ A setting is shown as applied only after the service reads it back. The UI repor
 
 ## Plasma widget
 
-Add OpenHeadset Control to the panel or desktop from “Add Widgets”. It shows battery, noise mode, ANC ↔ transparency, wind reduction, spatial audio, head tracking, audio profile, quick-panel scenes and a button to open the app. The QML widget uses the `org.openheadset.Control1` D-Bus API and shows read-back state and each request result. A separate Start service action is available. The archive installer installs the widget. With Flatpak, install it separately from the archive:
+Add Momentum 5 Control to the panel or desktop from “Add Widgets”. It shows battery, noise mode, ANC ↔ transparency, wind reduction, spatial audio, head tracking, audio profile, quick-panel scenes and a button to open the app. The QML widget uses the `org.openheadset.Control1` D-Bus API and shows read-back state and each request result. A separate Start service action is available. The archive installer installs the widget. With Flatpak, install it separately from the archive:
 
 ```bash
 kpackagetool6 --type Plasma/Applet --install plasma/org.openheadset.control.plasmoid

@@ -374,7 +374,7 @@ jobs:
             busctl --user call org.openheadset.Control /org/openheadset/Control org.openheadset.Control1 Snapshot
           '
           cat daemon.log
-          grep -q "service OpenHeadset Control prêt" daemon.log
+          grep -q "service Momentum 5 Control prêt" daemon.log
       # Contrôle à l'exécution (A06) : le service lancé par son unité durcie,
       # sous le gestionnaire systemd de l'utilisateur, puis les accès permis
       # et refusés vérifiés avec les mêmes options (essai-confinement.sh).

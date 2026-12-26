@@ -145,7 +145,7 @@ impl NotificationPrefs {
     pub fn to_text(&self) -> String {
         let yes = |b: bool| if b { "oui" } else { "non" };
         format!(
-            "# Notifications d'OpenHeadset Control : oui ou non\n\
+            "# Notifications de Momentum 5 Control : oui ou non\n\
              batterie-faible = {}\n\
              connexion = {}\n\
              sans-son = {}\n\

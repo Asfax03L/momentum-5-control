@@ -5,9 +5,9 @@ body:
   - type: markdown
     attributes:
       value: |
-        On a model or firmware that is not validated, OpenHeadset Control stays **read-only**: no setting is sent. This report helps decide what to verify. The project never offers a firmware update or a reset.
+        On a model or firmware that is not validated, Momentum 5 Control stays **read-only**: no setting is sent. This report helps decide what to verify. The project never offers a firmware update or a reset.
 
-        Sur un modèle ou un micrologiciel non validé, OpenHeadset Control reste en **lecture seule** : aucun réglage n'est envoyé. Ce rapport aide à décider quoi vérifier. Le projet ne propose jamais de mise à jour du micrologiciel ni de réinitialisation.
+        Sur un modèle ou un micrologiciel non validé, Momentum 5 Control reste en **lecture seule** : aucun réglage n'est envoyé. Ce rapport aide à décider quoi vérifier. Le projet ne propose jamais de mise à jour du micrologiciel ni de réinitialisation.
   - type: input
     id: modele
     attributes:

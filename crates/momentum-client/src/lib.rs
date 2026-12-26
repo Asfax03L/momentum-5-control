@@ -1,4 +1,4 @@
-//! API locale d'OpenHeadset Control : ce que les interfaces envoient au
+//! API locale de Momentum 5 Control : ce que les interfaces envoient au
 //! service `momentum-daemon` et ce qu'elles en reçoivent.
 //!
 //! Le service est le seul propriétaire de la connexion au casque. Une
@@ -274,7 +274,7 @@ impl Snapshot {
 pub enum ClientError {
     #[error(
         "{}",
-        tr("service OpenHeadset Control absent (momentum-daemon lancé ?)")
+        tr("service Momentum 5 Control absent (momentum-daemon lancé ?)")
     )]
     NoService,
     #[error("{}", trf("service : {}", &[&.0]))]

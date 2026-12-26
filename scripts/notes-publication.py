@@ -141,7 +141,7 @@ def main():
     if plasmoid:
         w(f"| Widget Plasma seul (avec le Flatpak, par exemple) | `{plasmoid}` | widget pour le panneau ou le bureau |")
     if decky:
-        w(f"| Mode jeu de Bazzite ou du Steam Deck, avec Decky Loader | `{decky}` | extension : batterie, réduction de bruit, scènes (OpenHeadset Control installé à côté) |")
+        w(f"| Mode jeu de Bazzite ou du Steam Deck, avec Decky Loader | `{decky}` | extension : batterie, réduction de bruit, scènes (Momentum 5 Control installé à côté) |")
     if sbom:
         w(f"| (vérification) | `{sbom}` | inventaire des dépendances (SBOM CycloneDX) |")
     for f in others:
@@ -181,7 +181,7 @@ def main():
         w("")
         w("Réglages : `%LOCALAPPDATA%\\momentum-ctl-win` (conservés). "
           "Désinstaller : Paramètres > Applications > Applications installées > "
-          "OpenHeadset Control.")
+          "Momentum 5 Control.")
         w("")
     if zip_:
         w("### Windows : archive et script" if exe else "### Windows")
@@ -218,7 +218,7 @@ def main():
         w(f"Identifiant : `{FLATPAK_ID}` (depuis la v0.13.0 ; "
           f"`{OLD_FLATPAK_ID}` avant).")
         w("")
-        w("1. Quitter OpenHeadset Control (menu de l'icône > Quitter), puis arrêter "
+        w("1. Quitter Momentum 5 Control (menu de l'icône > Quitter), puis arrêter "
           "le service s'il tourne :")
         w("   ```sh")
         w(f"   flatpak kill {FLATPAK_ID}; flatpak kill {OLD_FLATPAK_ID}")
@@ -245,7 +245,7 @@ def main():
         w("   sh migrer-reglages.sh --essai")
         w("   sh migrer-reglages.sh")
         w("   ```")
-        w("5. Relancer « OpenHeadset Control » depuis le menu des applications, "
+        w("5. Relancer « Momentum 5 Control » depuis le menu des applications, "
           f"ou `flatpak run {FLATPAK_ID}`.")
         w("")
         w(f"Réglages : `~/.var/app/{FLATPAK_ID}/` (conservés par "
@@ -273,7 +273,7 @@ def main():
     if decky:
         w("### Mode jeu (Decky Loader)")
         w("")
-        w("Avec OpenHeadset Control déjà installé (archive, paquet ou Flatpak) : "
+        w("Avec Momentum 5 Control déjà installé (archive, paquet ou Flatpak) : "
           "dans les réglages de Decky, mode développeur, puis « Install Plugin "
           f"from ZIP » et choisir `{decky}`. Même chose pour une mise à jour. "
           "L'extension passe par le service, jamais directement par le casque.")
@@ -282,7 +282,7 @@ def main():
         w("### Paquets Debian, Ubuntu et Fedora")
         w("")
         w("Pas sur Bazzite (système en lecture seule : utiliser le Flatpak). "
-          "Si OpenHeadset Control a été installé avant par l'archive, le "
+          "Si Momentum 5 Control a été installé avant par l'archive, le "
           "désinstaller d'abord depuis le dossier de cette archive : "
           "`./installer-linux.sh --desinstaller` ; s'il a été installé en "
           f"Flatpak : `flatpak uninstall --user {FLATPAK_ID}` (ou "

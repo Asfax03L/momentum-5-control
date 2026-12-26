@@ -1,4 +1,4 @@
-"""Extension Decky Loader d'OpenHeadset Control (mode jeu).
+"""Extension Decky Loader de Momentum 5 Control (mode jeu).
 
 Cliente de l'API du service momentum-daemon, par `ctl --json
 --service-requis` : jamais de connexion directe au casque, mêmes refus que
@@ -82,7 +82,7 @@ def _valid_state(value):
 async def _run(arguments):
     ctl = _ctl()
     if ctl is None:
-        return {"ok": False, "erreur": "OpenHeadset Control n'est pas installé (ctl introuvable)"}
+        return {"ok": False, "erreur": "Momentum 5 Control n'est pas installé (ctl introuvable)"}
     reading = arguments[0] in ("etat", "scenes")
     timeout = 120 if arguments[0] == "scene" else 25 if reading else 45
     try:
@@ -156,7 +156,7 @@ class Plugin:
     async def _main(self):
         ctl = _ctl()
         kind = "absent" if not ctl else "Flatpak" if len(ctl) > 1 else "local"
-        decky.logger.info("OpenHeadset Control : installation %s", kind)
+        decky.logger.info("Momentum 5 Control : installation %s", kind)
 
     async def _unload(self):
         pass

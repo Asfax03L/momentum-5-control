@@ -1,5 +1,5 @@
 //! Bus D-Bus privé des essais. Sa configuration ne déclare aucun dossier
-//! d'activation : un service installé sur le poste (OpenHeadset Control,
+//! d'activation : un service installé sur le poste (Momentum 5 Control,
 //! BlueZ…) ne peut pas y être démarré, même quand un essai libère le nom.
 
 use std::io::{BufRead, BufReader};

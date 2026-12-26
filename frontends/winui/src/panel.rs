@@ -546,10 +546,10 @@ impl Panel {
                     .content(
                         Button::new()
                             .style(ButtonStyle::Subtle)
-                            .automation_name(tr("Ouvrir OpenHeadset Control"))
+                            .automation_name(tr("Ouvrir Momentum 5 Control"))
                             .on_click(context.message(PanelMsg::OpenWindow))
                             .content(icon("\u{E8A7}"))
-                            .tooltip(tr("Ouvrir OpenHeadset Control")),
+                            .tooltip(tr("Ouvrir Momentum 5 Control")),
                     ),
             ))
     }

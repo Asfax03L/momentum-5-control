@@ -1,6 +1,6 @@
 [package]
 name = "momentum-daemon"
-description = "Service OpenHeadset Control : seul propriétaire de la connexion au casque"
+description = "Service Momentum 5 Control : seul propriétaire de la connexion au casque"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

@@ -1,6 +1,6 @@
 # Download Momentum 5 Control
 
-Published files use the `openheadset-control` prefix. On Windows, look for **OpenHeadset Control** in the Start menu.
+Published files use the `openheadset-control` prefix. On Windows, look for **Momentum 5 Control** in the Start menu (**OpenHeadset Control** up to 1.9.1).
 
 Choose your system below. Published packages target x86-64 PCs. Headset writes have been validated for the **MOMENTUM 5 Wireless, firmware 6.21.5**. See the [compatibility table](https://github.com/Asfax03L/momentum-5-control/blob/main/docs/COMPATIBILITE.en.md) for other configurations.
 
@@ -23,7 +23,7 @@ Choose your system below. Published packages target x86-64 PCs. Headset writes h
 
 **Per-user installer**
 
-Windows App Runtime 2 x64 (2.4.0.0 or later), the Visual C++ v14 x64 Redistributable and Bluetooth. Windows 10 and ARM64 still need qualification. Run the installer, then launch OpenHeadset Control from the Start menu.
+Windows App Runtime 2 x64 (2.4.0.0 or later), the Visual C++ v14 x64 Redistributable and Bluetooth. Windows 10 and ARM64 still need qualification. Run the installer, then launch Momentum 5 Control from the Start menu.
 
 <p data-paquet="exe" hidden></p>
 
