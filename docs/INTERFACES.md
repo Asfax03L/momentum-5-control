@@ -279,19 +279,28 @@ direct de secours.
 Le casque doit avoir été mémorisé par le service lors d'une précédente
 connexion validée (`casque.txt`, empreinte seulement). Sans cela, la demande
 est refusée avec une explication. Linux demande à BlueZ de connecter cet
-appareil déjà appairé. Sous Windows, les paramètres Bluetooth s'ouvrent :
-sélectionner le casque puis **Connecter**. L'application ne prétend pas
-forcer la connexion audio sous Windows.
+appareil déjà appairé. Sous Windows, le service demande au pilote audio de
+rétablir le son du casque, et insiste jusqu'à une minute. Si ce pilote ne
+connaît pas la demande, les paramètres Bluetooth s'ouvrent : sélectionner le
+casque puis **Connecter**.
+
+Quand le casque est piloté mais sans sortie audio active dans Windows, la page
+« Connexion et audio » propose **Reconnecter le son**.
 
 Le résultat suivi indique une **demande système**, jamais un réglage GAIA
 appliqué ni un audio confirmé. Attendre ensuite que le service affiche le
 casque connecté et vérifier la sortie audio dans « Connexion et audio ».
 En cas d'échec ou de délai dépassé, vérifier les paramètres Bluetooth avant
-de réessayer ; aucune répétition automatique de cette action. Aucun
+de réessayer : passé le délai, rien n'est redemandé tout seul. Aucun
 appairage ni réglage explicite de profil, routage ou casque n’est modifié. La connexion
 Bluetooth elle-même peut activer les profils auto-connectables du système.
-Essayé sous Windows 11 le 29/11/2026 : « Connecter » a échoué ; éteindre puis
-rallumer le casque a rétabli la liaison ([essai W03](ESSAI-SAMSUNG-1.8.0.md)).
+
+Sous Windows 11 avec le pilote audio Intel, le bouton « Déconnecter » des
+paramètres coupe le son, garde la liaison, et ne propose plus « Connecter »,
+avec ou sans l'application (relevé le 27/12/2026 ; premier échec noté dans
+l'[essai W03](ESSAI-SAMSUNG-1.8.0.md)). « Reconnecter le casque » rétablit
+alors le son sans rallumer le casque : 23 secondes dans ce cas, 25 secondes
+depuis une liaison entièrement coupée.
 
 ## `ctl` et le service
 

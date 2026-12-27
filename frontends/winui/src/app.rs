@@ -57,6 +57,8 @@ const DAEMON_START: Duration = Duration::from_secs(10);
 const SETTLE: Duration = Duration::from_millis(350);
 /// Option de démarrage caché (ouverture de session) : l'icône seule.
 const HIDDEN_FLAG: &str = "--cache";
+/// Affiché pendant une reconnexion demandée à Windows.
+const RECONNECTING: &str = "Reconnexion demandée à Windows… Cela peut prendre une minute.";
 /// Nom de l'entrée de lancement au démarrage (clé `Run`).
 /// Clé interne, sous l'ancien nom : la changer doublerait le démarrage chez
 /// ceux qui mettent à jour.
@@ -1262,7 +1264,7 @@ impl Root {
             if self.service_error.is_some() || self.busy {
                 return false;
             }
-            self.reconnect_notice = None;
+            self.reconnect_notice = Some(tr(RECONNECTING).to_string());
         } else if !self.writable() {
             return false;
         }
@@ -1570,6 +1572,13 @@ impl Component for Root {
                     self.reconnect_notice = Some(notice);
                 }
                 self.busy = self.requests.busy();
+                if !self.busy && self.reconnect_notice.is_some() && self.page == Page::Audio {
+                    self.read_windows_audio();
+                }
+                // Déjà connecté, refusé ou en échec : plus rien n'est en cours.
+                if !self.busy && self.reconnect_notice.as_deref() == Some(tr(RECONNECTING)) {
+                    self.reconnect_notice = None;
+                }
                 match incoming {
                     Some(Incoming::Snapshot(s)) => {
                         self.snapshot = s;
@@ -4622,6 +4631,23 @@ impl Root {
         )
     }
 
+    /// « Reconnecter le son », quand le casque est piloté mais que Windows
+    /// n'a aucune sortie active vers lui (après « Déconnecter » dans les
+    /// paramètres de Windows, par exemple).
+    fn reconnect_sound(&self, context: &mut ViewContext<Self>) -> View {
+        let silent =
+            matches!(&self.windows_audio, Some(Ok(audio)) if audio.headset_outputs.is_empty());
+        if !silent || self.bluetooth_audio != Some(true) || self.snapshot.state.is_none() {
+            return StackPanel::new().into();
+        }
+        Button::new()
+            .style(ButtonStyle::Accent)
+            .is_enabled(self.service_error.is_none() && !self.busy)
+            .on_click(context.message(Msg::ReconnectHeadset))
+            .content(tr("Reconnecter le son"))
+            .into()
+    }
+
     /// « Écouter seulement en USB », si Windows connaît le casque.
     fn usb_only(&self, context: &mut ViewContext<Self>) -> View {
         let Some(used) = self.bluetooth_audio else {
@@ -4711,6 +4737,7 @@ impl Root {
                         Button::new()
                             .on_click(context.message(Msg::ReadWindowsAudio))
                             .content(tr("Relire les sorties de Windows")),
+                        self.reconnect_sound(context),
                         self.usb_only(context),
                     )),
                 ),

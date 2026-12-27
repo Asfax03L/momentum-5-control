@@ -109,6 +109,39 @@ Installer
 '== réinstallation par-dessus'
 Installer
 
+'== mise à jour après avoir coupé le démarrage depuis l''application'
+function MiseAJour([string]$quoi, [string[]]$options) {
+    $arguments = @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART') + $options
+    if ($SansRuntime) { $arguments += '/SANSRUNTIME' }
+    $p = Start-Process $Installateur -ArgumentList $arguments -Wait -PassThru
+    Verifier ($p.ExitCode -eq 0) "$quoi : terminé"
+}
+function DemarrageActif { $null -ne (Get-ItemProperty $run -ErrorAction SilentlyContinue).'OpenHeadset Control' }
+Remove-ItemProperty -Path $run -Name 'OpenHeadset Control'
+MiseAJour 'sans option' @()
+Verifier (-not (DemarrageActif)) 'démarrage coupé : il le reste'
+MiseAJour 'case cochée' @('/TASKS=demarrage')
+Verifier (DemarrageActif) 'démarrage demandé : il est remis'
+MiseAJour 'sans option' @()
+Verifier (DemarrageActif) 'démarrage actif : il le reste'
+MiseAJour 'case décochée' @('/TASKS=')
+Verifier (-not (DemarrageActif)) 'case décochée : le démarrage est retiré'
+if ($BinCandidat) {
+    # Même règle avec le script de l'archive.
+    $archive = Join-Path ([IO.Path]::GetTempPath()) "archive-$PID"
+    New-Item -ItemType Directory $archive | Out-Null
+    Copy-Item (Join-Path $BinCandidat 'ctl.exe'), (Join-Path $BinCandidat 'momentum-daemon.exe'), (Join-Path $BinCandidat 'momentum-winui.exe'), (Join-Path $PSScriptRoot 'installer.ps1') $archive
+    $arguments = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $archive 'installer.ps1'))
+    if ($SansRuntime) { $arguments += '-SansRuntime' }
+    & powershell @arguments
+    Verifier ($LASTEXITCODE -eq 0) 'installer.ps1 par-dessus'
+    Verifier (-not (DemarrageActif)) 'installer.ps1 : le démarrage reste coupé'
+    Get-Process momentum-winui, momentum-daemon -ErrorAction SilentlyContinue |
+        Where-Object { $_.Path -and [IO.Path]::GetDirectoryName($_.Path) -eq $dest } | Stop-Process -Force
+    Remove-Item -Recurse -Force $archive
+}
+MiseAJour 'retour' @('/TASKS=demarrage')
+
 if ($VerifierDemarrage) {
     '== mise à jour demandée depuis l''application (mêmes options)'
     Start-Process (Join-Path $dest 'momentum-winui.exe') -ArgumentList '--cache'

@@ -3409,3 +3409,15 @@ Windows reads the location once a minute while a scene needs it. It stays on thi
 
 aucun son en cours
 no sound playing
+
+Son du casque rétabli : Windows l'annonce de nouveau comme sortie audio active.
+Headphone sound restored: Windows reports it as an active audio output again.
+
+« Écouter seulement en USB » est activé : le désactiver dans « Connexion et audio » pour retrouver le son Bluetooth.
+“Listen over USB only” is on: turn it off in “Connection and audio” to get Bluetooth sound back.
+
+Reconnexion demandée à Windows… Cela peut prendre une minute.
+Reconnection requested from Windows… This can take a minute.
+
+Reconnecter le son
+Reconnect the sound
