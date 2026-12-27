@@ -133,8 +133,9 @@ if ($BinCandidat) {
     Copy-Item (Join-Path $BinCandidat 'ctl.exe'), (Join-Path $BinCandidat 'momentum-daemon.exe'), (Join-Path $BinCandidat 'momentum-winui.exe'), (Join-Path $PSScriptRoot 'installer.ps1') $archive
     $arguments = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $archive 'installer.ps1'))
     if ($SansRuntime) { $arguments += '-SansRuntime' }
-    & powershell @arguments
+    $sortie = & powershell @arguments
     Verifier ($LASTEXITCODE -eq 0) 'installer.ps1 par-dessus'
+    Verifier (($sortie -match 'marrage de Windows') -match 'coup') 'installer.ps1 : il annonce le démarrage coupé'
     Verifier (-not (DemarrageActif)) 'installer.ps1 : le démarrage reste coupé'
     Get-Process momentum-winui, momentum-daemon -ErrorAction SilentlyContinue |
         Where-Object { $_.Path -and [IO.Path]::GetDirectoryName($_.Path) -eq $dest } | Stop-Process -Force
