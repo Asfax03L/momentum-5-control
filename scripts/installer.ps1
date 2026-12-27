@@ -141,8 +141,6 @@ Remove-ItemProperty -Path $runKey -Name $runSlint -ErrorAction SilentlyContinue
 # Mise à jour : un démarrage coupé depuis l'interface le reste.
 if ($demarrage) {
     Set-ItemProperty -Path $runKey -Name $runWinui -Value "`"$exe`" --cache"
-} else {
-    Write-Output "Démarrage avec Windows : laissé coupé (Paramètres de l'application pour le remettre)."
 }
 # Menu Démarrer : relancer l'exécutable montre la fenêtre de l'instance en cours.
 $link = (New-Object -ComObject WScript.Shell).CreateShortcut($shortcut)
@@ -173,4 +171,5 @@ if (-not $started) {
 }
 
 Write-Output "Installé dans $dest (version précédente gardée dans $backup)."
-Write-Output 'Lancement au démarrage de Windows : activé (modifiable dans les réglages de l''interface).'
+$etat = if ($demarrage) { 'activé' } else { 'laissé coupé' }
+Write-Output "Lancement au démarrage de Windows : $etat (modifiable dans les réglages de l'interface)."

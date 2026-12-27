@@ -12,6 +12,60 @@ refuse de publier sans elles) :
 - « À faire après la mise à jour » : les actions concrètes par système,
   ou « Rien de particulier » avec la raison.
 
+## v1.10.1 — 27/12/2026
+
+### En bref
+
+- **Linux, correction de sécurité, mise à jour conseillée** : un autre programme lancé par le même utilisateur pouvait couper le service du reste du bureau (réglages sans réponse jusqu'à son redémarrage). Aucune donnée n'était exposée. Cela concerne le Flatpak, le `.deb`, le `.rpm` et l'archive ; Windows n'est pas touché.
+- **Windows, le son du casque revient sans le rallumer** : « Reconnecter le casque » rétablit vraiment le son, en 25 secondes environ. Avant, ce bouton ouvrait seulement les paramètres de Windows, où « Connecter » peut disparaître après « Déconnecter ». La page « Connexion et audio » propose aussi « Reconnecter le son » quand le casque est piloté mais muet.
+- **Windows, démarrage avec Windows** : si vous l'avez coupé depuis l'application, une mise à jour ne le réactive plus. Décocher la case dans l'installateur le retire vraiment.
+
+### À faire après la mise à jour
+
+- **Linux** : mettre à jour, puis vérifier que le nouveau service tourne avec `ctl --service-requis etat`.
+  - Flatpak : arrêter le service avant d'installer (`flatpak kill io.github.asfax03l.openheadset-control`).
+  - `.deb`, `.rpm` ou archive : suivre la marche ci-dessous, puis fermer et rouvrir la session, ou lancer `systemctl --user restart momentum-daemon`.
+- **Windows** : ouvrir l'installateur 1.10.1, ou décompresser l'archive et lancer `installer.ps1`, selon la méthode déjà utilisée. Rien d'autre à faire : la case du démarrage suit maintenant votre choix. Depuis la 1.10.0, le bouton « Mettre à jour » de l'application fait tout cela, si « Avis de nouvelle version » est activé dans les Paramètres.
+- **Windows, version portable** : quitter l'application, remplacer les fichiers, garder `portable.txt` et le dossier `Donnees`.
+- **Decky et widget Plasma** : aucun changement, mise à jour facultative.
+- **Depuis la 1.9.1 ou avant** : lire aussi les consignes de la [v1.10.0](https://github.com/Asfax03L/momentum-5-control/releases/tag/v1.10.0).
+
+### Détails et qualification
+
+- **Sécurité** : `zbus` passe de la 6.7.0 à la 6.9.0 ([RUSTSEC-2026-0724](https://rustsec.org/advisories/RUSTSEC-2026-0724)). Un message à l'en-tête inconnu lui faisait cesser d'écouter le bus de session. Le bus système (BlueZ) passe par une autre bibliothèque, non concernée. Version prise sans attendre les 7 jours habituels, car elle corrige la faille ; elle est publiée par le dépôt officiel.
+- **Essayé sur le casque** (MOMENTUM 5 M5AEBT, micrologiciel 6.21.5, Windows 11, pilote audio Intel, 27/12/2026, un second PC relié en Multipoint) : les 14 réglages de la suite d'essais, le panneau rapide, et le retour du son en 23 secondes après « Déconnecter » de Windows, 25 secondes depuis une liaison entièrement coupée, 22 secondes par le nouveau bouton. Les réglages du casque restent accessibles pendant ce temps.
+- **Cause du son perdu** : avec ce pilote, « Déconnecter » coupe le son, garde la liaison Bluetooth, et Windows ne propose plus « Connecter », avec ou sans l'application.
+- **Installateur** : la CI coupe le démarrage puis met à jour, coche et décoche la case, et refait l'essai avec `installer.ps1`.
+- **Pas essayé** : un PC avec un pilote audio Bluetooth autre qu'Intel. S'il ne connaît pas la demande, les paramètres de Windows s'ouvrent comme avant. Le service Linux n'a pas été essayé sur un casque avec cette version ; la CI l'essaie sur le bus de session, Ubuntu 24.04 compris.
+- Aucune commande du casque ajoutée ni modifiée.
+
+### English highlights
+
+- **Linux, security fix, update recommended:** another program run by the same user could cut the service off from the desktop (settings stop answering until it restarts). No data was exposed. This affects the Flatpak, `.deb`, `.rpm` and archive; Windows is not affected.
+- **Windows, headphone sound comes back without power cycling:** “Reconnect the headphones” really restores the sound, in about 25 seconds. Before, the button only opened Windows Settings, where “Connect” can disappear after “Disconnect”. The “Connection and audio” page also offers “Reconnect the sound” when the headphones are controlled but silent.
+- **Windows, starting with Windows:** if you turned it off from the app, an update no longer turns it back on. Unticking the box in the installer really removes it.
+
+### After updating
+
+- **Linux:** update, then check that the new service is running with `ctl --service-requis etat`.
+  - Flatpak: stop the service before installing (`flatpak kill io.github.asfax03l.openheadset-control`).
+  - `.deb`, `.rpm` or archive: follow the steps below, then log out and back in, or run `systemctl --user restart momentum-daemon`.
+- **Windows:** open the 1.10.1 installer, or extract the archive and run `installer.ps1`, whichever you already use. Nothing else to do: the startup box now follows your choice. From 1.10.0, the app's “Update now” button does all of this, if “New version notice” is on in Settings.
+- **Windows, portable version:** quit the app, replace the files, keep `portable.txt` and the `Donnees` folder.
+- **Decky and Plasma widget:** no change, optional update.
+- **From 1.9.1 or earlier:** also read the instructions of [v1.10.0](https://github.com/Asfax03L/momentum-5-control/releases/tag/v1.10.0).
+
+### Details and qualification
+
+- **Security:** `zbus` goes from 6.7.0 to 6.9.0 ([RUSTSEC-2026-0724](https://rustsec.org/advisories/RUSTSEC-2026-0724)). A message with an unknown header made it stop listening to the session bus. The system bus (BlueZ) uses another library, not affected. This version was taken without the usual 7-day wait because it fixes the flaw; it is published by the official repository.
+- **Tested on the headphones** (MOMENTUM 5 M5AEBT, firmware 6.21.5, Windows 11, Intel audio driver, 27 December 2026, a second PC connected through Multipoint): the 14 settings of the test suite, the quick panel, and sound recovery in 23 seconds after Windows' “Disconnect”, 25 seconds from a fully closed link, 22 seconds with the new button. Headphone settings stay available meanwhile.
+- **Cause of the lost sound:** with this driver, “Disconnect” cuts the sound, keeps the Bluetooth link, and Windows no longer offers “Connect”, with or without this app.
+- **Installer:** CI turns startup off then updates, ticks and unticks the box, and repeats the test with `installer.ps1`.
+- **Not tested:** a PC with a Bluetooth audio driver other than Intel. If it does not know the request, Windows Settings open as before. The Linux service was not tested on headphones with this version; CI tests it on the session bus, including Ubuntu 24.04.
+- No headphone command added or changed.
+
+For packages, installation steps and verification in English, see the [download center](https://asfax03l.github.io/momentum-5-control/en/download.html), the [installation guide](https://github.com/Asfax03L/momentum-5-control/blob/v1.10.1/docs/INSTALLATION.en.md) and the [verification guide](https://github.com/Asfax03L/momentum-5-control/blob/v1.10.1/docs/VERIFIER.en.md).
+
 ## v1.10.0 — 26/12/2026
 
 ### En bref

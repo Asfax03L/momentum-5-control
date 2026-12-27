@@ -104,7 +104,7 @@ GNOME n'a pas).
 
 Demande le mainteneur :
 
-1. Reprendre la reconnexion depuis les paramètres Bluetooth de Windows. L’extinction/rallumage et la veille/reprise ont réussi sur le Samsung. La reconnexion depuis les paramètres a échoué ([W03](ESSAI-SAMSUNG-1.8.0.md)).
+1. ✅ Reconnexion depuis les paramètres Bluetooth de Windows : cause trouvée et réparée le 27/12/2026 ([détail](INTERFACES.md)).
 2. **Raccourcis du client GNOME sur un vrai bureau** : la page À propos doit
    lister les raccourcis avec leurs touches, et « Modifier dans les réglages du
    bureau… » doit ouvrir les réglages.
