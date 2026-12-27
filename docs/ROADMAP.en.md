@@ -2,9 +2,9 @@
 
 [Français](ROADMAP.md)
 
-Latest stable: [v1.10.0](https://github.com/Asfax03L/momentum-5-control/releases/tag/v1.10.0), 26 December 2026: new displayed name; one-click update, portable version, USB listening, scenes by place and BTD 700 key on Windows; reliable Flatpak on older systems. [v1.9.1](https://github.com/Asfax03L/momentum-5-control/releases/tag/v1.9.1) redesigns the Windows quick panel. [v1.9.0](https://github.com/Asfax03L/momentum-5-control/releases/tag/v1.9.0) brings pause in transparency, PC-side features and reliability fixes. The former 1.8 and 1.9 milestones described below shipped together in [v1.8.0](https://github.com/Asfax03L/momentum-5-control/releases/tag/v1.8.0). See the [changelog](../CHANGELOG.md).
+Latest stable: [v1.10.1](https://github.com/Asfax03L/momentum-5-control/releases/tag/v1.10.1), 27 December 2026: security fix on Linux, sound recovery and startup choice on Windows. [v1.10.0](https://github.com/Asfax03L/momentum-5-control/releases/tag/v1.10.0) brings: new displayed name; one-click update, portable version, USB listening, scenes by place and BTD 700 key on Windows; reliable Flatpak on older systems. [v1.9.1](https://github.com/Asfax03L/momentum-5-control/releases/tag/v1.9.1) redesigns the Windows quick panel. [v1.9.0](https://github.com/Asfax03L/momentum-5-control/releases/tag/v1.9.0) brings pause in transparency, PC-side features and reliability fixes. The former 1.8 and 1.9 milestones described below shipped together in [v1.8.0](https://github.com/Asfax03L/momentum-5-control/releases/tag/v1.8.0). See the [changelog](../CHANGELOG.md).
 
-**Checks still open on 26 December 2026.** Reconnect from Windows Bluetooth Settings, physical reconnect on Bazzite, a GNOME desktop session, Narrator and Orca listening tests, and Decky in game mode ([1.8.0 candidate report](ESSAI-SAMSUNG-1.8.0.en.md)). For 1.9.0, also the headset on KDE and GNOME, MPRIS players, and a scene triggered by a network change. For 1.10.0, also a real arrival at a place, sound through the cable in USB-only listening, and the first one-click update.
+**Checks still open on 27 December 2026.** Sound recovery with a Bluetooth driver other than Intel, physical reconnect on Bazzite, a GNOME desktop session, Narrator and Orca listening tests, and Decky in game mode ([1.8.0 candidate report](ESSAI-SAMSUNG-1.8.0.en.md)). For 1.9.0, also the headset on KDE and GNOME, MPRIS players, and a scene triggered by a network change. For 1.10.0, also a real arrival at a place, sound through the cable in USB-only listening, and the first one-click update.
 
 ## Qualification rules
 
@@ -30,7 +30,7 @@ Latest stable: [v1.10.0](https://github.com/Asfax03L/momentum-5-control/releases
 | EQ after headset power-off | Verified on 7 November 2026 that the PC-written curve survived power-off. See the [M5 notes](MOMENTUM5.en.md). |
 | Headset name limit | On 7 November 2026, 16 characters read back and 17 rejected. Limit reduced from 32 to 16. |
 | GTK client on a real desktop | On Plasma on 7 November 2026, changed settings read back on the headset and a global shortcut worked. The portal required a matching launcher name, `org.openheadset.ControlGnome.desktop`. |
-| Windows reconnection | Power cycling and suspend/resume passed on the Samsung. Reconnect from Windows Settings failed and power cycling restored readings ([W03](ESSAI-SAMSUNG-1.8.0.en.md)). |
+| Windows reconnection | Power cycling and suspend/resume passed on the Samsung. Cause found and fixed on 27 December 2026: the sound is restored in about 25 seconds without power cycling ([details](INTERFACES.en.md)). |
 | Wearing status in KDE and GNOME | Shared `home_presentation` now renders the charge and wearing line using the same reading as WinUI. |
 | Robustness | `MockTransport` tests cover no response, notification before response, unknown error, stray bytes and truncated frame. An unknown error code is retained and the session stays usable. Missing subscription acknowledgement and slow noise-mode changes are still pending. |
 | Public vectors | On 7 November 2026, all 37 frame and stream vectors from [jarek102/ohr](https://github.com/jarek102/ohr) were matched using `examples/comparer_vecteurs.rs`; the vectors were not copied. |
@@ -69,6 +69,7 @@ The software changes shipped in 1.8.0. See the [work log](CHANTIER.md) and [feat
 
 | Version | Date | Highlights |
 |---|---|---|
+| 1.10.1 | 27 December 2026 | Security fix on Linux (zbus); Windows: headphone sound restored without power cycling, startup choice kept. |
 | 1.10.0 | 26 December 2026 | “Momentum 5 Control” name everywhere; Windows: one-click update, portable version, USB listening, scenes by place, BTD 700 key; Flatpak on KDE 6.12 and Ubuntu 24.04. |
 | 1.9.1 | 26 December 2026 | Redesigned Windows quick panel. |
 | 1.9.0 | 26 December 2026 | Pause in transparency; PC media players, sleep timer, AutoEq import, program and network scenes, usage; noise settings confirmed three times faster; Windows, KDE and GNOME reliability. |
