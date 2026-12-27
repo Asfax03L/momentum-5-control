@@ -51,6 +51,9 @@ WizardStyle=modern
 ; Les processus sont arrêtés par [Code] (même règle que installer.ps1).
 CloseApplications=no
 RestartApplications=no
+; La case du démarrage suit l'état réel de Windows ([Code]), pas le choix
+; fait lors d'une installation précédente.
+UsePreviousTasks=no
 
 [Languages]
 ; Langue de Windows : français si c'est la sienne, anglais sinon.
@@ -76,7 +79,11 @@ fr.ProcessusActif=Impossible d'arrêter Momentum 5 Control dans son dossier d'in
 en.ProcessusActif=Could not stop Momentum 5 Control in its installation folder. Quit it from the notification area, then try again.
 
 [Tasks]
-Name: "demarrage"; Description: "{cm:TaskAutostart}"
+; Une seule des deux paraît, avec le même texte : cochée d'office, ou décochée
+; si le démarrage a été coupé depuis l'application. Changer la case dans
+; [Code] ne marche pas en silencieux : la liste n'y est pas encore remplie.
+Name: "demarrage"; Description: "{cm:TaskAutostart}"; Check: not DemarrageCoupe
+Name: "demarrage_coupe"; Description: "{cm:TaskAutostart}"; Flags: unchecked; Check: DemarrageCoupe
 
 [Files]
 Source: "{#Bin}\momentum-winui.exe"; DestDir: "{app}"; Flags: ignoreversion
@@ -98,7 +105,9 @@ Type: files; Name: "{userprograms}\OpenHeadset Control.lnk"
 ; Même entrée que l'interface et installer.ps1 (réglable dans l'interface).
 ; Le nom de la valeur est une clé interne : le changer créerait un second
 ; démarrage chez ceux qui mettent à jour.
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "OpenHeadset Control"; ValueData: """{app}\momentum-winui.exe"" --cache"; Tasks: demarrage; Flags: uninsdeletevalue
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "OpenHeadset Control"; ValueData: """{app}\momentum-winui.exe"" --cache"; Tasks: demarrage or demarrage_coupe; Flags: uninsdeletevalue
+; Case décochée : le démarrage est retiré, s'il existait.
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "OpenHeadset Control"; Tasks: not demarrage and not demarrage_coupe; Flags: deletevalue
 ; L'entrée reste à la désinstallation si l'utilisateur l'a créée depuis
 ; l'interface sans la tâche : elle est retirée ici dans tous les cas.
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "OpenHeadset Control"; Flags: uninsdeletevalue dontcreatekey
@@ -186,6 +195,15 @@ begin
     if not WizardSilent() then
       SuppressibleMsgBox(PrerequisiteMessage, mbError, MB_OK, IDOK);
   end;
+end;
+
+{ Mise à jour, démarrage coupé depuis l'application : la case proposée est
+  décochée. /TASKS= et /MERGETASKS= décident s'ils sont donnés. }
+function DemarrageCoupe(): Boolean;
+begin
+  Result := (Pos('TASKS=', UpperCase(GetCmdTail)) = 0)
+    and FileExists(ExpandConstant('{localappdata}\Programs\momentum-ctl-win\momentum-winui.exe'))
+    and not RegValueExists(HKEY_CURRENT_USER, 'Software\Microsoft\Windows\CurrentVersion\Run', 'OpenHeadset Control');
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;

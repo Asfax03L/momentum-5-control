@@ -4,7 +4,11 @@ use momentum_core::transport::reconnect::ReconnectError;
 
 // Traduits à l'affichage (`Outcome::describe_localized`).
 pub const LINUX_MESSAGE: &str = "Demande Bluetooth exécutée par BlueZ. Attendre la connexion du service ; la connexion audio reste à vérifier.";
-pub const WINDOWS_MESSAGE: &str = "Paramètres Bluetooth ouverts : sélectionner le casque et cliquer sur Connecter. Windows ne fournit pas ici de reconnexion audio automatique fiable ; aucune connexion n'est confirmée.";
+pub const WINDOWS_MESSAGE: &str =
+    "Son du casque rétabli : Windows l'annonce de nouveau comme sortie audio active.";
+/// Repli quand le pilote audio ne connaît pas la demande.
+pub const SETTINGS_MESSAGE: &str = "Paramètres Bluetooth ouverts : sélectionner le casque et cliquer sur Connecter. Windows ne fournit pas ici de reconnexion audio automatique fiable ; aucune connexion n'est confirmée.";
+pub const USB_ONLY_MESSAGE: &str = "« Écouter seulement en USB » est activé : le désactiver dans « Connexion et audio » pour retrouver le son Bluetooth.";
 
 /// Point d'entrée du service ; aucun accès système sans casque mémorisé.
 pub fn request(remembered: Option<&str>) -> Outcome {
@@ -39,6 +43,22 @@ fn platform(remembered: &str) -> Result<Outcome, ReconnectError> {
 
 #[cfg(windows)]
 fn platform(_: &str) -> Result<Outcome, ReconnectError> {
+    use crate::bluetooth_link::{Audio, restore_audio};
+    // Écoute en USB seulement : le son Bluetooth est coupé exprès.
+    if matches!(crate::bluetooth_audio::is_used(), Ok(Some(false))) {
+        return Ok(Outcome::Refused(USB_ONLY_MESSAGE.into()));
+    }
+    match restore_audio() {
+        Ok(Audio::AlreadyActive) => Ok(Outcome::AlreadySatisfied),
+        Ok(Audio::Restored) => Ok(Outcome::SystemRequested(WINDOWS_MESSAGE.into())),
+        // Pilote qui ne connaît pas la demande : les paramètres de Windows.
+        Err(ReconnectError::Unavailable) => open_settings(),
+        Err(error) => Err(error),
+    }
+}
+
+#[cfg(windows)]
+fn open_settings() -> Result<Outcome, ReconnectError> {
     use windows::Win32::System::Com::{
         COINIT_APARTMENTTHREADED, COINIT_DISABLE_OLE1DDE, CoInitializeEx, CoUninitialize,
     };
@@ -67,7 +87,7 @@ fn platform(_: &str) -> Result<Outcome, ReconnectError> {
     if result.0 as isize <= 32 {
         return Err(ReconnectError::Unavailable);
     }
-    Ok(Outcome::SystemRequested(WINDOWS_MESSAGE.into()))
+    Ok(Outcome::SystemRequested(SETTINGS_MESSAGE.into()))
 }
 
 #[cfg(test)]
@@ -85,7 +105,7 @@ mod tests {
     #[test]
     fn system_results_never_claim_gaia_or_audio_confirmation() {
         let catalogue = momentum_core::i18n::catalogue_entries();
-        for message in [LINUX_MESSAGE, WINDOWS_MESSAGE] {
+        for message in [LINUX_MESSAGE, WINDOWS_MESSAGE, SETTINGS_MESSAGE] {
             let outcome = request_with(Some("empreinte fictive"), |_| {
                 Ok(Outcome::SystemRequested(message.into()))
             });

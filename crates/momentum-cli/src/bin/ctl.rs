@@ -818,7 +818,8 @@ mod app {
         let timeout = if is_scene {
             DAEMON_SCENE
         } else if matches!(api, Api::ReconnectHeadset) {
-            Duration::from_secs(40)
+            // Windows : jusqu'à une minute de tentatives, plus un appel du pilote.
+            Duration::from_secs(100)
         } else {
             DAEMON_REPLY
         };

@@ -16,6 +16,8 @@ pub mod audio_output;
 #[cfg(windows)]
 pub mod bluetooth_audio;
 #[cfg(windows)]
+pub mod bluetooth_link;
+#[cfg(windows)]
 pub mod btd700;
 
 #[cfg(windows)]

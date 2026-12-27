@@ -116,6 +116,9 @@ foreach ($f in $files) {
 Stop-Installed
 if (Test-Path $backup) { Remove-Item -Recurse -Force $backup }
 $hadPrevious = Test-Path $dest
+# Première installation : démarrage avec Windows. Mise à jour : l'état actuel.
+$run = Get-ItemProperty -Path $runKey -ErrorAction SilentlyContinue
+$demarrage = -not (Test-Path (Join-Path $dest $main)) -or $run.$runWinui -or $run.$runSlint
 try {
     if ($hadPrevious) { Rename-Item $dest (Split-Path -Leaf $backup) }
     Rename-Item $staging (Split-Path -Leaf $dest)
@@ -135,7 +138,12 @@ if ($SansIntegration) {
 # 3. Intégration et lancement ; sans démarrage de l'interface, retour à
 # l'ancienne version.
 Remove-ItemProperty -Path $runKey -Name $runSlint -ErrorAction SilentlyContinue
-Set-ItemProperty -Path $runKey -Name $runWinui -Value "`"$exe`" --cache"
+# Mise à jour : un démarrage coupé depuis l'interface le reste.
+if ($demarrage) {
+    Set-ItemProperty -Path $runKey -Name $runWinui -Value "`"$exe`" --cache"
+} else {
+    Write-Output "Démarrage avec Windows : laissé coupé (Paramètres de l'application pour le remettre)."
+}
 # Menu Démarrer : relancer l'exécutable montre la fenêtre de l'instance en cours.
 $link = (New-Object -ComObject WScript.Shell).CreateShortcut($shortcut)
 $link.TargetPath = $exe

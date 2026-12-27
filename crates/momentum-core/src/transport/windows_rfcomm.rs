@@ -141,7 +141,7 @@ fn search(reach: Option<String>) -> Result<Vec<GaiaService>, TransportError> {
 /// avec lui. Aucune recherche SDP : la liaison GAIA peut être occupée.
 /// `None` sans casque mémorisé, s'il n'est pas connecté ou sans valeur.
 pub fn connected_headset_battery() -> Option<u8> {
-    let device = remembered_headset()?;
+    let (_, device) = remembered_headset()?;
     if device.ConnectionStatus().ok() != Some(BluetoothConnectionStatus::Connected) {
         return None;
     }
@@ -153,13 +153,24 @@ pub fn connected_headset_battery() -> Option<u8> {
 /// journalisée). `None` sans casque mémorisé ou s'il n'est plus appairé.
 pub fn remembered_headset_address() -> Option<u64> {
     remembered_headset()?
+        .1
         .BluetoothAddress()
         .ok()
         .filter(|a| *a != 0)
 }
 
+/// Adresse et nom du casque mémorisé (jamais affichés ensemble ni
+/// journalisés). Le nom est celui de la liste des appareils :
+/// `BluetoothDevice::Name` peut rendre un nom provisoire, « Bluetooth »
+/// suivi de l'adresse.
+pub fn remembered_headset_identity() -> Option<(u64, String)> {
+    let (name, device) = remembered_headset()?;
+    let address = device.BluetoothAddress().ok().filter(|a| *a != 0)?;
+    Some((address, name))
+}
+
 /// Casque mémorisé parmi les appareils appairés, sans échange avec lui.
-fn remembered_headset() -> Option<BluetoothDevice> {
+fn remembered_headset() -> Option<(String, BluetoothDevice)> {
     let remembered = crate::paths::load_headset_fingerprint()?;
     let selector = BluetoothDevice::GetDeviceSelectorFromPairingState(true).ok()?;
     let infos = wait(
@@ -173,18 +184,19 @@ fn remembered_headset() -> Option<BluetoothDevice> {
     )
     .ok()?;
     for i in 0..infos.Size().ok()? {
-        let Ok(id) = infos.GetAt(i).and_then(|info| info.Id()) else {
-            continue;
-        };
+        let Ok(info) = infos.GetAt(i) else { continue };
+        let Ok(id) = info.Id() else { continue };
         if super::choice::fingerprint(&id.to_string_lossy()) != remembered {
             continue;
         }
+        let name = info.Name().map(|n| n.to_string_lossy()).unwrap_or_default();
         return wait("ouverture de l'appareil", DISCOVERY_TIMEOUT, |tx| {
             BluetoothDevice::FromIdAsync(&id)?.when(move |r| {
                 let _ = tx.send(r);
             })
         })
-        .ok();
+        .ok()
+        .map(|device| (name, device));
     }
     None
 }
