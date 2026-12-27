@@ -157,6 +157,19 @@ jobs:
               echo "$resultat" | grep -q '"errors"'
           fi
           echo "$resultat" | awk '/"errors"/ { e = 1; next } e && /\]/ { e = 0 } e { gsub(/[ ",]/, ""); print }' > erreurs.txt
+          # « missing-screenshots » : le contrôle n'a pas réussi à télécharger
+          # les captures (panne passagère de GitHub). Vérifiées ici à la place.
+          if grep -qx appstream-missing-screenshots erreurs.txt; then
+              fiche=assets/linux/io.github.asfax03l.openheadset-control.metainfo.xml
+              adresses=$(grep -oE 'https://raw\.githubusercontent\.com/[^<]+' "$fiche")
+              test -n "$adresses"
+              for adresse in $adresses; do
+                  test -s "docs/captures/$(basename "$adresse")"
+                  curl -fsSL --retry 6 --retry-all-errors --retry-delay 10 -o /dev/null "$adresse"
+                  echo "capture joignable : $(basename "$adresse")"
+              done
+              sed -i '/^appstream-missing-screenshots$/d' erreurs.txt
+          fi
           ! grep -v -x -e appstream-screenshots-not-mirrored-in-ostree \
               -e appstream-external-screenshot-url erreurs.txt
 
